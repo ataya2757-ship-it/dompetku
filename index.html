@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#06120d">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.json">
+<link rel="manifest" href="?path=manifest.json">
 <title>DOMPETKU</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
@@ -18,346 +18,416 @@ tailwind.config = {
   theme: { extend: {
     fontFamily: { sans: ['Plus Jakarta Sans','sans-serif'] },
     colors: {
-      bg: '#06120d', panel: '#0d1f16', panel2: '#132e20',
-      accent: '#10b981', accent2: '#34d399', accentSoft: 'rgba(16,185,129,0.12)',
-      ink: '#f8fafc', muted: '#94a3b8', dim: '#6b7280',
-      success: '#10b981', danger: '#f43f5e', warn: '#f59e0b'
-    },
-    backgroundImage: {
-      'glow': 'radial-gradient(circle at 50% 0%, rgba(16,185,129,0.18) 0%, transparent 55%)',
-      'accent-grad': 'linear-gradient(135deg, #10b981 0%, #34d399 100%)'
+      bgDark: '#0a0a0a', bgCard: '#1c1c1e',
+      lime: '#ccff00', limeDim: 'rgba(204, 255, 0, 0.15)',
+      textGray: '#8e8e93', panelWhite: '#ffffff'
     }
   }}
 }
 </script>
 <style>
-*{ -webkit-tap-highlight-color: transparent; }
-body{ background:#06120d; color:#f8fafc; overscroll-behavior-y:none; }
-.glass{ background:rgba(13,31,22,0.75); backdrop-filter:blur(14px); border:1px solid rgba(16,185,129,0.15); }
-.glass-soft{ background:rgba(19,46,32,0.55); border:1px solid rgba(16,185,129,0.10); }
-.view-section{ display:none; animation:fadeIn .28s ease-out; }
-.view-section.active{ display:block; }
-@keyframes fadeIn{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-.hide-scroll::-webkit-scrollbar{ display:none; }
-.hide-scroll{ scrollbar-width:none; }
-.day-cell{ transition: all .15s; }
-.day-cell:active{ transform: scale(0.94); }
-.btn-gradient{ background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
-.nav-active{ background: rgba(16,185,129,0.15); color:#a7f3d0; border-left:3px solid #10b981; }
-.safe-bottom{ padding-bottom: env(safe-area-inset-bottom); }
-input, select, textarea{ background: rgba(6,18,13,0.6); border: 1px solid rgba(16,185,129,0.2); color:#f8fafc; }
-input:focus, select:focus, textarea:focus{ border-color:#10b981; outline:none; }
-.stat-card{ background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(52,211,153,0.06) 100%); border:1px solid rgba(16,185,129,0.2); }
-.toast{ animation: slideUp .3s ease-out; }
-@keyframes slideUp{ from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-.bottom-nav{ background: rgba(13,31,22,0.95); backdrop-filter: blur(14px); }
+  *{ -webkit-tap-highlight-color: transparent; }
+  body{ background:#0a0a0a; color:#ffffff; overscroll-behavior-y:none; font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; }
+  
+  ::-webkit-scrollbar { display: none; }
+  
+  /* UX: Slide Animations antar layar */
+  .view-section { 
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; 
+    transform: translateX(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    background: #0a0a0a; z-index: 10;
+  }
+  .view-section.active { 
+    opacity: 1; pointer-events: auto; 
+    transform: translateX(0); z-index: 20;
+  }
+  /* UX: Slide dari bawah khusus untuk halaman Add */
+  #view-add { transform: translateY(100%); z-index: 30; }
+  #view-add.active { transform: translateY(0); }
+
+  /* Layout SAVVR */
+  .top-dark { background: #0a0a0a; padding: 24px 20px; flex-shrink: 0; }
+  .bottom-sheet { 
+    background: #ffffff; color: #0a0a0a; 
+    border-radius: 32px 32px 0 0; 
+    flex: 1; overflow-y: auto; padding: 24px 20px 100px 20px; 
+    position: relative; z-index: 20; margin-top: -20px;
+  }
+  
+  /* Floating Bottom Nav */
+  .nav-container { 
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    width: 90%; max-width: 400px; background: #1c1c1e; border-radius: 40px; 
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 40;
+  }
+  .nav-btn { color: #8e8e93; padding: 10px; display: flex; flex-direction: column; align-items: center; transition: color 0.2s; }
+  .nav-btn.active { color: #ffffff; }
+  .nav-plus { background: #ccff00; color: #000000; width: 54px; height: 54px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; box-shadow: 0 4px 15px rgba(204,255,0,0.4); transition: transform 0.2s; }
+  .nav-plus:active { transform: scale(0.9); }
+  
+  /* Custom Keypad UX */
+  .num-key { background: #ffffff; border-radius: 16px; padding: 20px 10px; font-size: 24px; font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: background 0.1s; user-select: none; }
+  .num-key:active { background: #e5e5ea; }
+  .btn-save { background: #ccff00; color: #000000; border-radius: 16px; font-weight: bold; transition: transform 0.1s; }
+  .btn-save:active { transform: scale(0.95); }
+  
+  /* Hide Scrollbar Horizontal */
+  .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+  
+  /* Chips Selection */
+  .chip { background: #1c1c1e; color: white; transition: all 0.2s; border: 1px solid transparent; }
+  .chip.selected { background: #ccff00; color: black; font-weight: bold; border-color: #ccff00; }
 </style>
 </head>
-<body class="min-h-screen font-sans bg-glow bg-no-repeat">
+<body class="h-[100dvh] w-full relative">
 
 <!-- LOADING -->
-<div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-bg">
-  <div class="text-center">
-    <div class="w-16 h-16 rounded-2xl btn-gradient flex items-center justify-center mx-auto mb-4 animate-pulse">
-      <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
-    </div>
-    <p class="text-muted">Memuat...</p>
+<div id="loading-screen" class="fixed inset-0 z-[100] flex items-center justify-center bg-bgDark transition-opacity duration-300">
+  <div class="w-16 h-16 rounded-2xl bg-lime flex items-center justify-center animate-pulse">
+    <i data-lucide="wallet" class="w-8 h-8 text-black"></i>
   </div>
 </div>
 
-<!-- SETUP -->
-<div id="setup-screen" class="hidden fixed inset-0 z-40 flex items-center justify-center px-4 bg-bg bg-glow bg-no-repeat overflow-y-auto py-8">
-  <div class="glass w-full max-w-sm rounded-3xl p-8 shadow-2xl my-auto">
-    <div class="w-16 h-16 rounded-2xl btn-gradient flex items-center justify-center mx-auto mb-5 shadow-lg">
-      <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-bgDark">
+  <div class="bottom-sheet !mt-0 rounded-none md:rounded-t-[32px] h-full md:h-auto max-h-[90vh]">
+    <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
+    <div class="w-16 h-16 rounded-2xl bg-lime flex items-center justify-center mx-auto mb-5 shadow-lg">
+      <i data-lucide="wallet" class="w-8 h-8 text-black"></i>
     </div>
-    <h1 class="text-2xl font-extrabold text-center">DOMPETKU</h1>
-    <p class="text-muted text-sm text-center mt-1 mb-6">Setup awal (1 kali saja)</p>
+    <h1 class="text-2xl font-extrabold text-center text-black">DOMPETKU</h1>
+    <p class="text-textGray text-sm text-center mt-1 mb-8" id="auth-subtitle">Masuk untuk lanjut</p>
 
-    <label class="block text-xs text-muted mb-1.5">Password (min 6 char)</label>
-    <input id="setup-pass" type="password" placeholder="password kamu" class="w-full px-4 py-3 rounded-xl mb-3 text-sm">
+    <div id="login-form">
+      <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider">Password</label>
+      <input id="login-pass" type="password" placeholder="password kamu" class="w-full mb-6 text-sm bg-gray-100 p-4 rounded-xl font-bold" onkeypress="if(event.key==='Enter')doLogin()">
+      <button onclick="doLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform mb-4">Masuk</button>
+      <p id="login-error" class="text-red-500 text-xs mt-3 hidden text-center font-bold"></p>
+    </div>
 
-    <label class="block text-xs text-muted mb-1.5">Ulangi Password</label>
-    <input id="setup-pass2" type="password" placeholder="ulangi" class="w-full px-4 py-3 rounded-xl mb-3 text-sm">
-
-    <label class="block text-xs text-muted mb-1.5">Link Spreadsheet</label>
-    <input id="setup-sheet" type="text" placeholder="paste link Google Sheets" class="w-full px-4 py-3 rounded-xl mb-2 text-sm">
-    <p class="text-[10px] text-dim mb-5">Share sheet ke <span id="setup-email" class="text-accent"></span> sebagai Editor dulu.</p>
-
-    <button onclick="doSetup()" id="btn-setup" class="w-full btn-gradient py-3.5 rounded-xl font-bold text-white shadow-lg transition active:scale-95">Setup</button>
-    <p id="setup-error" class="text-danger text-xs mt-3 hidden text-center"></p>
+    <div id="setup-form" class="hidden">
+      <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider">Buat Password (min 6)</label>
+      <input id="setup-pass" type="password" placeholder="password baru" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold">
+      <input id="setup-pass2" type="password" placeholder="ulangi password" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold">
+      <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider mt-4">Link Spreadsheet</label>
+      <input id="setup-sheet" type="text" placeholder="Paste link Google Sheets" class="w-full mb-2 text-sm bg-gray-100 p-4 rounded-xl font-bold">
+      <p class="text-[11px] text-textGray mb-6">Share ke <span id="setup-email" class="text-black font-bold"></span> (Editor).</p>
+      <button onclick="doSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform mb-4">Setup Aplikasi</button>
+      <p id="setup-error" class="text-red-500 text-xs mt-3 hidden text-center font-bold"></p>
+    </div>
   </div>
 </div>
 
-<!-- LOGIN -->
-<div id="login-screen" class="hidden fixed inset-0 z-40 flex items-center justify-center px-4 bg-bg bg-glow bg-no-repeat">
-  <div class="glass w-full max-w-sm rounded-3xl p-8 shadow-2xl">
-    <div class="w-16 h-16 rounded-2xl btn-gradient flex items-center justify-center mx-auto mb-5 shadow-lg">
-      <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
-    </div>
-    <h1 class="text-2xl font-extrabold text-center">DOMPETKU</h1>
-    <p class="text-muted text-sm text-center mt-1 mb-7">Masuk untuk lanjut</p>
-    <label class="block text-xs text-muted mb-1.5">Password</label>
-    <input id="login-pass" type="password" placeholder="password kamu" class="w-full px-4 py-3 rounded-xl mb-5 text-sm" onkeypress="if(event.key==='Enter')doLogin()">
-    <button onclick="doLogin()" id="btn-login" class="w-full btn-gradient py-3.5 rounded-xl font-bold text-white shadow-lg transition active:scale-95">Masuk</button>
-    <p id="login-error" class="text-danger text-xs mt-3 hidden text-center"></p>
-  </div>
-</div>
+<!-- MAIN APP WRAPPER -->
+<div id="main-app" class="hidden w-full h-full relative overflow-hidden">
 
-<!-- MAIN APP -->
-<div id="main-app" class="hidden">
-  <header class="sticky top-0 z-30 glass border-b border-accent/10">
-    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg btn-gradient flex items-center justify-center">
-          <i data-lucide="wallet" class="w-4 h-4 text-white"></i>
+  <!-- 1. DASHBOARD VIEW -->
+  <section id="view-dashboard" class="view-section active">
+    <div class="top-dark pb-6">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-lime flex items-center justify-center text-xl font-bold text-black" id="ui-avatar">A</div>
+        <div class="flex gap-2">
+          <button onclick="switchView('notifications')" class="w-12 h-12 rounded-full bg-bgCard flex items-center justify-center relative">
+            <i data-lucide="bell" class="w-5 h-5 text-white"></i>
+            <span id="notif-badge" class="hidden absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-bgDark"></span>
+          </button>
         </div>
-        <span class="font-extrabold text-base tracking-tight">DOMPETKU</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="switchView('notifications')" class="relative w-9 h-9 rounded-full glass-soft flex items-center justify-center">
-          <i data-lucide="bell" class="w-4 h-4 text-muted"></i>
-          <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-danger text-[10px] font-bold flex items-center justify-center text-white"></span>
+      
+      <!-- Balance -->
+      <p class="text-textGray text-sm mb-1">Total balance</p>
+      <h1 class="text-5xl font-extrabold tracking-tight mb-8" id="dash-balance">IDR 0</h1>
+      
+      <!-- Action Buttons -->
+      <div class="flex gap-3 mb-6">
+        <button onclick="switchView('add')" class="flex-1 bg-lime text-black py-3.5 rounded-full font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+          <i data-lucide="plus" class="w-5 h-5"></i> Record
         </button>
-        <button onclick="switchView('profile')" class="w-8 h-8 rounded-full btn-gradient flex items-center justify-center text-xs font-bold text-white" id="ui-avatar">D</button>
+        <button onclick="switchView('transactions')" class="flex-1 bg-bgCard text-white py-3.5 rounded-full font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+          <i data-lucide="arrow-right-left" class="w-5 h-5 text-textGray"></i> Transfer
+        </button>
+      </div>
+
+      <!-- UX: Horizontal Scrollable Cards -->
+      <div class="flex gap-4 overflow-x-auto snap-x pb-4 hide-scroll">
+        <div class="min-w-[85%] snap-center bg-bgCard rounded-3xl p-5">
+          <p class="text-textGray text-xs mb-1" id="dash-month-label">November Spending</p>
+          <h2 class="text-2xl font-bold mb-4" id="dash-out">IDR 0</h2>
+          <div class="flex gap-4 text-xs">
+            <div><p class="text-textGray">Income</p><p class="font-bold text-lime" id="dash-in">IDR 0</p></div>
+            <div class="w-px bg-white/10"></div>
+            <div><p class="text-textGray">Streak</p><p class="font-bold text-white" id="dash-streak">0 🔥</p></div>
+          </div>
+        </div>
+        <div class="min-w-[85%] snap-center bg-bgCard rounded-3xl p-5 border border-white/5">
+          <p class="text-textGray text-xs mb-1">Net Worth</p>
+          <h2 class="text-2xl font-bold mb-4">IDR <span id="dash-networth">0</span></h2>
+          <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+            <div class="bg-lime h-full w-1/3 rounded-full"></div>
+          </div>
+          <p class="text-[10px] text-textGray mt-2">To Next Level: <span id="dash-next-level">IDR 1.000.000</span></p>
+        </div>
       </div>
     </div>
-  </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-4 pb-24">
-    <!-- DASHBOARD -->
-    <section id="view-dashboard" class="view-section active">
-      <div class="glass rounded-2xl p-5 mb-4 stat-card">
-        <p class="text-xs text-muted">Total Saldo</p>
-        <p class="text-3xl font-extrabold mt-1" id="dash-balance">Rp 0</p>
-        <div class="flex gap-4 mt-3 text-sm">
-          <div><p class="text-[10px] text-muted">Masuk</p><p class="font-semibold text-success" id="dash-in">Rp 0</p></div>
-          <div><p class="text-[10px] text-muted">Keluar</p><p class="font-semibold text-danger" id="dash-out">Rp 0</p></div>
-          <div><p class="text-[10px] text-muted">Streak</p><p class="font-semibold" id="dash-streak">0 🔥</p></div>
+    <!-- White Bottom Sheet (Transactions) -->
+    <div class="bottom-sheet">
+      <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 cursor-grab"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-black">Recent Activity</h3>
+        <button onclick="switchView('transactions')" class="text-sm font-bold text-textGray active:text-black">See all</button>
+      </div>
+      <div id="dash-recent" class="space-y-4"></div>
+    </div>
+  </section>
+
+  <!-- 2. ADD TRANSACTION VIEW (UX MATCH) -->
+  <section id="view-add" class="view-section bg-bgDark">
+    <div class="p-5 flex flex-col h-full">
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-4">
+        <button onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90 transition-transform">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <span class="font-bold text-white">Record transaction</span>
+        <button class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white" onclick="alert('Fitur suara/foto segera hadir')">
+           <i data-lucide="camera" class="w-5 h-5 text-textGray"></i>
+        </button>
+      </div>
+
+      <!-- Toggle In/Out -->
+      <div class="bg-bgCard rounded-full p-1 flex mb-6">
+        <button class="flex-1 bg-white text-black py-2 rounded-full font-bold text-sm transition-colors" id="btn-type-out">Out</button>
+        <button class="flex-1 text-textGray py-2 rounded-full font-bold text-sm transition-colors" id="btn-type-in">In</button>
+      </div>
+
+      <!-- Amount Display -->
+      <div class="text-center mb-6">
+        <p class="text-textGray text-xs mb-1">Amount</p>
+        <h1 class="text-5xl font-extrabold text-white tracking-tight" id="add-display">Rp 0</h1>
+      </div>
+
+      <!-- UX: Category Chips (Bisa Diklik) -->
+      <div class="flex gap-2 overflow-x-auto pb-2 hide-scroll mb-4" id="category-chips">
+        <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Makanan" onclick="selectCategory(this)"><span class="text-lg">🍔</span> Food</button>
+        <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Transport" onclick="selectCategory(this)"><span class="text-lg">🚗</span> Transport</button>
+        <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Belanja" onclick="selectCategory(this)"><span class="text-lg">🛍️</span> Belanja</button>
+        <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Tagihan" onclick="selectCategory(this)"><span class="text-lg">🧾</span> Tagihan</button>
+      </div>
+
+      <!-- Wallet & Date Picker (UX Pills) -->
+      <div class="flex gap-2 mb-4">
+        <select id="add-wallet" class="flex-1 bg-bgCard text-white text-sm rounded-xl p-3 border-none outline-none appearance-none font-semibold">
+          <!-- Diisi via JS -->
+        </select>
+        <input type="date" id="add-date" class="flex-1 bg-bgCard text-white text-sm rounded-xl p-3 border-none outline-none font-semibold">
+      </div>
+
+      <!-- Note Input -->
+      <div class="mb-4">
+        <input type="text" id="add-desc" placeholder="Note (optional)" class="w-full bg-bgCard text-white placeholder-textGray text-sm rounded-xl p-4 border-none outline-none">
+      </div>
+
+      <!-- UX: Save & Another -->
+      <div class="flex justify-end mt-2">
+        <button onclick="saveTransaction(true)" class="text-xs font-bold text-textGray bg-bgCard px-4 py-2 rounded-full">Save & another</button>
+      </div>
+
+      <!-- Spacer -->
+      <div class="flex-1"></div>
+
+      <!-- Custom Keypad Area -->
+      <div class="bg-white rounded-t-[32px] p-4 pb-8 -mx-5 -mb-5 mt-4 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
+        <div class="grid grid-cols-4 gap-2">
+          <button class="num-key" onclick="pressNum('1')">1</button>
+          <button class="num-key" onclick="pressNum('2')">2</button>
+          <button class="num-key" onclick="pressNum('3')">3</button>
+          <button class="num-key flex items-center justify-center bg-gray-100" onclick="pressBackspace()"><i data-lucide="delete" class="w-6 h-6 text-black"></i></button>
+          
+          <button class="num-key" onclick="pressNum('4')">4</button>
+          <button class="num-key" onclick="pressNum('5')">5</button>
+          <button class="num-key" onclick="pressNum('6')">6</button>
+          <button class="num-key flex items-center justify-center bg-gray-100" onclick="clearNum()"><span class="text-lg font-bold text-black">C</span></button>
+          
+          <button class="num-key" onclick="pressNum('7')">7</button>
+          <button class="num-key" onclick="pressNum('8')">8</button>
+          <button class="num-key" onclick="pressNum('9')">9</button>
+          <button class="row-span-2 btn-save flex flex-col items-center justify-center p-2" onclick="saveTransaction(false)">
+            <span class="text-lg">Save</span>
+          </button>
+          
+          <button class="num-key" onclick="pressNum('000')">000</button>
+          <button class="num-key" onclick="pressNum('0')">0</button>
+          <button class="num-key" onclick="pressNum('00')">00</button>
         </div>
-        <p class="text-[10px] text-dim mt-2" id="dash-month">—</p>
       </div>
+    </div>
+  </section>
 
-      <div class="glass rounded-2xl p-4 mb-4">
-        <div class="flex items-center justify-between mb-3">
-          <p class="font-bold text-sm">Ringkasan Kategori</p>
+  <!-- 3. REPORTS / ANALYTICS VIEW -->
+  <section id="view-analytics" class="view-section">
+    <div class="top-dark pb-8">
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold">Reports</h1>
+      </div>
+      <div class="bg-bgCard rounded-full p-1 flex mb-6">
+        <button class="flex-1 bg-white text-black py-1.5 rounded-full font-bold text-xs">Week</button>
+        <button class="flex-1 text-textGray py-1.5 rounded-full font-bold text-xs">Month</button>
+        <button class="flex-1 text-textGray py-1.5 rounded-full font-bold text-xs">Year</button>
+      </div>
+      <p class="text-textGray text-sm mb-1">Net flow</p>
+      <h1 class="text-4xl font-extrabold mb-6" id="analytics-netflow">IDR 0</h1>
+    </div>
+
+    <div class="bottom-sheet">
+      <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
+      <h3 class="text-xl font-bold text-black mb-4">Monthly Summary</h3>
+      <div class="h-56 mb-6 bg-gray-50 rounded-2xl p-4">
+        <canvas id="analytics-trend"></canvas>
+      </div>
+      <div class="h-56 bg-gray-50 rounded-2xl p-4">
+        <canvas id="analytics-cat"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TRANSACTIONS LIST VIEW -->
+  <section id="view-transactions" class="view-section">
+    <div class="top-dark pb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-bold">Transactions</h1>
+        <button onclick="switchView('add')" class="w-10 h-10 rounded-full bg-lime flex items-center justify-center text-black active:scale-90 transition-transform">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="relative">
+        <i data-lucide="search" class="w-5 h-5 text-textGray absolute left-4 top-3.5"></i>
+        <input id="tx-search" type="text" placeholder="Cari transaksi..." oninput="renderTransactions()" class="w-full bg-bgCard text-white placeholder-textGray border-none pl-12 py-3 rounded-xl outline-none">
+      </div>
+    </div>
+
+    <div class="bottom-sheet">
+      <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
+      <div id="tx-list" class="space-y-3"></div>
+    </div>
+  </section>
+
+  <!-- 5. PROFILE / EXPLORE VIEW -->
+  <section id="view-profile" class="view-section">
+    <div class="top-dark pb-8">
+      <div class="flex items-center gap-4 mb-8">
+        <div class="w-16 h-16 rounded-2xl bg-lime flex items-center justify-center text-2xl font-bold text-black" id="profile-avatar">A</div>
+        <div>
+          <h2 class="text-xl font-bold" id="profile-name">Pengguna</h2>
+          <p class="text-textGray text-sm" id="profile-email">—</p>
         </div>
-        <div class="h-48"><canvas id="dash-chart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="bottom-sheet">
+      <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
+      <h3 class="text-sm font-bold text-textGray mb-3 uppercase tracking-wider">Pengaturan</h3>
+      <div class="grid grid-cols-2 gap-3 mb-8">
+        <button onclick="openSheetModal()" class="bg-gray-100 rounded-2xl p-4 flex flex-col items-start gap-3 text-left active:bg-gray-200 transition-colors">
+          <i data-lucide="file-spreadsheet" class="w-6 h-6 text-black"></i>
+          <span class="font-bold text-black text-sm">Ganti Sheet</span>
+        </button>
+        <button onclick="switchView('notifications')" class="bg-gray-100 rounded-2xl p-4 flex flex-col items-start gap-3 text-left active:bg-gray-200 transition-colors">
+          <i data-lucide="bell" class="w-6 h-6 text-black"></i>
+          <span class="font-bold text-black text-sm">Notifikasi</span>
+        </button>
+        <button onclick="openWalletModal()" class="bg-gray-100 rounded-2xl p-4 flex flex-col items-start gap-3 text-left active:bg-gray-200 transition-colors">
+          <i data-lucide="wallet" class="w-6 h-6 text-black"></i>
+          <span class="font-bold text-black text-sm">Dompet</span>
+        </button>
+        <button onclick="openBudgetModal()" class="bg-gray-100 rounded-2xl p-4 flex flex-col items-start gap-3 text-left active:bg-gray-200 transition-colors">
+          <i data-lucide="target" class="w-6 h-6 text-black"></i>
+          <span class="font-bold text-black text-sm">Budget</span>
+        </button>
       </div>
 
-      <div class="glass rounded-2xl p-4 mb-4">
-        <p class="font-bold text-sm mb-3">Dompet</p>
-        <div id="dash-wallets" class="space-y-2"></div>
+      <h3 class="text-sm font-bold text-textGray mb-3 uppercase tracking-wider">Keamanan</h3>
+      <div class="bg-gray-100 rounded-2xl p-4 mb-8 flex flex-col gap-3">
+        <input id="pass-old" type="password" placeholder="Password lama" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4">
+        <input id="pass-new" type="password" placeholder="Password baru" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4">
+        <button onclick="changePassword()" class="w-full bg-black text-white py-3 rounded-xl text-sm font-bold mt-1 active:scale-95 transition-transform">Ubah Password</button>
       </div>
 
-      <div class="glass rounded-2xl p-4 mb-4">
-        <div class="flex items-center justify-between mb-3">
-          <p class="font-bold text-sm">Transaksi Terakhir</p>
-          <button onclick="switchView('transactions')" class="text-xs text-accent font-semibold">Lihat semua</button>
-        </div>
-        <div id="dash-recent" class="space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- TRANSACTIONS -->
-    <section id="view-transactions" class="view-section">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xl font-extrabold">Transaksi</h2>
-        <button onclick="switchView('add')" class="btn-gradient px-4 py-2 rounded-xl text-sm font-bold text-white">+ Tambah</button>
-      </div>
-      <input id="tx-search" type="text" placeholder="Cari deskripsi/kategori..." oninput="renderTransactions()" class="w-full px-4 py-2.5 rounded-xl mb-3 text-sm">
-      <div id="tx-list" class="space-y-2"></div>
-    </section>
-
-    <!-- ANALYTICS -->
-    <section id="view-analytics" class="view-section">
-      <h2 class="text-xl font-extrabold mb-3">Analitik</h2>
-      <div class="glass rounded-2xl p-4 mb-4">
-        <p class="font-bold text-sm mb-3">Tren 6 Bulan</p>
-        <div class="h-56"><canvas id="analytics-trend"></canvas></div>
-      </div>
-      <div class="glass rounded-2xl p-4 mb-4">
-        <p class="font-bold text-sm mb-3">Kategori Bulan Ini</p>
-        <div class="h-56"><canvas id="analytics-cat"></canvas></div>
-      </div>
-      <button onclick="askAI()" class="w-full glass rounded-2xl p-4 flex items-center justify-between mb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl btn-gradient flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
-          </div>
-          <div class="text-left">
-            <p class="font-bold text-sm">Tanya AI</p>
-            <p class="text-[11px] text-muted">Analisis keuanganmu dengan AI</p>
-          </div>
-        </div>
-        <i data-lucide="chevron-right" class="w-4 h-4 text-muted"></i>
+      <button onclick="doLogout()" class="w-full bg-red-50 text-red-500 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+        <i data-lucide="log-out" class="w-5 h-5"></i> Log out
       </button>
-    </section>
-
-    <!-- ADD -->
-    <section id="view-add" class="view-section">
-      <h2 class="text-xl font-extrabold mb-3">Tambah Transaksi</h2>
-      <div class="glass rounded-2xl p-5 mb-4">
-        <label class="block text-xs text-muted mb-1.5">Input Cepat</label>
-        <textarea id="add-input" rows="3" placeholder="Contoh:&#10;makan siang 25rb&#10;gaji 5jt&#10;bensin 50rb kemarin" class="w-full px-4 py-3 rounded-xl text-sm mb-3"></textarea>
-        <div class="grid grid-cols-2 gap-2 mb-3">
-          <button onclick="quickAdd('makan siang 25rb')" class="glass-soft rounded-lg py-2 text-xs">🍴 Makan 25rb</button>
-          <button onclick="quickAdd('bensin 50rb')" class="glass-soft rounded-lg py-2 text-xs">⛽ Bensin 50rb</button>
-        </div>
-        <button onclick="saveTransaction()" id="btn-add" class="w-full btn-gradient py-3 rounded-xl font-bold text-white shadow-lg">Simpan</button>
-        <p class="text-[10px] text-dim mt-2 text-center">Bisa multiple: <code class="text-accent">makan 25rb, bensin 50rb</code></p>
-      </div>
-
-      <div class="glass rounded-2xl p-5">
-        <p class="font-bold text-sm mb-2">Dari Foto Struk</p>
-        <p class="text-xs text-muted mb-3">Upload foto struk, AI akan baca totalnya.</p>
-        <input id="receipt-file" type="file" accept="image/*" onchange="handleReceipt()" class="w-full text-sm">
-        <div id="receipt-result" class="mt-3 hidden"></div>
-      </div>
-    </section>
-
-    <!-- NOTIFICATIONS -->
-    <section id="view-notifications" class="view-section">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xl font-extrabold">Notifikasi</h2>
-        <button onclick="requestNotifPermission()" class="text-xs text-accent font-semibold">Aktifkan Push</button>
-      </div>
-      <div id="notif-list" class="space-y-2"></div>
-      <div class="glass rounded-2xl p-4 mt-4">
-        <p class="font-bold text-sm mb-2">Pengaturan</p>
-        <label class="flex items-center justify-between py-2">
-          <span class="text-sm">Notif browser</span>
-          <span id="notif-status" class="text-xs text-muted">—</span>
-        </label>
-        <label class="flex items-center justify-between py-2">
-          <span class="text-sm">Email harian</span>
-          <input id="notif-email-toggle" type="checkbox" onchange="toggleEmailNotif(this.checked)" class="w-5 h-5 accent-[#10b981]">
-        </label>
-        <button onclick="setupTriggers()" class="w-full glass-soft py-2 rounded-lg mt-2 text-xs">Setup Trigger Email</button>
-        <button onclick="testEmail()" class="w-full glass-soft py-2 rounded-lg mt-2 text-xs">Test Email</button>
-      </div>
-    </section>
-
-    <!-- PROFILE -->
-    <section id="view-profile" class="view-section">
-      <h2 class="text-xl font-extrabold mb-3">Profil & Pengaturan</h2>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <div class="flex items-center gap-3 mb-3">
-          <div class="w-14 h-14 rounded-2xl btn-gradient flex items-center justify-center text-xl font-bold text-white">D</div>
-          <div>
-            <p class="font-bold" id="profile-name">Kak</p>
-            <p class="text-xs text-muted" id="profile-email">—</p>
-          </div>
-        </div>
-        <input id="profile-name-input" type="text" placeholder="Nama" class="w-full px-3 py-2 rounded-lg mb-2 text-sm">
-        <input id="profile-email-input" type="email" placeholder="Email notifikasi" class="w-full px-3 py-2 rounded-lg mb-2 text-sm">
-        <button onclick="saveProfile()" class="w-full btn-gradient py-2 rounded-lg text-sm font-bold">Simpan Profil</button>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <p class="font-bold text-sm mb-2">Spreadsheet</p>
-        <a id="profile-sheet-link" href="#" target="_blank" class="text-xs text-accent break-all">—</a>
-        <button onclick="openSheetModal()" class="w-full glass-soft py-2 rounded-lg mt-2 text-xs">Ganti Sheet</button>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <p class="font-bold text-sm mb-2">Password</p>
-        <input id="pass-old" type="password" placeholder="Password lama" class="w-full px-3 py-2 rounded-lg mb-2 text-sm">
-        <input id="pass-new" type="password" placeholder="Password baru" class="w-full px-3 py-2 rounded-lg mb-2 text-sm">
-        <button onclick="changePassword()" class="w-full glass-soft py-2 rounded-lg text-xs">Ubah Password</button>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <div class="flex items-center justify-between mb-2">
-          <p class="font-bold text-sm">Budget</p>
-          <button onclick="openBudgetModal()" class="text-xs text-accent font-semibold">+ Set</button>
-        </div>
-        <div id="profile-budgets" class="space-y-1"></div>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <div class="flex items-center justify-between mb-2">
-          <p class="font-bold text-sm">Dompet</p>
-          <button onclick="openWalletModal()" class="text-xs text-accent font-semibold">+ Tambah</button>
-        </div>
-        <div id="profile-wallets" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <div class="flex items-center justify-between mb-2">
-          <p class="font-bold text-sm">Kategori Custom</p>
-          <button onclick="openCatModal()" class="text-xs text-accent font-semibold">+ Tambah</button>
-        </div>
-        <div id="profile-cats" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <div class="glass rounded-2xl p-4 mb-3">
-        <details>
-          <summary class="cursor-pointer font-bold text-sm">Auto-Import Notifikasi Bank (opsional)</summary>
-          <div class="mt-3 space-y-2">
-            <p class="text-[11px] text-muted">Token:</p>
-            <code id="md-token" class="block text-[11px] bg-bg/60 p-2 rounded truncate">—</code>
-            <button onclick="copyMDToken()" class="w-full glass-soft py-2 rounded-lg text-xs">Copy Token</button>
-            <p class="text-[11px] text-muted mt-2">Contoh URL (untuk MacroDroid):</p>
-            <code id="md-sample" class="block text-[10px] bg-bg/60 p-2 rounded break-all">—</code>
-            <button onclick="copyMDSample()" class="w-full glass-soft py-2 rounded-lg text-xs">Copy URL</button>
-          </div>
-        </details>
-      </div>
-
-      <button onclick="doLogout()" class="w-full glass-soft py-3 rounded-xl text-danger font-semibold mb-3">Logout</button>
-    </section>
-  </main>
-
-  <!-- BOTTOM NAV -->
-  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30 border-t border-accent/10 safe-bottom md:hidden">
-    <div class="max-w-3xl mx-auto grid grid-cols-5">
-      <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center py-2.5 text-dim"><i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] mt-0.5">Home</span></button>
-      <button onclick="switchView('transactions')" data-nav="transactions" class="nav-btn flex flex-col items-center py-2.5 text-dim"><i data-lucide="list" class="w-5 h-5"></i><span class="text-[10px] mt-0.5">Transaksi</span></button>
-      <button onclick="switchView('add')" class="flex flex-col items-center py-2.5"><div class="btn-gradient w-11 h-11 -mt-4 rounded-2xl flex items-center justify-center shadow-lg"><i data-lucide="plus" class="w-5 h-5 text-white"></i></div></button>
-      <button onclick="switchView('analytics')" data-nav="analytics" class="nav-btn flex flex-col items-center py-2.5 text-dim"><i data-lucide="bar-chart-3" class="w-5 h-5"></i><span class="text-[10px] mt-0.5">Analitik</span></button>
-      <button onclick="switchView('profile')" data-nav="profile" class="nav-btn flex flex-col items-center py-2.5 text-dim"><i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] mt-0.5">Profil</span></button>
     </div>
-  </nav>
+  </section>
 
-  <!-- DESKTOP NAV (top) -->
-  <nav class="hidden md:flex fixed top-14 left-0 right-0 z-20 glass border-b border-accent/10 justify-center">
-    <div class="max-w-3xl mx-auto flex gap-1 py-2">
-      <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">Home</button>
-      <button onclick="switchView('transactions')" data-nav="transactions" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">Transaksi</button>
-      <button onclick="switchView('add')" data-nav="add" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">+ Tambah</button>
-      <button onclick="switchView('analytics')" data-nav="analytics" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">Analitik</button>
-      <button onclick="switchView('notifications')" data-nav="notifications" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">Notif</button>
-      <button onclick="switchView('profile')" data-nav="profile" class="nav-btn px-4 py-2 rounded-lg text-sm text-dim">Profil</button>
+  <!-- 6. NOTIFICATIONS VIEW -->
+  <section id="view-notifications" class="view-section">
+    <div class="top-dark pb-6">
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <h1 class="text-xl font-bold">Notifikasi</h1>
+        <div class="w-10 h-10"></div>
+      </div>
     </div>
-  </nav>
+    <div class="bottom-sheet">
+      <div id="notif-list" class="space-y-3"></div>
+      
+      <div class="mt-8 bg-gray-100 rounded-2xl p-4">
+        <p class="font-bold text-sm mb-3 text-black">Pengaturan Notif</p>
+        <label class="flex items-center justify-between py-2 border-b border-gray-200">
+          <span class="text-sm font-semibold text-black">Browser Push</span>
+          <button onclick="requestNotifPermission()" class="bg-black text-white text-xs px-4 py-2 rounded-full font-bold">Aktifkan</button>
+        </label>
+        <label class="flex items-center justify-between py-3">
+          <span class="text-sm font-semibold text-black">Email Harian</span>
+          <input id="notif-email-toggle" type="checkbox" onchange="toggleEmailNotif(this.checked)" class="w-5 h-5 accent-black rounded">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAVIGATION (Floating) -->
+  <div class="nav-container">
+    <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn active"><i data-lucide="home" class="w-6 h-6"></i></button>
+    <button onclick="switchView('transactions')" data-nav="transactions" class="nav-btn"><i data-lucide="wallet" class="w-6 h-6"></i></button>
+    <button onclick="switchView('add')" class="nav-plus"><i data-lucide="plus" class="w-7 h-7"></i></button>
+    <button onclick="switchView('analytics')" data-nav="analytics" class="nav-btn"><i data-lucide="pie-chart" class="w-6 h-6"></i></button>
+    <button onclick="switchView('profile')" data-nav="profile" class="nav-btn"><i data-lucide="grid" class="w-6 h-6"></i></button>
+  </div>
 </div>
 
-<!-- TOAST -->
-<div id="toast-container" class="fixed bottom-20 left-0 right-0 z-50 px-4 space-y-2 pointer-events-none"></div>
+<!-- TOAST (Floating Top) -->
+<div id="toast-container" class="fixed top-6 left-0 right-0 z-[100] px-4 space-y-2 pointer-events-none flex flex-col items-center"></div>
 
-<!-- MODAL -->
-<div id="modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end md:items-center justify-center">
-  <div class="glass w-full md:max-w-sm rounded-t-3xl md:rounded-3xl p-6" id="modal-content"></div>
+<!-- MODAL (Bottom Sheet Style) -->
+<div id="modal" class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-end justify-center transition-opacity">
+  <div class="bg-white w-full md:max-w-md rounded-t-[32px] p-6 pb-10 text-black transform transition-transform translate-y-full" id="modal-content"></div>
 </div>
 
 <script>
+// State Global
 const state = {
   token: localStorage.getItem('dompetku_token') || null,
-  user: { name: 'Kak', email: '' },
+  user: { name: 'Pengguna', email: '' },
   currentView: 'dashboard',
   transactions: [],
   dashboardData: null,
-  analyticsData: null,
-  notifPermission: (typeof Notification !== 'undefined' && Notification.permission === 'granted'),
-  lastSeenAlerts: JSON.parse(localStorage.getItem('dompetku_seen_alerts') || '[]'),
-  alertIntervalId: null,
-  setupStatus: null
+  amountStr: '0',
+  txType: 'Pengeluaran',
+  txCategory: 'Makanan',
+  txWallet: 'Tunai',
+  wallets: [],
+  lastSeenAlerts: JSON.parse(localStorage.getItem('dompetku_seen_alerts') || '[]')
 };
 
-// ============== UTIL ==============
-const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
+// Helpers
+const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec'; // Gunakan URL GAS kamu
 
 function api(method, ...args) {
   return fetch(API_URL, {
@@ -367,678 +437,453 @@ function api(method, ...args) {
     redirect: 'follow'
   }).then(r => r.json());
 }
-
+function rp(n) { return 'IDR ' + Math.round(Number(n)||0).toLocaleString('id-ID'); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function rp(n) { return 'Rp ' + Math.round(Number(n)||0).toLocaleString('id-ID'); }
-
+function shortDate(ymd) {
+  if(!ymd) return '';
+  const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const [y, mo, d] = String(ymd).split('-');
+  return Number(d) + ' ' + (m[Number(mo)-1] || '');
+}
+function haptic() { if(navigator.vibrate) navigator.vibrate(15); }
 function showToast(msg, type) {
   const c = document.getElementById('toast-container');
   const el = document.createElement('div');
-  el.className = 'toast glass rounded-xl px-4 py-3 text-sm pointer-events-auto shadow-lg border-l-4 ' +
-    (type === 'error' || type === 'danger' ? 'border-danger' : type === 'warning' ? 'border-warn' : 'border-accent');
+  el.className = 'bg-[#1c1c1e] text-white px-5 py-3 rounded-full text-sm font-bold shadow-2xl border border-white/10 transform transition-all duration-300 opacity-0 -translate-y-4';
+  if(type === 'error') el.classList.add('bg-red-500', 'text-white', 'border-red-400');
+  if(type === 'success') el.classList.add('bg-lime', 'text-black', 'border-lime');
   el.textContent = msg;
   c.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 4000);
+  setTimeout(() => el.classList.remove('opacity-0', '-translate-y-4'), 10);
+  setTimeout(() => { el.classList.add('opacity-0', '-translate-y-4'); setTimeout(() => el.remove(), 300); }, 2500);
 }
 
-function openModal(html) {
-  document.getElementById('modal-content').innerHTML = html;
-  document.getElementById('modal').classList.remove('hidden');
-  if (window.lucide) lucide.createIcons();
-}
-function closeModal() { document.getElementById('modal').classList.add('hidden'); }
-document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-
-// ============== BOOT ==============
+// Boot & Auth
 async function boot() {
   try {
     const s = await api('webGetSetupStatus');
-    state.setupStatus = s;
-    document.getElementById('loading-screen').classList.add('hidden');
-
-    if (!s.hasPassword) { showSetup(s); return; }
+    document.getElementById('loading-screen').classList.add('opacity-0');
+    setTimeout(() => document.getElementById('loading-screen').classList.add('hidden'), 300);
+    
+    if (!s.hasPassword) {
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('setup-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('auth-subtitle').textContent = "Setup awal (1 kali saja)";
+      document.getElementById('setup-email').textContent = s.deployEmail;
+      return;
+    }
 
     if (state.token) {
-      try {
-        const r = await api('webGetDashboard', state.token, false);
-        if (r.success || r.noSheet) {
-          state.user.name = r.name || 'Kak';
-          state.user.email = s.ownerEmail || '';
-          showApp();
-          if (r.success) renderDashboard(r);
-          else showToast('Sheet belum terhubung', 'error');
-          return;
-        }
-      } catch (e) {}
-      state.token = null;
-      localStorage.removeItem('dompetku_token');
+      const r = await api('webGetDashboard', state.token, false);
+      if (r.success || r.noSheet) {
+        state.user.name = r.name || 'Pengguna';
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        initUI();
+        loadDashboard();
+        return;
+      }
+      state.token = null; localStorage.removeItem('dompetku_token');
     }
-    showLogin();
-  } catch (e) {
-    document.getElementById('loading-screen').classList.add('hidden');
-    showToast('Gagal load: ' + e.message, 'error');
-  }
+    document.getElementById('auth-screen').classList.remove('hidden');
+  } catch (e) { showToast('Gagal load: ' + e.message, 'error'); }
 }
 
-function showSetup(s) {
-  document.getElementById('setup-email').textContent = s.deployEmail;
-  document.getElementById('setup-screen').classList.remove('hidden');
-}
-
-function showLogin() {
-  document.getElementById('login-screen').classList.remove('hidden');
-  document.getElementById('login-pass').focus();
-}
-
-function showApp() {
-  document.getElementById('setup-screen').classList.add('hidden');
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('main-app').classList.remove('hidden');
-  document.getElementById('ui-avatar').textContent = (state.user.name || 'K').charAt(0).toUpperCase();
-  document.getElementById('profile-name').textContent = state.user.name || 'Kak';
-  document.getElementById('profile-email').textContent = state.user.email || '—';
-  document.getElementById('profile-name-input').value = state.user.name || '';
-  document.getElementById('profile-email-input').value = state.user.email || '';
-  initNotifPolling();
-  updateNotifPermissionUI();
-  if (window.lucide) lucide.createIcons();
-  loadTransactions();
-  loadNotifSettings();
+async function doLogin() {
+  const pass = document.getElementById('login-pass').value;
+  try {
+    const r = await api('webLogin', pass);
+    if (!r.success) { showToast(r.message, 'error'); return; }
+    state.token = r.token; localStorage.setItem('dompetku_token', r.token);
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    initUI(); loadDashboard();
+  } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 async function doSetup() {
   const p1 = document.getElementById('setup-pass').value;
   const p2 = document.getElementById('setup-pass2').value;
   const sheet = document.getElementById('setup-sheet').value.trim();
-  const err = document.getElementById('setup-error');
-  err.classList.add('hidden');
-
-  if (p1.length < 6) { err.textContent = 'Password minimal 6 karakter'; err.classList.remove('hidden'); return; }
-  if (p1 !== p2) { err.textContent = 'Password tidak sama'; err.classList.remove('hidden'); return; }
-  if (!sheet) { err.textContent = 'Link sheet wajib diisi'; err.classList.remove('hidden'); return; }
-
-  const btn = document.getElementById('btn-setup');
-  btn.disabled = true; btn.textContent = 'Menyiapkan...';
+  if (p1.length < 6) return showToast('Password minimal 6 karakter', 'error');
+  if (p1 !== p2) return showToast('Password tidak sama', 'error');
+  if (!sheet) return showToast('Link sheet wajib diisi', 'error');
 
   try {
     const r = await api('webSetup', p1, sheet);
-    if (!r.success) { err.textContent = r.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Setup'; return; }
-    state.token = r.token;
-    localStorage.setItem('dompetku_token', r.token);
-    const s = await api('webGetSetupStatus');
-    state.setupStatus = s;
-    state.user.email = s.ownerEmail || '';
-    showApp();
-    setTimeout(() => loadDashboard(true), 100);
-  } catch (e) {
-    err.textContent = 'Gagal: ' + e.message; err.classList.remove('hidden');
-    btn.disabled = false; btn.textContent = 'Setup';
-  }
-}
-
-async function doLogin() {
-  const pass = document.getElementById('login-pass').value;
-  const err = document.getElementById('login-error');
-  err.classList.add('hidden');
-  const btn = document.getElementById('btn-login');
-  btn.disabled = true; btn.textContent = 'Masuk...';
-  try {
-    const r = await api('webLogin', pass);
-    if (!r.success) { err.textContent = r.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Masuk'; return; }
-    state.token = r.token;
-    localStorage.setItem('dompetku_token', r.token);
-    state.user.email = state.setupStatus.ownerEmail || '';
-    showApp();
-    setTimeout(() => loadDashboard(true), 100);
-  } catch (e) {
-    err.textContent = 'Gagal: ' + e.message; err.classList.remove('hidden');
-    btn.disabled = false; btn.textContent = 'Masuk';
-  }
+    if (!r.success) { showToast(r.message, 'error'); return; }
+    state.token = r.token; localStorage.setItem('dompetku_token', r.token);
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    initUI(); loadDashboard();
+  } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 async function doLogout() {
-  if (!confirm('Logout?')) return;
-  try { await api('webLogout', state.token); } catch (e) {}
-  state.token = null;
-  localStorage.removeItem('dompetku_token');
-  if (state.alertIntervalId) clearInterval(state.alertIntervalId);
-  document.getElementById('main-app').classList.add('hidden');
-  showLogin();
+  if (!confirm('Logout sekarang?')) return;
+  try { await api('webLogout', state.token); } catch(e){}
+  state.token = null; localStorage.removeItem('dompetku_token');
+  window.location.reload();
 }
 
-// ============== VIEW ==============
+function initUI() {
+  if (window.lucide) lucide.createIcons();
+  document.getElementById('ui-avatar').textContent = (state.user.name || 'P').charAt(0).toUpperCase();
+  document.getElementById('profile-avatar').textContent = (state.user.name || 'P').charAt(0).toUpperCase();
+  document.getElementById('profile-name').textContent = state.user.name;
+  document.getElementById('add-date').valueAsDate = new Date(); // Set today
+}
+
+// Navigation with Smooth Slide
 function switchView(v) {
+  haptic();
   state.currentView = v;
   document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-  const target = document.getElementById('view-' + v);
-  if (target) target.classList.add('active');
+  document.getElementById('view-' + v).classList.add('active');
+  
   document.querySelectorAll('[data-nav]').forEach(el => {
-    if (el.getAttribute('data-nav') === v) el.classList.add('nav-active');
-    else el.classList.remove('nav-active');
+    if (el.getAttribute('data-nav') === v) el.classList.add('active');
+    else el.classList.remove('active');
   });
-  if (v === 'dashboard') loadDashboard(false);
+
+  if (v === 'dashboard') loadDashboard();
   if (v === 'transactions') loadTransactions();
   if (v === 'analytics') loadAnalytics();
   if (v === 'notifications') loadNotifications();
   if (v === 'profile') loadProfileData();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ============== DASHBOARD ==============
-async function loadDashboard(force) {
-  try {
-    const r = await api('webGetDashboard', state.token, !!force);
-    if (!r.success) { if (r.noSheet) showToast('Sheet belum terhubung', 'error'); return; }
-    renderDashboard(r);
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-function renderDashboard(d) {
-  state.dashboardData = d;
-  document.getElementById('dash-balance').textContent = rp(d.balance);
-  document.getElementById('dash-in').textContent = rp(d.totalIn);
-  document.getElementById('dash-out').textContent = rp(d.totalOut);
-  document.getElementById('dash-streak').textContent = (d.streak || 0) + ' 🔥';
-  document.getElementById('dash-month').textContent = d.ym;
-
-  // Chart
-  const c = document.getElementById('dash-chart');
-  if (c._chart) c._chart.destroy();
-  if (d.chart.labels.length === 0) {
-    c.getContext('2d').clearRect(0, 0, c.width, c.height);
-  } else {
-    c._chart = new Chart(c, {
-      type: 'doughnut',
-      data: {
-        labels: d.chart.labels,
-        datasets: [{ data: d.chart.data, backgroundColor: d.chart.colors, borderWidth: 0 }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 } } } } }
-    });
+  if (v === 'add') {
+    resetKeypad();
+    loadWalletsToDropdown();
   }
-
-  // Wallets
-  const wEl = document.getElementById('dash-wallets');
-  wEl.innerHTML = d.wallets.map(w => {
-    const bal = d.walletBalances[w] || 0;
-    return `<div class="flex items-center justify-between py-1.5">
-      <span class="text-sm">💼 ${esc(w)}</span>
-      <span class="text-sm font-semibold ${bal < 0 ? 'text-danger' : 'text-success'}">${rp(bal)}</span>
-    </div>`;
-  }).join('');
-
-  // Recent
-  const rEl = document.getElementById('dash-recent');
-  if (!d.recent.length) {
-    rEl.innerHTML = '<p class="text-xs text-muted text-center py-4">Belum ada transaksi</p>';
-  } else {
-    rEl.innerHTML = d.recent.slice(0, 5).map(r =>
-      `<div class="flex items-center justify-between py-1.5 border-b border-accent/5 last:border-0">
-        <div class="min-w-0 flex-1">
-          <p class="text-sm truncate">${esc(r.desc)}</p>
-          <p class="text-[10px] text-dim">${esc(r.category)} · ${esc(r.wallet)} · ${shortDate(r.date)}</p>
-        </div>
-        <span class="text-sm font-semibold ${r.type === 'Pemasukan' ? 'text-success' : 'text-danger'} ml-2 whitespace-nowrap">
-          ${r.type === 'Pemasukan' ? '+' : '-'}${rp(r.amount)}
-        </span>
-      </div>`
-    ).join('');
-  }
-
-  // Notifications badge
-  updateNotifBadge((d.alerts || []).length);
 }
 
-function shortDate(ymd) {
-  const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  const [y, mo, d] = String(ymd).split('-');
-  return Number(d) + ' ' + (m[Number(mo)-1] || '');
-}
-
-// ============== TRANSACTIONS ==============
-async function loadTransactions() {
+// Dashboard
+async function loadDashboard() {
   try {
-    const r = await api('webGetAllTransactions', state.token);
-    if (!r.success) { showToast(r.message || 'Gagal memuat', 'error'); return; }
-    state.transactions = r.data;
-    renderTransactions();
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-function renderTransactions() {
-  const q = (document.getElementById('tx-search').value || '').toLowerCase();
-  const list = document.getElementById('tx-list');
-  const filtered = state.transactions.filter(t =>
-    !q || t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)
-  );
-  if (!filtered.length) {
-    list.innerHTML = '<div class="glass rounded-2xl p-6 text-center text-sm text-muted">Belum ada transaksi.</div>';
-    return;
-  }
-  list.innerHTML = filtered.map(t =>
-    `<div class="glass rounded-xl p-3 flex items-center justify-between">
-      <div class="min-w-0 flex-1">
-        <p class="text-sm font-semibold truncate">${esc(t.desc)}</p>
-        <p class="text-[10px] text-dim">${esc(t.category)} · ${esc(t.wallet)} · ${shortDate(t.date)}</p>
-      </div>
-      <div class="text-right ml-2 whitespace-nowrap">
-        <p class="text-sm font-semibold ${t.type === 'Pemasukan' ? 'text-success' : 'text-danger'}">${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}</p>
-        <div class="flex gap-1 mt-1">
-          <button onclick="editTx('${esc(t.id)}')" class="text-[10px] text-accent">Edit</button>
-          <button onclick="deleteTx('${esc(t.id)}')" class="text-[10px] text-danger">Hapus</button>
-        </div>
-      </div>
-    </div>`
-  ).join('');
-}
-
-function editTx(id) {
-  const t = state.transactions.find(x => x.id === id);
-  if (!t) return;
-  openModal(`
-    <h3 class="text-lg font-bold mb-3">Edit Transaksi</h3>
-    <textarea id="edit-input" rows="3" class="w-full px-3 py-2 rounded-lg mb-3 text-sm">${esc(t.desc)} ${t.amount}</textarea>
-    <div class="flex gap-2">
-      <button onclick="closeModal()" class="flex-1 glass-soft py-2 rounded-lg text-sm">Batal</button>
-      <button onclick="submitEdit('${esc(id)}')" class="flex-1 btn-gradient py-2 rounded-lg text-sm font-bold">Simpan</button>
-    </div>
-  `);
-}
-
-async function submitEdit(id) {
-  const text = document.getElementById('edit-input').value.trim();
-  if (!text) return;
-  try {
-    const r = await api('webEditTransaction', state.token, id, text);
-    if (!r.success) { showToast(r.message, 'error'); return; }
-    closeModal();
-    showToast(r.message, 'success');
-    loadTransactions();
-    loadDashboard(true);
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-async function deleteTx(id) {
-  if (!confirm('Hapus transaksi ini?')) return;
-  try {
-    const r = await api('webDeleteTransaction', state.token, id);
-    if (!r.success) { showToast(r.message, 'error'); return; }
-    showToast(r.message, 'success');
-    loadTransactions();
-    loadDashboard(true);
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-// ============== ANALYTICS ==============
-async function loadAnalytics() {
-  try {
-    const r = await api('webGetAnalytics', state.token);
-    if (!r.success) { showToast(r.message || 'Gagal', 'error'); return; }
-    state.analyticsData = r;
-    const trendEl = document.getElementById('analytics-trend');
-    if (trendEl._chart) trendEl._chart.destroy();
-    trendEl._chart = new Chart(trendEl, {
-      type: 'bar',
-      data: { labels: r.trend.labels, datasets: [
-        { label: 'Masuk', data: r.trend.dataIn, backgroundColor: '#10b981' },
-        { label: 'Keluar', data: r.trend.dataOut, backgroundColor: '#f43f5e' }
-      ]},
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
-    });
-    const catEl = document.getElementById('analytics-cat');
-    if (catEl._chart) catEl._chart.destroy();
-    if (r.category.labels.length) {
-      catEl._chart = new Chart(catEl, {
-        type: 'pie',
-        data: { labels: r.category.labels, datasets: [{ data: r.category.data, backgroundColor: r.category.colors, borderWidth: 0 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } } }
-      });
-    }
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-async function askAI() {
-  const q = prompt('Tanya AI tentang keuanganmu:', 'Gimana keuangan bulan ini?');
-  if (!q) return;
-  try {
-    showToast('AI sedang berpikir...', 'info');
-    const r = await api('webAskAI', state.token, q);
-    if (!r.success) { showToast(r.message, 'error'); return; }
-    openModal(`<h3 class="font-bold mb-3">Jawaban AI</h3><div class="text-sm leading-relaxed">${r.answer}</div><button onclick="closeModal()" class="w-full btn-gradient py-2 rounded-lg mt-4 text-sm font-bold">Tutup</button>`);
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-// ============== ADD ==============
-function quickAdd(text) { document.getElementById('add-input').value = text; saveTransaction(); }
-
-async function saveTransaction() {
-  const text = document.getElementById('add-input').value.trim();
-  if (!text) return;
-  const btn = document.getElementById('btn-add');
-  btn.disabled = true; btn.textContent = 'Menyimpan...';
-  try {
-    const r = await api('webSaveTransaction', state.token, text);
-    if (!r.success) { showToast(r.message, 'error'); return; }
-    document.getElementById('add-input').value = '';
-    showToast('✅ Tersimpan!', 'success');
-    // Notify new alerts
-    (r.alerts || []).forEach(a => {
-      if (state.notifPermission && Notification.permission === 'granted') {
-        try { new Notification(a.title, { body: a.message, tag: a.id }); } catch (e) {}
-      }
-    });
-    loadDashboard(true);
-    loadTransactions();
-    // Persist alerts as seen
-    if (r.alerts) saveSeenAlerts(r.alerts.map(a => a.id));
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-  finally { btn.disabled = false; btn.textContent = 'Simpan'; }
-}
-
-async function handleReceipt() {
-  const file = document.getElementById('receipt-file').files[0];
-  if (!file) return;
-  const res = document.getElementById('receipt-result');
-  res.classList.remove('hidden');
-  res.innerHTML = '<p class="text-xs text-muted">Membaca struk...</p>';
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const b64 = String(reader.result).split(',')[1];
-      const r = await api('webUploadReceipt', state.token, b64, file.type);
-      if (r.success) {
-        res.innerHTML = `<p class="text-xs text-success mb-2">✅ ${esc(r.text)}</p><button onclick="useReceiptText('${esc(r.text).replace(/'/g,'\\\'')}')" class="w-full btn-gradient py-2 rounded-lg text-sm font-bold">Gunakan</button>`;
-      } else {
-        res.innerHTML = '<p class="text-xs text-danger">❌ ' + esc(r.message) + '</p>';
-      }
-    } catch (e) { res.innerHTML = '<p class="text-xs text-danger">Gagal: ' + esc(e.message) + '</p>'; }
-  };
-  reader.readAsDataURL(file);
-}
-
-function useReceiptText(t) {
-  document.getElementById('add-input').value = t;
-  switchView('add');
-}
-
-// ============== NOTIFICATIONS ==============
-function initNotifPolling() {
-  if (state.alertIntervalId) clearInterval(state.alertIntervalId);
-  checkAlerts();
-  state.alertIntervalId = setInterval(() => {
-    if (document.visibilityState === 'visible') checkAlerts();
-  }, 3 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkAlerts();
-  });
-}
-
-async function checkAlerts() {
-  if (!state.token) return;
-  try {
-    const r = await api('webCheckNewAlerts', state.token, state.lastSeenAlerts);
+    const r = await api('webGetDashboard', state.token, true);
     if (!r.success) return;
-    (r.fresh || []).forEach(a => {
-      if (state.notifPermission && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try { new Notification(a.title, { body: a.message, tag: a.id, icon: '/favicon.ico' }); } catch (e) {}
-      }
-      if (state.currentView !== 'notifications') {
-        showToast(a.title + ' — ' + a.message, a.type);
-      }
-    });
-    updateNotifBadge(r.count || 0);
-    if (r.allIds) saveSeenAlerts(r.allIds);
+    state.dashboardData = r;
+    
+    document.getElementById('dash-balance').textContent = rp(r.balance);
+    document.getElementById('dash-in').textContent = rp(r.totalIn);
+    document.getElementById('dash-out').textContent = rp(r.totalOut);
+    document.getElementById('dash-streak').textContent = (r.streak || 0) + ' 🔥';
+    document.getElementById('dash-month-label').textContent = r.ym + " Spending";
+    
+    // Net Worth simulation (Total balance + investments)
+    document.getElementById('dash-networth').textContent = Math.round(r.balance).toLocaleString('id-ID');
+
+    const rEl = document.getElementById('dash-recent');
+    if (!r.recent.length) {
+      rEl.innerHTML = '<div class="text-center py-10"><p class="text-gray-400 font-bold mb-1">No transactions</p><p class="text-xs text-gray-400">Tap Record to start.</p></div>';
+    } else {
+      rEl.innerHTML = r.recent.slice(0, 5).map(t => `
+        <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-lg">
+              ${t.type === 'Pemasukan' ? '💰' : '🛒'}
+            </div>
+            <div>
+              <p class="font-bold text-black text-sm">${esc(t.desc)}</p>
+              <p class="text-xs text-gray-500">${shortDate(t.date)} • ${esc(t.category)}</p>
+            </div>
+          </div>
+          <span class="font-bold ${t.type === 'Pemasukan' ? 'text-green-500' : 'text-black'}">
+            ${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}
+          </span>
+        </div>
+      `).join('');
+    }
+    updateNotifBadge(r.alerts ? r.alerts.length : 0);
   } catch (e) {}
 }
 
-function saveSeenAlerts(ids) {
-  state.lastSeenAlerts = ids;
-  localStorage.setItem('dompetku_seen_alerts', JSON.stringify(ids));
+// Custom Keypad UX
+function resetKeypad() {
+  state.amountStr = '0';
+  state.txType = 'Pengeluaran';
+  state.txCategory = 'Makanan';
+  document.getElementById('add-display').textContent = 'Rp 0';
+  document.getElementById('add-desc').value = '';
+  document.getElementById('add-date').valueAsDate = new Date();
+  updateTypeBtn();
+  
+  // Reset category chips UI
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  const firstChip = document.querySelector('.chip[data-cat="Makanan"]');
+  if(firstChip) firstChip.classList.add('selected');
 }
 
+function pressNum(n) {
+  haptic();
+  if (state.amountStr === '0' && n !== ',') state.amountStr = n;
+  else state.amountStr += n;
+  document.getElementById('add-display').textContent = 'Rp ' + Number(state.amountStr.replace(/,/g,'')).toLocaleString('id-ID');
+}
+function pressBackspace() {
+  haptic();
+  state.amountStr = state.amountStr.slice(0, -1);
+  if (state.amountStr === '') state.amountStr = '0';
+  document.getElementById('add-display').textContent = 'Rp ' + Number(state.amountStr.replace(/,/g,'')).toLocaleString('id-ID');
+}
+function clearNum() {
+  haptic();
+  state.amountStr = '0';
+  document.getElementById('add-display').textContent = 'Rp 0';
+}
+
+function selectCategory(btn) {
+  haptic();
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.txCategory = btn.getAttribute('data-cat');
+}
+
+function updateTypeBtn() {
+  const btnOut = document.getElementById('btn-type-out');
+  const btnIn = document.getElementById('btn-type-in');
+  if (state.txType === 'Pengeluaran') {
+    btnOut.className = 'flex-1 bg-white text-black py-2 rounded-full font-bold text-sm transition-colors shadow-sm';
+    btnIn.className = 'flex-1 text-textGray py-2 rounded-full font-bold text-sm transition-colors';
+  } else {
+    btnIn.className = 'flex-1 bg-white text-black py-2 rounded-full font-bold text-sm transition-colors shadow-sm';
+    btnOut.className = 'flex-1 text-textGray py-2 rounded-full font-bold text-sm transition-colors';
+  }
+}
+document.getElementById('btn-type-out').onclick = () => { haptic(); state.txType = 'Pengeluaran'; updateTypeBtn(); };
+document.getElementById('btn-type-in').onclick = () => { haptic(); state.txType = 'Pemasukan'; updateTypeBtn(); };
+
+async function loadWalletsToDropdown() {
+  if(!state.dashboardData) return;
+  const sel = document.getElementById('add-wallet');
+  const wallets = state.dashboardData.wallets || ['Tunai', 'BCA', 'GoPay'];
+  sel.innerHTML = wallets.map(w => `<option value="${w}">${w}</option>`).join('');
+  // Set default
+  state.txWallet = wallets[0];
+  sel.value = wallets[0];
+}
+document.getElementById('add-wallet').addEventListener('change', (e) => {
+  state.txWallet = e.target.value;
+});
+
+// Save Logic (Menggabungkan kategori, deskripsi, dompet ke teks untuk AI backend)
+async function saveTransaction(isAnother) {
+  haptic();
+  const desc = document.getElementById('add-desc').value.trim();
+  const amt = Number(state.amountStr.replace(/,/g,''));
+  if (amt <= 0) return showToast('Nominal tidak boleh 0', 'error');
+  
+  const wallet = document.getElementById('add-wallet').value;
+  const dateVal = document.getElementById('add-date').value;
+  
+  // Format teks khusus agar parser backend mendeteksi semua info:
+  // e.g: "makan nasi goreng 25000 BCA" atau "gaji 5000000"
+  let dateQuery = "";
+  const today = new Date().toISOString().split('T')[0];
+  if(dateVal !== today) {
+     // Konversi format YYYY-MM-DD ke natural language jika butuh, 
+     // tapi backend saat ini sudah support 'tgl 12' atau YYYY-MM-DD via regex date.
+     dateQuery = ` ${dateVal}`;
+  }
+  
+  const finalText = `${state.txType === 'Pemasukan' ? 'terima ' : ''}[${state.txCategory}] ${desc || 'transaksi'} ${amt} ${wallet}${dateQuery}`;
+  
+  const btn = document.querySelector('.btn-save');
+  btn.innerHTML = '<i data-lucide="loader" class="w-6 h-6 animate-spin text-black"></i>';
+  if(window.lucide) lucide.createIcons();
+
+  try {
+    const r = await api('webSaveTransaction', state.token, finalText);
+    if (r.success) {
+      showToast('✅ Tersimpan!', 'success');
+      if (isAnother) {
+        resetKeypad(); // Bersihkan layar
+        btn.innerHTML = '<span class="text-lg">Save</span>'; // Kembalikan tombol
+      } else {
+        switchView('dashboard');
+      }
+    } else {
+      showToast(r.message, 'error');
+      btn.innerHTML = '<span class="text-lg">Save</span>';
+    }
+  } catch (e) { 
+    showToast('Error: ' + e.message, 'error'); 
+    btn.innerHTML = '<span class="text-lg">Save</span>';
+  }
+}
+
+// Transactions List
+async function loadTransactions() {
+  try {
+    const r = await api('webGetAllTransactions', state.token);
+    if (r.success) { state.transactions = r.data; renderTransactions(); }
+  } catch(e){}
+}
+function renderTransactions() {
+  const q = document.getElementById('tx-search').value.toLowerCase();
+  const list = document.getElementById('tx-list');
+  const filtered = state.transactions.filter(t => !q || t.desc.toLowerCase().includes(q));
+  
+  if (!filtered.length) {
+    list.innerHTML = '<div class="text-center py-10"><p class="text-gray-400 font-bold mb-1">No transactions</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(t => `
+    <div class="flex items-center justify-between p-4 bg-white rounded-2xl mb-2 border border-gray-100 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-xl">
+          ${t.type === 'Pemasukan' ? '💰' : '🛒'}
+        </div>
+        <div>
+          <p class="font-bold text-black text-sm">${esc(t.desc)}</p>
+          <p class="text-xs text-gray-500">${shortDate(t.date)} • ${esc(t.category)} • ${esc(t.wallet)}</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="font-bold text-sm ${t.type === 'Pemasukan' ? 'text-green-500' : 'text-black'}">${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}</p>
+        <button onclick="deleteTx('${t.id}')" class="text-[10px] text-red-500 font-bold mt-1">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+}
+async function deleteTx(id) {
+  if(!confirm('Hapus transaksi?')) return;
+  try {
+    const r = await api('webDeleteTransaction', state.token, id);
+    if(r.success){ showToast('Dihapus', 'success'); loadTransactions(); loadDashboard(); }
+  } catch(e){}
+}
+
+// Analytics
+async function loadAnalytics() {
+  try {
+    const r = await api('webGetAnalytics', state.token);
+    if (!r.success) return;
+    
+    let net = 0;
+    r.trend.dataIn.forEach((v,i) => net += (v - r.trend.dataOut[i]));
+    document.getElementById('analytics-netflow').textContent = rp(net);
+
+    const trEl = document.getElementById('analytics-trend');
+    if(trEl._chart) trEl._chart.destroy();
+    trEl._chart = new Chart(trEl, {
+      type: 'bar',
+      data: { labels: r.trend.labels, datasets: [
+        { label: 'Masuk', data: r.trend.dataIn, backgroundColor: '#ccff00', borderRadius: 6 },
+        { label: 'Keluar', data: r.trend.dataOut, backgroundColor: '#e5e5ea', borderRadius: 6 }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+    });
+
+    const catEl = document.getElementById('analytics-cat');
+    if(catEl._chart) catEl._chart.destroy();
+    if(r.category.labels.length){
+      catEl._chart = new Chart(catEl, {
+        type: 'doughnut',
+        data: { labels: r.category.labels, datasets: [{ data: r.category.data, backgroundColor: r.category.colors, borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: {size: 10, family: 'Plus Jakarta Sans'} } } } }
+      });
+    }
+  } catch(e){}
+}
+
+// Notifications Logic
 function updateNotifBadge(count) {
   const el = document.getElementById('notif-badge');
-  if (!el) return;
-  if (count > 0) { el.textContent = count > 9 ? '9+' : count; el.classList.remove('hidden'); }
-  else el.classList.add('hidden');
+  if (count > 0) el.classList.remove('hidden'); else el.classList.add('hidden');
 }
-
 async function loadNotifications() {
   try {
     const r = await api('webGetNotifications', state.token);
     const list = document.getElementById('notif-list');
-    if (!r.success) { list.innerHTML = '<p class="text-xs text-danger">' + esc(r.message) + '</p>'; return; }
-    if (!r.notifications.length) {
-      list.innerHTML = '<div class="glass rounded-2xl p-6 text-center text-sm text-muted">Tidak ada notifikasi</div>';
-      return;
-    }
-    list.innerHTML = r.notifications.map(a => {
-      const iconColor = a.type === 'danger' ? 'text-danger' : a.type === 'warning' ? 'text-warn' : a.type === 'success' ? 'text-success' : 'text-accent';
-      return `<div class="glass rounded-xl p-3 flex items-start gap-3">
-        <div class="${iconColor} mt-0.5"><i data-lucide="${a.icon || 'bell'}" class="w-5 h-5"></i></div>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold">${esc(a.title)}</p>
-          <p class="text-[11px] text-muted">${esc(a.message)}</p>
+    if (!r.success || !r.notifications.length) { list.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Tidak ada notifikasi</p>'; return; }
+    list.innerHTML = r.notifications.map(a => `
+      <div class="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
+        <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm flex-shrink-0">
+          <i data-lucide="${a.type==='danger'?'alert-triangle':'bell'}" class="w-4 h-4 text-${a.type==='danger'?'red-500':'black'}"></i>
         </div>
-      </div>`;
-    }).join('');
-    if (window.lucide) lucide.createIcons();
-    updateNotifBadge(r.notifications.length);
-    saveSeenAlerts(r.notifications.map(a => a.id));
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
+        <div>
+          <p class="font-bold text-sm text-black">${esc(a.title)}</p>
+          <p class="text-xs text-gray-500 mt-1 leading-relaxed">${esc(a.message)}</p>
+        </div>
+      </div>
+    `).join('');
+    if(window.lucide) lucide.createIcons();
+  } catch(e){}
 }
-
-async function requestNotifPermission() {
-  if (typeof Notification === 'undefined') { showToast('Browser tidak support notifikasi', 'error'); return; }
-  if (Notification.permission === 'granted') { showToast('Notifikasi sudah aktif', 'info'); return; }
-  if (Notification.permission === 'denied') { showToast('Izin notifikasi diblok. Buka setting browser.', 'error'); return; }
-  try {
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      state.notifPermission = true;
-      updateNotifPermissionUI();
-      try { new Notification('DOMPETKU', { body: 'Notifikasi aktif!' }); } catch (e) {}
-      showToast('Notifikasi browser aktif', 'success');
-    } else {
-      showToast('Izin ditolak', 'error');
-    }
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
+function requestNotifPermission() {
+  if (Notification.permission === 'granted') return showToast('Sudah aktif', 'info');
+  Notification.requestPermission().then(p => { if(p==='granted') showToast('Notif aktif', 'success'); });
 }
-
-function updateNotifPermissionUI() {
-  const s = document.getElementById('notif-status');
-  if (!s) return;
-  if (typeof Notification === 'undefined') { s.textContent = 'Tidak support'; s.className = 'text-xs text-dim'; return; }
-  if (Notification.permission === 'granted') { s.textContent = '✅ Aktif'; s.className = 'text-xs text-success'; }
-  else if (Notification.permission === 'denied') { s.textContent = '❌ Diblok'; s.className = 'text-xs text-danger'; }
-  else { s.textContent = 'Belum aktif'; s.className = 'text-xs text-muted'; }
-}
-
-async function toggleEmailNotif(checked) {
-  try {
-    await api('webUpdateProfile', state.token, { notifEmail: checked });
-    showToast(checked ? 'Email notif aktif' : 'Email notif mati', 'info');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-async function setupTriggers() {
-  try {
-    const r = await api('webSetupTriggers', state.token);
-    showToast(r.message || 'Trigger dipasang', r.ok ? 'success' : 'error');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-async function testEmail() {
-  try {
-    const r = await api('webSendTestEmail', state.token);
-    showToast(r.message || 'OK', r.success ? 'success' : 'error');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
-async function loadNotifSettings() {
-  try {
-    const r = await api('webGetNotifToken', state.token);
-    if (r.success) {
-      document.getElementById('md-token').textContent = r.token;
-      document.getElementById('md-sample').textContent = r.sample;
-    }
-  } catch (e) {}
-}
-
-function copyMDToken() { copyToClipboard(document.getElementById('md-token').textContent, 'Token disalin'); }
-function copyMDSample() { copyToClipboard(document.getElementById('md-sample').textContent, 'URL disalin'); }
-
-function copyToClipboard(t, msg) {
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => showToast(msg, 'success'));
-  else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast(msg, 'success'); }
-}
-
-// ============== PROFILE ==============
-async function loadProfileData() {
-  try {
-    const d = await api('webGetDashboard', state.token, true);
-    if (d.success) {
-      document.getElementById('profile-sheet-link').textContent = d.sheetUrl || '—';
-      document.getElementById('profile-sheet-link').href = d.sheetUrl || '#';
-      const nb = d.notifEmailEnabled !== false;
-      document.getElementById('notif-email-toggle').checked = nb;
-    }
-    const w = await api('webManageWallet', state.token, 'list');
-    if (w.success) renderProfileWallets(w.wallets);
-    const b = await api('webManageBudget', state.token, 'list');
-    if (b.success) renderProfileBudgets(b.budgets);
-    const c = await api('webManageCategory', state.token, 'list');
-    if (c.success) renderProfileCats(c.categories);
-  } catch (e) {}
-}
-
-function renderProfileWallets(wallets) {
-  document.getElementById('profile-wallets').innerHTML = wallets.map(w =>
-    `<span class="glass-soft rounded-full px-3 py-1 text-xs flex items-center gap-1">${esc(w)}<button onclick="removeWallet('${esc(w)}')" class="text-danger ml-1">×</button></span>`
-  ).join('');
-}
-function renderProfileBudgets(budgets) {
-  const el = document.getElementById('profile-budgets');
-  const keys = Object.keys(budgets);
-  if (!keys.length) { el.innerHTML = '<p class="text-xs text-dim">Belum ada budget</p>'; return; }
-  el.innerHTML = keys.map(k =>
-    `<div class="flex items-center justify-between text-xs py-1"><span>${esc(k)}</span><span class="font-semibold">${rp(budgets[k])}<button onclick="removeBudget('${esc(k)}')" class="text-danger ml-2">×</button></span></div>`
-  ).join('');
-}
-function renderProfileCats(cats) {
-  const custom = cats.filter(c => !['Makanan','Transport','Belanja','Tagihan','Kesehatan','Hiburan','Pendidikan','Gaji','Investasi','Lainnya'].includes(c));
-  document.getElementById('profile-cats').innerHTML = custom.length
-    ? custom.map(c => `<span class="glass-soft rounded-full px-3 py-1 text-xs flex items-center gap-1">${esc(c)}<button onclick="removeCat('${esc(c)}')" class="text-danger ml-1">×</button></span>`).join('')
-    : '<p class="text-xs text-dim">Belum ada kategori custom</p>';
-}
-
-async function saveProfile() {
-  const name = document.getElementById('profile-name-input').value.trim();
-  const email = document.getElementById('profile-email-input').value.trim();
-  try {
-    await api('webUpdateProfile', state.token, { name, email });
-    state.user.name = name || 'Kak';
-    state.user.email = email;
-    document.getElementById('profile-name').textContent = state.user.name;
-    document.getElementById('profile-email').textContent = email || '—';
-    document.getElementById('ui-avatar').textContent = state.user.name.charAt(0).toUpperCase();
-    showToast('Profil disimpan', 'success');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
-}
-
+async function toggleEmailNotif(c) { await api('webUpdateProfile', state.token, { notifEmail: c }); }
+async function loadProfileData() {}
 async function changePassword() {
-  const oldP = document.getElementById('pass-old').value;
-  const newP = document.getElementById('pass-new').value;
-  if (!oldP || !newP) { showToast('Isi semua field', 'error'); return; }
-  try {
-    const r = await api('webChangePassword', state.token, oldP, newP);
-    if (!r.success) { showToast(r.message, 'error'); return; }
-    document.getElementById('pass-old').value = '';
-    document.getElementById('pass-new').value = '';
-    showToast(r.message, 'success');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
+  const o = document.getElementById('pass-old').value;
+  const n = document.getElementById('pass-new').value;
+  if(!o||!n) return showToast('Isi password', 'error');
+  const r = await api('webChangePassword', state.token, o, n);
+  showToast(r.message, r.success ? 'success' : 'error');
 }
 
-function openWalletModal() {
-  openModal(`
-    <h3 class="font-bold mb-3">Tambah Dompet</h3>
-    <input id="m-wallet" type="text" placeholder="Nama dompet" class="w-full px-3 py-2 rounded-lg mb-3 text-sm">
-    <div class="flex gap-2"><button onclick="closeModal()" class="flex-1 glass-soft py-2 rounded-lg text-sm">Batal</button><button onclick="submitWallet()" class="flex-1 btn-gradient py-2 rounded-lg text-sm font-bold">Tambah</button></div>
-  `);
+// Modals (Bottom Sheet Style UX)
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal').classList.remove('hidden');
+  // Animate slide up
+  setTimeout(() => document.getElementById('modal-content').classList.remove('translate-y-full'), 10);
+  if(window.lucide) lucide.createIcons();
 }
+function closeModal() { 
+  document.getElementById('modal-content').classList.add('translate-y-full');
+  setTimeout(() => document.getElementById('modal').classList.add('hidden'), 300);
+}
+document.getElementById('modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+
+function openWalletModal() { openModal(`
+  <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+  <h3 class="text-xl font-bold mb-4">Tambah Dompet</h3>
+  <input id="m-wallet" type="text" placeholder="Nama dompet (cth: BCA)" class="w-full mb-4 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+  <button onclick="submitWallet()" class="w-full bg-lime text-black py-4 rounded-xl font-bold active:scale-95 transition-transform">Simpan</button>
+`);}
 async function submitWallet() {
-  const n = document.getElementById('m-wallet').value.trim();
-  if (!n) return;
-  const r = await api('webManageWallet', state.token, 'add', n);
-  if (r.success) { closeModal(); renderProfileWallets(r.wallets); showToast('Dompet ditambah', 'success'); }
-}
-async function removeWallet(n) {
-  if (!confirm('Hapus dompet ' + n + '?')) return;
-  const r = await api('webManageWallet', state.token, 'remove', n);
-  if (r.success) renderProfileWallets(r.wallets);
+  const n = document.getElementById('m-wallet').value;
+  if(!n) return;
+  await api('webManageWallet', state.token, 'add', n);
+  closeModal(); showToast('Dompet ditambah','success'); loadDashboard();
 }
 
-function openBudgetModal() {
-  openModal(`
-    <h3 class="font-bold mb-3">Set Budget</h3>
-    <input id="m-cat" type="text" placeholder="Kategori (mis: Makanan)" class="w-full px-3 py-2 rounded-lg mb-2 text-sm">
-    <input id="m-amount" type="number" placeholder="Limit (Rp)" class="w-full px-3 py-2 rounded-lg mb-3 text-sm">
-    <div class="flex gap-2"><button onclick="closeModal()" class="flex-1 glass-soft py-2 rounded-lg text-sm">Batal</button><button onclick="submitBudget()" class="flex-1 btn-gradient py-2 rounded-lg text-sm font-bold">Simpan</button></div>
-  `);
-}
+function openBudgetModal() { openModal(`
+  <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+  <h3 class="text-xl font-bold mb-4">Set Budget</h3>
+  <input id="m-cat" type="text" placeholder="Kategori (cth: Makanan)" class="w-full mb-3 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+  <input id="m-amt" type="number" placeholder="Limit (Rp)" class="w-full mb-4 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+  <button onclick="submitBudget()" class="w-full bg-lime text-black py-4 rounded-xl font-bold active:scale-95 transition-transform">Simpan</button>
+`);}
 async function submitBudget() {
-  const cat = document.getElementById('m-cat').value.trim();
-  const amt = Number(document.getElementById('m-amount').value);
-  if (!cat || !amt) return;
-  const r = await api('webManageBudget', state.token, 'set', cat, amt);
-  if (r.success) { closeModal(); renderProfileBudgets(r.budgets); showToast('Budget disimpan', 'success'); }
-}
-async function removeBudget(c) {
-  if (!confirm('Hapus budget ' + c + '?')) return;
-  const r = await api('webManageBudget', state.token, 'remove', c);
-  if (r.success) renderProfileBudgets(r.budgets);
+  const c = document.getElementById('m-cat').value;
+  const a = document.getElementById('m-amt').value;
+  if(!c||!a) return;
+  await api('webManageBudget', state.token, 'set', c, Number(a));
+  closeModal(); showToast('Budget diset','success'); loadDashboard();
 }
 
-function openCatModal() {
-  openModal(`
-    <h3 class="font-bold mb-3">Tambah Kategori</h3>
-    <input id="m-catname" type="text" placeholder="Nama kategori" class="w-full px-3 py-2 rounded-lg mb-3 text-sm">
-    <div class="flex gap-2"><button onclick="closeModal()" class="flex-1 glass-soft py-2 rounded-lg text-sm">Batal</button><button onclick="submitCat()" class="flex-1 btn-gradient py-2 rounded-lg text-sm font-bold">Tambah</button></div>
-  `);
-}
-async function submitCat() {
-  const n = document.getElementById('m-catname').value.trim();
-  if (!n) return;
-  const r = await api('webManageCategory', state.token, 'add', n);
-  if (r.success) { closeModal(); renderProfileCats(r.categories); showToast('Kategori ditambah', 'success'); }
-}
-async function removeCat(c) {
-  if (!confirm('Hapus kategori ' + c + '?')) return;
-  const r = await api('webManageCategory', state.token, 'remove', c);
-  if (r.success) renderProfileCats(r.categories);
-}
-
-function openSheetModal() {
-  openModal(`
-    <h3 class="font-bold mb-3">Ganti Spreadsheet</h3>
-    <input id="m-sheet" type="text" placeholder="Paste link sheet" class="w-full px-3 py-2 rounded-lg mb-3 text-sm">
-    <div class="flex gap-2"><button onclick="closeModal()" class="flex-1 glass-soft py-2 rounded-lg text-sm">Batal</button><button onclick="submitSheet()" class="flex-1 btn-gradient py-2 rounded-lg text-sm font-bold">Simpan</button></div>
-  `);
-}
+function openSheetModal() { openModal(`
+  <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+  <h3 class="text-xl font-bold mb-4">Ganti Spreadsheet</h3>
+  <input id="m-sheet" type="text" placeholder="Paste link sheet baru" class="w-full mb-4 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+  <button onclick="submitSheet()" class="w-full bg-lime text-black py-4 rounded-xl font-bold active:scale-95 transition-transform">Simpan</button>
+`);}
 async function submitSheet() {
-  const u = document.getElementById('m-sheet').value.trim();
-  if (!u) return;
+  const u = document.getElementById('m-sheet').value;
+  if(!u) return;
   const r = await api('webConnectSheet', state.token, u);
-  if (r.success) { closeModal(); showToast('Sheet terhubung', 'success'); loadProfileData(); loadDashboard(true); }
+  if(r.success) { closeModal(); showToast('Sheet terhubung','success'); loadDashboard(); }
   else showToast(r.message, 'error');
 }
 
-// ============== INIT ==============
 document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) lucide.createIcons();
-  if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(e => console.log('SW err', e));
-}
   boot();
 });
 </script>
