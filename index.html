@@ -384,10 +384,16 @@ tailwind.config = {
           <span class="text-sm font-semibold text-black">Browser Push</span>
           <button onclick="requestNotifPermission()" class="bg-black text-white text-xs px-4 py-2 rounded-full font-bold">Aktifkan</button>
         </label>
-        <label class="flex items-center justify-between py-3">
+                <label class="flex items-center justify-between py-3 border-b border-gray-200">
           <span class="text-sm font-semibold text-black">Email Harian</span>
           <input id="notif-email-toggle" type="checkbox" onchange="toggleEmailNotif(this.checked)" class="w-5 h-5 accent-black rounded">
         </label>
+        <div class="pt-3">
+          <p class="text-[11px] text-gray-500 mb-2">Otomatis catat transaksi dari email bank (SeaBank, BCA, dll) yang masuk ke Gmail kamu.</p>
+          <button onclick="enableEmailSync()" class="w-full bg-black text-white text-sm px-4 py-3 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+            <i data-lucide="mail" class="w-4 h-4"></i> Aktifkan Auto-Sync Email
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -886,6 +892,28 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) lucide.createIcons();
   boot();
 });
+
+  async function enableEmailSync() {
+  showToast('Mengaktifkan auto-sync email...', 'info');
+  try {
+    // 1. Jalankan setup trigger
+    const trigger = await api('SETUP_EMAIL_TRIGGER');
+    if(!trigger.success) throw new Error(trigger.message);
+    
+    // 2. Jalankan scan pertama kali
+    showToast('Memindai email...', 'info');
+    const scan = await api('scanEmailsForTransactions');
+    
+    if(scan.success) {
+      showToast(`✅ Berhasil! ${scan.count} transaksi dari email dicatat.`, 'success');
+      loadDashboard();
+    } else {
+      showToast('Gagal scan: ' + scan.message, 'error');
+    }
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  }
+}
 </script>
 </body>
 </html>
