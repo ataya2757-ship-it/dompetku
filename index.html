@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="?path=manifest.json">
+<link rel="manifest" href="./manifest.json">
 <title>DOMPETKU</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
@@ -186,7 +186,7 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- 2. ADD TRANSACTION VIEW (UX MATCH) -->
+  <!-- 2. ADD TRANSACTION VIEW -->
   <section id="view-add" class="view-section bg-bgDark">
     <div class="p-5 flex flex-col h-full">
       <!-- Header -->
@@ -202,7 +202,7 @@ tailwind.config = {
 
       <!-- Toggle In/Out -->
       <div class="bg-bgCard rounded-full p-1 flex mb-6">
-        <button class="flex-1 bg-white text-black py-2 rounded-full font-bold text-sm transition-colors" id="btn-type-out">Out</button>
+        <button class="flex-1 bg-white text-black py-2 rounded-full font-bold text-sm transition-colors shadow-sm" id="btn-type-out">Out</button>
         <button class="flex-1 text-textGray py-2 rounded-full font-bold text-sm transition-colors" id="btn-type-in">In</button>
       </div>
 
@@ -212,7 +212,7 @@ tailwind.config = {
         <h1 class="text-5xl font-extrabold text-white tracking-tight" id="add-display">Rp 0</h1>
       </div>
 
-      <!-- UX: Category Chips (Bisa Diklik) -->
+      <!-- UX: Category Chips -->
       <div class="flex gap-2 overflow-x-auto pb-2 hide-scroll mb-4" id="category-chips">
         <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Makanan" onclick="selectCategory(this)"><span class="text-lg">🍔</span> Food</button>
         <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Transport" onclick="selectCategory(this)"><span class="text-lg">🚗</span> Transport</button>
@@ -220,7 +220,7 @@ tailwind.config = {
         <button class="chip px-4 py-2 rounded-full text-sm flex items-center gap-2 whitespace-nowrap" data-cat="Tagihan" onclick="selectCategory(this)"><span class="text-lg">🧾</span> Tagihan</button>
       </div>
 
-      <!-- Wallet & Date Picker (UX Pills) -->
+      <!-- Wallet & Date -->
       <div class="flex gap-2 mb-4">
         <select id="add-wallet" class="flex-1 bg-bgCard text-white text-sm rounded-xl p-3 border-none outline-none appearance-none font-semibold">
           <!-- Diisi via JS -->
@@ -238,7 +238,6 @@ tailwind.config = {
         <button onclick="saveTransaction(true)" class="text-xs font-bold text-textGray bg-bgCard px-4 py-2 rounded-full">Save & another</button>
       </div>
 
-      <!-- Spacer -->
       <div class="flex-1"></div>
 
       <!-- Custom Keypad Area -->
@@ -380,19 +379,27 @@ tailwind.config = {
       
       <div class="mt-8 bg-gray-100 rounded-2xl p-4">
         <p class="font-bold text-sm mb-3 text-black">Pengaturan Notif</p>
+        
         <label class="flex items-center justify-between py-2 border-b border-gray-200">
           <span class="text-sm font-semibold text-black">Browser Push</span>
           <button onclick="requestNotifPermission()" class="bg-black text-white text-xs px-4 py-2 rounded-full font-bold">Aktifkan</button>
         </label>
-                <label class="flex items-center justify-between py-3 border-b border-gray-200">
+        
+        <label class="flex items-center justify-between py-3 border-b border-gray-200">
           <span class="text-sm font-semibold text-black">Email Harian</span>
           <input id="notif-email-toggle" type="checkbox" onchange="toggleEmailNotif(this.checked)" class="w-5 h-5 accent-black rounded">
         </label>
-        <div class="pt-3">
-          <p class="text-[11px] text-gray-500 mb-2">Otomatis catat transaksi dari email bank (SeaBank, BCA, dll) yang masuk ke Gmail kamu.</p>
-          <button onclick="enableEmailSync()" class="w-full bg-black text-white text-sm px-4 py-3 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+
+        <!-- FITUR AUTO-SYNC EMAIL -->
+        <div class="pt-4">
+          <p class="text-[11px] text-gray-500 mb-3 leading-relaxed">Otomatis catat transaksi dari email bank (SeaBank, BCA, dll) yang masuk ke Gmail kamu.</p>
+          <button onclick="enableEmailSync()" class="w-full bg-lime text-black text-sm px-4 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-md">
             <i data-lucide="mail" class="w-4 h-4"></i> Aktifkan Auto-Sync Email
           </button>
+        </div>
+        
+        <div class="pt-3">
+           <button onclick="setupTriggers()" class="w-full bg-white text-black border border-gray-300 text-sm px-4 py-3 rounded-xl font-bold active:scale-95 transition-transform">Setup Trigger Email Harian</button>
         </div>
       </div>
     </div>
@@ -417,6 +424,11 @@ tailwind.config = {
 </div>
 
 <script>
+// ==========================================
+// KONFIGURASI API (Sudah disesuaikan dengan URL GAS kamu)
+// ==========================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
+
 // State Global
 const state = {
   token: localStorage.getItem('dompetku_token') || null,
@@ -433,8 +445,6 @@ const state = {
 };
 
 // Helpers
-const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec'; // Gunakan URL GAS kamu
-
 function api(method, ...args) {
   return fetch(API_URL, {
     method: 'POST',
@@ -443,6 +453,7 @@ function api(method, ...args) {
     redirect: 'follow'
   }).then(r => r.json());
 }
+
 function rp(n) { return 'IDR ' + Math.round(Number(n)||0).toLocaleString('id-ID'); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function shortDate(ymd) {
@@ -538,10 +549,10 @@ function initUI() {
   document.getElementById('ui-avatar').textContent = (state.user.name || 'P').charAt(0).toUpperCase();
   document.getElementById('profile-avatar').textContent = (state.user.name || 'P').charAt(0).toUpperCase();
   document.getElementById('profile-name').textContent = state.user.name;
-  document.getElementById('add-date').valueAsDate = new Date(); // Set today
+  document.getElementById('add-date').valueAsDate = new Date();
 }
 
-// Navigation with Smooth Slide
+// Navigation
 function switchView(v) {
   haptic();
   state.currentView = v;
@@ -577,7 +588,6 @@ async function loadDashboard() {
     document.getElementById('dash-streak').textContent = (r.streak || 0) + ' 🔥';
     document.getElementById('dash-month-label').textContent = r.ym + " Spending";
     
-    // Net Worth simulation (Total balance + investments)
     document.getElementById('dash-networth').textContent = Math.round(r.balance).toLocaleString('id-ID');
 
     const rEl = document.getElementById('dash-recent');
@@ -605,7 +615,7 @@ async function loadDashboard() {
   } catch (e) {}
 }
 
-// Custom Keypad UX
+// Custom Keypad
 function resetKeypad() {
   state.amountStr = '0';
   state.txType = 'Pengeluaran';
@@ -615,7 +625,6 @@ function resetKeypad() {
   document.getElementById('add-date').valueAsDate = new Date();
   updateTypeBtn();
   
-  // Reset category chips UI
   document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
   const firstChip = document.querySelector('.chip[data-cat="Makanan"]');
   if(firstChip) firstChip.classList.add('selected');
@@ -665,7 +674,6 @@ async function loadWalletsToDropdown() {
   const sel = document.getElementById('add-wallet');
   const wallets = state.dashboardData.wallets || ['Tunai', 'BCA', 'GoPay'];
   sel.innerHTML = wallets.map(w => `<option value="${w}">${w}</option>`).join('');
-  // Set default
   state.txWallet = wallets[0];
   sel.value = wallets[0];
 }
@@ -673,7 +681,7 @@ document.getElementById('add-wallet').addEventListener('change', (e) => {
   state.txWallet = e.target.value;
 });
 
-// Save Logic (Menggabungkan kategori, deskripsi, dompet ke teks untuk AI backend)
+// Save
 async function saveTransaction(isAnother) {
   haptic();
   const desc = document.getElementById('add-desc').value.trim();
@@ -683,15 +691,9 @@ async function saveTransaction(isAnother) {
   const wallet = document.getElementById('add-wallet').value;
   const dateVal = document.getElementById('add-date').value;
   
-  // Format teks khusus agar parser backend mendeteksi semua info:
-  // e.g: "makan nasi goreng 25000 BCA" atau "gaji 5000000"
   let dateQuery = "";
   const today = new Date().toISOString().split('T')[0];
-  if(dateVal !== today) {
-     // Konversi format YYYY-MM-DD ke natural language jika butuh, 
-     // tapi backend saat ini sudah support 'tgl 12' atau YYYY-MM-DD via regex date.
-     dateQuery = ` ${dateVal}`;
-  }
+  if(dateVal !== today) dateQuery = ` ${dateVal}`;
   
   const finalText = `${state.txType === 'Pemasukan' ? 'terima ' : ''}[${state.txCategory}] ${desc || 'transaksi'} ${amt} ${wallet}${dateQuery}`;
   
@@ -704,8 +706,8 @@ async function saveTransaction(isAnother) {
     if (r.success) {
       showToast('✅ Tersimpan!', 'success');
       if (isAnother) {
-        resetKeypad(); // Bersihkan layar
-        btn.innerHTML = '<span class="text-lg">Save</span>'; // Kembalikan tombol
+        resetKeypad();
+        btn.innerHTML = '<span class="text-lg">Save</span>';
       } else {
         switchView('dashboard');
       }
@@ -794,11 +796,12 @@ async function loadAnalytics() {
   } catch(e){}
 }
 
-// Notifications Logic
+// Notifications Logic & Email Sync
 function updateNotifBadge(count) {
   const el = document.getElementById('notif-badge');
   if (count > 0) el.classList.remove('hidden'); else el.classList.add('hidden');
 }
+
 async function loadNotifications() {
   try {
     const r = await api('webGetNotifications', state.token);
@@ -818,11 +821,41 @@ async function loadNotifications() {
     if(window.lucide) lucide.createIcons();
   } catch(e){}
 }
+
 function requestNotifPermission() {
   if (Notification.permission === 'granted') return showToast('Sudah aktif', 'info');
   Notification.requestPermission().then(p => { if(p==='granted') showToast('Notif aktif', 'success'); });
 }
 async function toggleEmailNotif(c) { await api('webUpdateProfile', state.token, { notifEmail: c }); }
+
+async function enableEmailSync() {
+  showToast('Mengaktifkan auto-sync email...', 'info');
+  try {
+    const trigger = await api('SETUP_EMAIL_TRIGGER');
+    if(!trigger.success) throw new Error(trigger.message);
+    
+    showToast('Memindai email masuk...', 'info');
+    const scan = await api('scanEmailsForTransactions');
+    
+    if(scan.success) {
+      showToast(`✅ Berhasil! ${scan.count} transaksi dicatat.`, 'success');
+      loadDashboard();
+    } else {
+      showToast('Gagal scan: ' + scan.message, 'error');
+    }
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  }
+}
+
+async function setupTriggers() {
+  showToast('Memasang trigger email harian...', 'info');
+  try {
+    const r = await api('webSetupTriggers', state.token);
+    showToast(r.message || 'Trigger dipasang', r.ok ? 'success' : 'error');
+  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
+}
+
 async function loadProfileData() {}
 async function changePassword() {
   const o = document.getElementById('pass-old').value;
@@ -832,11 +865,10 @@ async function changePassword() {
   showToast(r.message, r.success ? 'success' : 'error');
 }
 
-// Modals (Bottom Sheet Style UX)
+// Modals
 function openModal(html) {
   document.getElementById('modal-content').innerHTML = html;
   document.getElementById('modal').classList.remove('hidden');
-  // Animate slide up
   setTimeout(() => document.getElementById('modal-content').classList.remove('translate-y-full'), 10);
   if(window.lucide) lucide.createIcons();
 }
@@ -892,28 +924,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) lucide.createIcons();
   boot();
 });
-
-  async function enableEmailSync() {
-  showToast('Mengaktifkan auto-sync email...', 'info');
-  try {
-    // 1. Jalankan setup trigger
-    const trigger = await api('SETUP_EMAIL_TRIGGER');
-    if(!trigger.success) throw new Error(trigger.message);
-    
-    // 2. Jalankan scan pertama kali
-    showToast('Memindai email...', 'info');
-    const scan = await api('scanEmailsForTransactions');
-    
-    if(scan.success) {
-      showToast(`✅ Berhasil! ${scan.count} transaksi dari email dicatat.`, 'success');
-      loadDashboard();
-    } else {
-      showToast('Gagal scan: ' + scan.message, 'error');
-    }
-  } catch(e) {
-    showToast('Error: ' + e.message, 'error');
-  }
-}
 </script>
 </body>
 </html>
