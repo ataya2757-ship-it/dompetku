@@ -1,4 +1,4 @@
-const CACHE = 'dompetku-v1';
+const CACHE = 'dompetku-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
