@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-v80';
+const CACHE_NAME = 'dompetku-v85';
 const STATIC_ASSETS = [
   './manifest.json'
 ];
