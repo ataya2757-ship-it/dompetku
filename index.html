@@ -32,10 +32,10 @@
 })();
 </script>
 <title>DompetKu</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+<script src="[https://cdn.jsdelivr.net/npm/chart.js@4.4.1](https://cdn.jsdelivr.net/npm/chart.js@4.4.1)"></script>
+<script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)"></script>
+<link href="[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
 <script>
 tailwind.config = {
   darkMode: 'class',
@@ -309,7 +309,7 @@ tailwind.config = {
   <p class="text-xs font-extrabold tracking-widest text-white mt-4 uppercase">DompetKu</p>
 </div>
 
-<!-- 1-TIME SETUP SCREEN (PER-USER SPREADSHEET) -->
+<!-- 1-TIME SETUP SCREEN -->
 <div id="setup-screen" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-bgDark overflow-y-auto">
   <div class="p-8 pb-6">
     <div class="w-14 h-14 rounded-2xl bg-lime flex items-center justify-center mb-5 shadow-lg">
@@ -328,14 +328,23 @@ tailwind.config = {
     <input type="password" id="setup-pass2" placeholder="Ulangi password" class="w-full mb-4 bg-gray-100 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none focus:ring-2 focus:ring-black">
 
     <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Link Google Spreadsheet Anda</label>
-    <input type="url" id="setup-sheet" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full mt-1.5 mb-2 bg-gray-100 rounded-2xl px-4 py-3.5 text-xs font-bold outline-none focus:ring-2 focus:ring-black">
-    <p class="text-[11px] text-gray-500 mb-5 leading-relaxed">Pastikan akses berbagi Spreadsheet diatur ke <b>Anyone with the link → Editor</b> agar aplikasi dapat mencatat transaksi Anda.</p>
+    <input type="url" id="setup-sheet" placeholder="[https://docs.google.com/spreadsheets/d/](https://docs.google.com/spreadsheets/d/)..." class="w-full mt-1.5 mb-2 bg-gray-100 rounded-2xl px-4 py-3.5 text-xs font-bold outline-none focus:ring-2 focus:ring-black">
+    <p class="text-[11px] text-gray-500 mb-5 leading-relaxed">Atur akses berbagi Spreadsheet ke <b>Anyone with the link → Editor</b> agar aplikasi dapat mencatat transaksi Anda.</p>
 
     <button type="button" id="btn-setup" onclick="submitSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Mulai Sekarang</button>
+
+    <div class="grid grid-cols-2 gap-2 mt-3">
+      <a href="[https://docs.google.com/spreadsheets/create](https://docs.google.com/spreadsheets/create)" target="_blank" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold text-center flex items-center justify-center gap-1.5 active:scale-95">
+        📄 Buat Sheet Baru
+      </a>
+      <button type="button" onclick="openRestoreDrawer()" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 active:scale-95">
+        🔑 Pulihkan Akun Lama
+      </button>
+    </div>
   </div>
 </div>
 
-<!-- LOGIN SCREEN (HANYA JIKA USER LOGOUT) -->
+<!-- LOGIN SCREEN -->
 <div id="login-screen" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-bgDark">
   <div class="p-8 pb-8">
     <div class="w-14 h-14 rounded-2xl bg-lime flex items-center justify-center mb-5 shadow-lg">
@@ -351,6 +360,7 @@ tailwind.config = {
     <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
     <input type="password" id="login-pass" placeholder="Masukkan password Anda" class="w-full mb-4 bg-gray-100 rounded-2xl px-4 py-4 text-sm font-bold outline-none focus:ring-2 focus:ring-black" onkeypress="if(event.key==='Enter')submitLogin()">
     <button type="button" id="btn-login" onclick="submitLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Masuk</button>
+    <button type="button" onclick="openRestoreDrawer()" class="w-full mt-3 bg-gray-100 text-gray-700 py-3 rounded-xl text-xs font-extrabold">Pulihkan dari Kode Backup (DK1)</button>
   </div>
 </div>
 
@@ -422,16 +432,16 @@ tailwind.config = {
           <p class="text-[11px] text-textGray font-medium" id="card-spending-sub">Set budget limits →</p>
         </div>
 
-        <div onclick="openSavvyView()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+        <div onclick="openProfileDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold">Net Worth</p>
-            <span class="text-[10px] font-bold bg-white/10 text-lime px-2 py-0.5 rounded-full">Personal Sheet</span>
+            <span class="text-[10px] font-bold bg-white/10 text-lime px-2 py-0.5 rounded-full">Backup Ready</span>
           </div>
           <h2 class="text-2xl font-extrabold text-white mb-1" id="card-networth">IDR 0</h2>
           <p class="text-[11px] text-textGray font-medium mb-2">Tersimpan di Spreadsheet Anda</p>
           <div class="flex items-center justify-between text-[10px] text-textGray border-t border-white/5 pt-2">
-            <span>Status Akun</span>
-            <span class="text-white font-bold">🔒 Auto-Login Aktif</span>
+            <span>Status Sesi</span>
+            <span class="text-white font-bold">🔒 Auto-Login &amp; Backup</span>
           </div>
         </div>
 
@@ -792,9 +802,9 @@ tailwind.config = {
     <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 rounded-b-[32px] flex-shrink-0">
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-lg font-extrabold">Explore</h1>
-        <span class="bg-bgCard border border-white/10 px-3 py-1.5 rounded-full text-[11px] font-bold text-lime">
-          Personal Sheet
-        </span>
+        <button type="button" onclick="copyRecoveryCode()" class="bg-bgCard border border-white/10 px-3 py-1.5 rounded-full text-[11px] font-bold text-lime flex items-center gap-1 active:scale-95">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Backup DK1
+        </button>
       </div>
 
       <div class="bg-white text-black rounded-3xl p-4 flex items-center justify-between shadow-lg">
@@ -812,6 +822,17 @@ tailwind.config = {
     </div>
 
     <div class="px-5 pt-5 pb-32 space-y-5">
+      <!-- BANNER INSTALL PWA -->
+      <div id="pwa-install-banner" class="hidden bg-bgDark text-white rounded-3xl p-4 flex items-center justify-between shadow-md">
+        <div>
+          <p class="text-xs font-extrabold text-lime">Install Aplikasi DompetKu</p>
+          <p class="text-[11px] text-gray-300 mt-0.5">Akses lebih cepat layar penuh dari Home Screen</p>
+        </div>
+        <button type="button" onclick="triggerPwaInstall()" class="bg-lime text-black px-4 py-2.5 rounded-full text-xs font-extrabold active:scale-95">
+          Install
+        </button>
+      </div>
+
       <div>
         <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Plans &amp; Assets</h3>
         <div class="grid grid-cols-2 gap-2.5">
@@ -845,11 +866,11 @@ tailwind.config = {
       </div>
 
       <div>
-        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Data &amp; Export</h3>
+        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Data, Backup &amp; Export</h3>
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="openProfileDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
             <i data-lucide="key" class="w-4 h-4 text-gray-700"></i>
-            <span class="text-xs font-extrabold text-black">Sheet &amp; API Key</span>
+            <span class="text-xs font-extrabold text-black">Backup &amp; Sheet</span>
           </button>
           <button type="button" onclick="exportPdfReport()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
             <i data-lucide="file-text" class="w-4 h-4 text-black"></i>
@@ -929,7 +950,7 @@ const MONTHS_ID_CLIENT = [
 ];
 
 const state = {
-  user: { name: 'Pengguna', sheetUrl: '', hasCustomGeminiKey: false },
+  user: { name: 'Pengguna', hasCustomGeminiKey: false },
   currentView: 'dashboard',
   selectedYm: new Date().toISOString().slice(0, 7),
   selectedCalDate: new Date().toISOString().slice(0, 10),
@@ -954,7 +975,37 @@ const state = {
 };
 
 // ==============================================================================
-// DEVICE UID & API HELPER (PER-USER ISOLATION TANPA INPUT WEB APP SENDIRI)
+// PWA SERVICE WORKER & INSTALL PROMPT
+// ==============================================================================
+let deferredInstallPrompt = null;
+
+if ('serviceWorker' in navigator && !window.location.href.includes('script.google.com')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const banner = document.getElementById('pwa-install-banner');
+  if (banner) banner.classList.remove('hidden');
+});
+
+async function triggerPwaInstall() {
+  if (!deferredInstallPrompt) {
+    return showToast('Buka menu browser (⋮) lalu pilih "Tambahkan ke Layar Utama"', 'info');
+  }
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('pwa-install-banner')?.classList.add('hidden');
+  }
+  deferredInstallPrompt = null;
+}
+
+// ==============================================================================
+// DEVICE UID, BACKUP RECOVERY CODE (DK1) & API HELPER
 // ==============================================================================
 function getApiUrl() {
   const urlParam = new URLSearchParams(window.location.search).get('api');
@@ -972,6 +1023,22 @@ function getOrCreateDeviceUid() {
     localStorage.setItem('dompetku_uid', uid);
   }
   return uid;
+}
+
+function generateRecoveryCode() {
+  const payload = {
+    u: getOrCreateDeviceUid(),
+    s: localStorage.getItem('dompetku_sheet_url') || ''
+  };
+  return 'DK1-' + btoa(JSON.stringify(payload));
+}
+
+function copyRecoveryCode() {
+  const code = generateRecoveryCode();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(code);
+    showToast('Kode Pemulihan (DK1) disalin! Simpan di catatan aman.', 'success');
+  }
 }
 
 function api(method, ...args) {
@@ -1078,7 +1145,7 @@ async function flushOfflineQueue() {
 window.addEventListener('online', flushOfflineQueue);
 
 // ==============================================================================
-// BOOT, 1-TIME SETUP & AUTO-LOGIN
+// BOOT, 1-TIME SETUP, RESTORE & AUTO-LOGIN
 // ==============================================================================
 async function boot() {
   updateOfflineBadge();
@@ -1088,7 +1155,6 @@ async function boot() {
   const savedToken = localStorage.getItem('dompetku_token');
   const loader = document.getElementById('loading-screen');
 
-  // Jika user sudah pernah setup / login di perangkat ini, langsung masuk tanpa tanya ulang
   if (savedToken) {
     loader.classList.add('opacity-0');
     setTimeout(() => loader.classList.add('hidden'), 250);
@@ -1137,7 +1203,7 @@ async function submitSetup() {
       document.getElementById('main-app').classList.remove('hidden');
       initUI();
       await loadDashboard(true);
-      showToast('Berhasil terhubung! Login otomatis aktif.', 'success');
+      showToast('Berhasil terhubung! Simpan Kode Backup DK1 Anda.', 'success');
     } else {
       showToast(r.message || 'Gagal setup', 'error');
     }
@@ -1173,6 +1239,47 @@ async function submitLogin() {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Masuk';
+  }
+}
+
+function openRestoreDrawer() {
+  openDrawer(`
+    <h3 class="text-lg font-extrabold text-black mb-1">Pulihkan Akun Lama</h3>
+    <p class="text-xs text-gray-500 mb-4">Tempel <b>Kode Pemulihan (DK1-...)</b> dari perangkat lama Anda dan masukkan password Anda.</p>
+    <textarea id="restore-code" rows="2" placeholder="DK1-eyJ1IjoidXNyXy..." class="w-full mb-3 bg-gray-100 p-3.5 rounded-2xl text-xs font-mono font-bold outline-none"></textarea>
+    <input id="restore-pass" type="password" placeholder="Password akun lama Anda" class="w-full mb-4 bg-gray-100 p-3.5 rounded-2xl text-xs font-bold outline-none">
+    <button type="button" onclick="submitRestoreAccount()" class="w-full bg-lime text-black py-4 rounded-2xl text-xs font-extrabold active:scale-95">Pulihkan Sekarang</button>
+  `);
+}
+
+async function submitRestoreAccount() {
+  const rawCode = document.getElementById('restore-code').value.trim();
+  const pass = document.getElementById('restore-pass').value;
+  if (!rawCode.startsWith('DK1-')) return showToast('Format Kode Pemulihan harus berawalan DK1-', 'error');
+  if (!pass) return showToast('Masukkan password Anda', 'error');
+
+  try {
+    const decoded = JSON.parse(atob(rawCode.slice(4)));
+    if (!decoded.u) return showToast('Kode Pemulihan rusak', 'error');
+
+    showToast('Memulihkan data akun...', 'info');
+    const r = await api('webRestoreAccount', decoded.u, pass, decoded.s || '');
+    if (r.success) {
+      localStorage.setItem('dompetku_uid', r.uid || decoded.u);
+      localStorage.setItem('dompetku_token', r.token || 'ok');
+      if (r.sheetUrl || decoded.s) localStorage.setItem('dompetku_sheet_url', r.sheetUrl || decoded.s);
+      closeDrawer();
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      initUI();
+      await loadDashboard(true);
+      showToast(r.message || 'Akun berhasil dipulihkan!', 'success');
+    } else {
+      showToast(r.message || 'Gagal memulihkan', 'error');
+    }
+  } catch (e) {
+    showToast('Kode Pemulihan tidak valid', 'error');
   }
 }
 
@@ -1308,7 +1415,6 @@ async function loadDashboard(force = true) {
     }
     state.dashboardData = r;
     state.user.name = r.name || state.user.name;
-    state.user.sheetUrl = r.sheetUrl || state.user.sheetUrl;
     state.user.hasCustomGeminiKey = !!r.hasCustomGeminiKey;
     renderDashboard(r);
 
@@ -1880,7 +1986,8 @@ async function clearAllTransactions() {
   if (!confirm('PERINGATAN: Hapus SEMUA riwayat transaksi di Spreadsheet Anda?')) return;
   showToast('Membersihkan data...', 'info');
   try {
-    const r = await api('webClearAllTransactions');
+    const token = localStorage.getItem('dompetku_token') || '';
+    const r = await api('webClearAllTransactions', token);
     if (r.success) { showToast('Semua data bersih!', 'success'); state.transactions = []; renderTransactions(); loadDashboard(true); }
     else showToast(r.message, 'error');
   } catch (e) { showToast(e.message, 'error'); }
@@ -2410,9 +2517,17 @@ async function removeUserDebt(id) {
 }
 
 function openProfileDrawer() {
-  const sheetUrl = (state.dashboardData && state.dashboardData.sheetUrl) || state.user.sheetUrl;
+  const sheetUrl = localStorage.getItem('dompetku_sheet_url') || '';
   openDrawer(`
-    <h3 class="text-lg font-extrabold text-black mb-4">Pengaturan Akun</h3>
+    <h3 class="text-lg font-extrabold text-black mb-4">Pengaturan &amp; Backup Akun</h3>
+
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-4">
+      <p class="text-xs font-extrabold text-black mb-1">Backup Sesi &amp; Pindah Perangkat</p>
+      <p class="text-[11px] text-gray-600 mb-2.5">Simpan kode ini di catatan/WhatsApp pribadi agar Anda bisa memulihkan akun jika berganti HP atau membersihkan data browser.</p>
+      <button type="button" onclick="copyRecoveryCode()" class="w-full bg-black text-lime py-2.5 rounded-xl text-xs font-extrabold active:scale-95">
+        📋 Salin Kode Pemulihan (DK1)
+      </button>
+    </div>
 
     <label class="text-[11px] font-bold text-gray-500 uppercase">Nama Tampilan</label>
     <div class="flex gap-2 mt-1 mb-4">
@@ -2422,7 +2537,7 @@ function openProfileDrawer() {
 
     <label class="text-[11px] font-bold text-gray-500 uppercase">Ganti Link Google Spreadsheet</label>
     <div class="flex gap-2 mt-1 mb-4">
-      <input id="prof-sheet-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
+      <input id="prof-sheet-input" type="url" placeholder="[https://docs.google.com/spreadsheets/d/](https://docs.google.com/spreadsheets/d/)..." class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
       <button type="button" onclick="updateCustomSheetUrl()" class="bg-black text-white px-4 rounded-xl text-xs font-extrabold">Ganti</button>
     </div>
 
@@ -2452,10 +2567,12 @@ async function saveProfileName() {
 async function updateCustomSheetUrl() {
   const url = document.getElementById('prof-sheet-input').value.trim();
   if (!url) return;
+  const token = localStorage.getItem('dompetku_token') || '';
   closeDrawer();
   showToast('Menghubungkan Spreadsheet baru...', 'info');
-  const r = await api('webConnectCustomSheet', url);
+  const r = await api('webConnectCustomSheet', url, token);
   if (r.success) {
+    if (r.sheetUrl) localStorage.setItem('dompetku_sheet_url', r.sheetUrl);
     showToast(r.message, 'success');
     loadDashboard(true);
   } else {
