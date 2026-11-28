@@ -6,74 +6,28 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" id="pwa-manifest" href="./manifest.json">
+<link rel="manifest" href="./manifest.json">
 <link rel="icon" id="pwa-favicon" type="image/png">
 <link rel="apple-touch-icon" id="pwa-apple-icon">
 <script>
-(function generateDompetkuPngIcons() {
-  function createIconPng(size) {
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    const r = size * 0.22;
-
+(function setTabIcons() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 192; c.height = 192;
+    const ctx = c.getContext('2d');
     ctx.fillStyle = '#ccff00';
     ctx.beginPath();
-    ctx.moveTo(r, 0);
-    ctx.lineTo(size - r, 0);
-    ctx.quadraticCurveTo(size, 0, size, r);
-    ctx.lineTo(size, size - r);
-    ctx.quadraticCurveTo(size, size, size - r, size);
-    ctx.lineTo(r, size);
-    ctx.quadraticCurveTo(0, size, 0, size - r);
-    ctx.lineTo(0, r);
-    ctx.quadraticCurveTo(0, 0, r, 0);
-    ctx.closePath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, 192, 192, 42);
+    else ctx.rect(0, 0, 192, 192);
     ctx.fill();
-
-    const scale = (size * 0.52) / 24;
-    const offset = (size - 24 * scale) / 2;
-    ctx.save();
-    ctx.translate(offset, offset);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = '#0a0a0a';
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    const p1 = new Path2D('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1');
-    const p2 = new Path2D('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4');
-    ctx.stroke(p1);
-    ctx.stroke(p2);
+    ctx.save(); ctx.translate(46, 46); ctx.scale(4.16, 4.16);
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'));
+    ctx.stroke(new Path2D('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'));
     ctx.restore();
-
-    return canvas.toDataURL('image/png');
-  }
-
-  try {
-    const png192 = createIconPng(192);
-    const png512 = createIconPng(512);
-
-    document.getElementById('pwa-favicon').href = png192;
-    document.getElementById('pwa-apple-icon').href = png512;
-
-    const manifestObj = {
-      name: 'DOMPETKU',
-      short_name: 'DOMPETKU',
-      description: 'Smart Personal Finance Tracker',
-      start_url: window.location.href.split('?')[0],
-      display: 'standalone',
-      background_color: '#0a0a0a',
-      theme_color: '#0a0a0a',
-      orientation: 'portrait',
-      icons: [
-        { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-      ]
-    };
-    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-    document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+    const url = c.toDataURL('image/png');
+    document.getElementById('pwa-favicon').href = url;
+    document.getElementById('pwa-apple-icon').href = url;
   } catch (e) {}
 })();
 </script>
@@ -120,8 +74,8 @@ tailwind.config = {
     flex-direction: column;
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(20px, 0, 0) scale(0.985);
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    transform: translate3d(18px, 0, 0) scale(0.99);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     background: #0a0a0a;
     z-index: 10;
     will-change: transform, opacity;
@@ -133,19 +87,19 @@ tailwind.config = {
     z-index: 20;
   }
 
-  #view-add {
+  #view-add, #view-savvy, #view-transactions {
     transform: translate3d(0, 100%, 0);
     opacity: 1;
-    z-index: 45;
-    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 48;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  #view-add.active {
+  #view-add.active, #view-savvy.active, #view-transactions.active {
     transform: translate3d(0, 0, 0);
   }
 
   .top-dark {
     background: #0a0a0a;
-    padding: max(18px, env(safe-area-inset-top)) 20px 28px 20px;
+    padding: max(14px, env(safe-area-inset-top)) 20px 26px 20px;
     flex-shrink: 0;
   }
   .bottom-sheet {
@@ -154,17 +108,17 @@ tailwind.config = {
     border-radius: 34px 34px 0 0;
     flex: 1;
     overflow-y: auto;
-    padding: 16px 20px 130px 20px;
+    padding: 14px 20px 135px 20px;
     position: relative;
     z-index: 20;
-    margin-top: -18px;
+    margin-top: -16px;
     box-shadow: 0 -12px 35px rgba(0, 0, 0, 0.45);
     overscroll-behavior-y: contain;
   }
 
   .nav-container {
     position: fixed;
-    bottom: max(18px, env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     width: 92%;
@@ -177,20 +131,25 @@ tailwind.config = {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 18px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
-    z-index: 35;
+    padding: 7px 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+    z-index: 40;
   }
   .nav-btn {
     color: #8e8e93;
-    padding: 10px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 22px;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    transition: color 0.2s, transform 0.15s;
+    justify-content: center;
+    transition: color 0.2s, background-color 0.2s, transform 0.14s;
   }
   .nav-btn:active { transform: scale(0.88); }
-  .nav-btn.active { color: #ccff00; }
+  .nav-btn.active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+  }
   .nav-plus {
     background: #ccff00;
     color: #0a0a0a;
@@ -210,8 +169,8 @@ tailwind.config = {
     background: #f5f5f7;
     color: #0a0a0a;
     border-radius: 18px;
-    height: 56px;
-    font-size: 22px;
+    height: 54px;
+    font-size: 21px;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -226,7 +185,7 @@ tailwind.config = {
   .btn-save {
     background: #ccff00;
     color: #0a0a0a;
-    border-radius: 18px;
+    border-radius: 20px;
     font-weight: 800;
     box-shadow: 0 6px 18px rgba(204, 255, 0, 0.35);
     transition: transform 0.1s ease, background-color 0.15s ease;
@@ -236,9 +195,10 @@ tailwind.config = {
   .chip {
     background: #18181b;
     color: #ffffff;
-    border: 1px solid rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
     transition: all 0.18s ease;
     white-space: nowrap;
+    min-height: 36px;
   }
   .chip.selected {
     background: #ccff00;
@@ -256,7 +216,7 @@ tailwind.config = {
     z-index: 75;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s ease;
+    transition: opacity 0.24s ease;
   }
   .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
   .drawer-panel {
@@ -267,7 +227,7 @@ tailwind.config = {
     background: #ffffff;
     color: #0a0a0a;
     border-radius: 32px 32px 0 0;
-    padding: 16px 20px max(28px, env(safe-area-inset-bottom)) 20px;
+    padding: 14px 20px max(28px, env(safe-area-inset-bottom)) 20px;
     z-index: 80;
     transform: translate3d(0, 100%, 0);
     transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
@@ -275,6 +235,43 @@ tailwind.config = {
     overflow-y: auto;
   }
   .drawer-panel.open { transform: translate3d(0, 0, 0); }
+
+  .snap-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .snap-card {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    animation: tickerScroll 26s linear infinite;
+  }
+  .ticker-track:hover { animation-play-state: paused; }
+
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  .amount-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 30px;
+    background: #ccff00;
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: cursorBlink 1s infinite;
+  }
 
   .skeleton {
     background: linear-gradient(90deg, #f0f0f2 25%, #e4e4e7 50%, #f0f0f2 75%);
@@ -327,158 +324,320 @@ tailwind.config = {
 <!-- MAIN APP -->
 <div id="main-app" class="hidden w-full h-full relative overflow-hidden">
 
-  <!-- 1. DASHBOARD VIEW -->
+  <!-- 1. HOME / DASHBOARD VIEW -->
   <section id="view-dashboard" class="view-section active">
-    <div class="top-dark">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black shadow-md" id="ui-avatar">Y</div>
-          <div>
-            <p class="text-[11px] text-textGray font-medium">Selamat datang,</p>
-            <p class="text-sm font-bold text-white" id="ui-username">Pengguna</p>
-          </div>
-        </div>
+    <div class="top-dark !pb-5">
+      <!-- Top Bar: Avatar, Savvy Streak Pill, Notifications -->
+      <div class="flex items-center justify-between mb-3">
+        <button type="button" onclick="switchView('explore')" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black shadow-md active:scale-90 transition-transform" id="ui-avatar">A</button>
+
         <div class="flex items-center gap-2">
           <button type="button" id="offline-pill" onclick="flushOfflineQueue()" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold">
             <span id="offline-count">0</span> Pending
           </button>
-          <button type="button" onclick="openAIDrawer()" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center active:scale-90 transition-transform" title="Tanya AI">
-            <i data-lucide="sparkles" class="w-5 h-5 text-lime"></i>
+
+          <button type="button" onclick="openSavvyView()" class="bg-bgCard border border-white/10 px-3.5 py-2 rounded-full flex items-center gap-2 active:scale-95 transition-transform">
+            <span class="w-5 h-5 rounded-full bg-lime/20 text-lime flex items-center justify-center text-xs">🦖</span>
+            <span class="text-xs font-extrabold text-white" id="dash-streak-pill">0 days</span>
           </button>
-          <button type="button" onclick="switchView('notifications')" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center relative active:scale-90 transition-transform">
+
+          <button type="button" onclick="openNotificationsDrawer()" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center relative active:scale-90 transition-transform">
             <i data-lucide="bell" class="w-5 h-5 text-white"></i>
             <span id="notif-badge" class="hidden absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-lime ring-2 ring-bgCard"></span>
           </button>
         </div>
       </div>
 
-      <p class="text-textGray text-xs font-medium mb-1">Total balance</p>
+      <!-- Horizontal Live Ticker Bar -->
+      <div class="overflow-hidden py-1.5 mb-3 border-y border-white/5 text-[10px] font-semibold text-textGray">
+        <div class="ticker-track gap-6">
+          <span>USD/IDR <b class="text-white">Rp 16.340</b></span>
+          <span>JPY/IDR <b class="text-white">Rp 115</b></span>
+          <span>AUD/IDR <b class="text-white">Rp 12.186</b></span>
+          <span>EUR/IDR <b class="text-white">Rp 20.120</b></span>
+          <span>SGD/IDR <b class="text-white">Rp 12.680</b></span>
+          <span>BTC <b class="text-lime">Rp 1.088.457.457</b></span>
+          <span>USD/IDR <b class="text-white">Rp 16.340</b></span>
+          <span>JPY/IDR <b class="text-white">Rp 115</b></span>
+          <span>AUD/IDR <b class="text-white">Rp 12.186</b></span>
+          <span>EUR/IDR <b class="text-white">Rp 20.120</b></span>
+          <span>SGD/IDR <b class="text-white">Rp 12.680</b></span>
+          <span>BTC <b class="text-lime">Rp 1.088.457.457</b></span>
+        </div>
+      </div>
+
+      <!-- Total Balance -->
+      <p class="text-textGray text-xs font-medium mb-0.5">Total balance</p>
       <h1 class="text-4xl font-extrabold tracking-tight mb-4" id="dash-balance">IDR 0</h1>
 
-      <!-- Action Pills -->
+      <!-- Action Pills: + Record & Transfer -->
       <div class="flex gap-3 mb-4">
-        <button type="button" onclick="switchView('add')" class="flex-1 bg-lime text-black py-3.5 rounded-full font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-[0_4px_16px_rgba(204,255,0,0.28)]">
+        <button type="button" onclick="openRecordView()" class="bg-lime text-black px-6 py-3.5 rounded-full font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-[0_4px_16px_rgba(204,255,0,0.28)]">
           <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i> Record
         </button>
-        <button type="button" onclick="openTransferDrawer()" class="flex-1 bg-bgCard text-white border border-white/10 py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
-          <i data-lucide="arrow-right-left" class="w-4 h-4 text-lime"></i> Transfer
+        <button type="button" onclick="openTransferDrawer()" class="bg-bgCard text-white border border-white/10 px-6 py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
+          <i data-lucide="arrow-right-left" class="w-4 h-4 text-white"></i> Transfer
+        </button>
+        <button type="button" onclick="openAIDrawer()" class="ml-auto w-12 h-12 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-lime active:scale-90 transition-transform" title="Tanya AI">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <!-- Monthly Summary Card with Month Switcher -->
-      <div class="bg-bgCard border border-white/5 rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-1">
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="changeMonth(-1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
-              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-            </button>
-            <p class="text-textGray text-xs font-bold" id="dash-month-label">Bulan Ini</p>
-            <button type="button" onclick="changeMonth(1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-            </button>
+      <!-- Horizontal Summary Carousel (6 Cards + Dots) -->
+      <div id="home-carousel" onscroll="updateCarouselDots()" class="snap-carousel -mx-5 px-5 pb-2">
+        <!-- Card 1: Monthly Spending -->
+        <div onclick="switchView('analytics')" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold" id="card-spending-title">November Spending</p>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-textGray"></i>
           </div>
-          <span class="text-[11px] font-bold bg-white/5 px-2.5 py-0.5 rounded-full text-white" id="dash-streak">0 🔥</span>
+          <h2 class="text-2xl font-extrabold text-white mb-2" id="dash-out">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium" id="card-spending-sub">Set budget limits →</p>
         </div>
-        <h2 class="text-2xl font-extrabold mb-3" id="dash-out">IDR 0</h2>
-        <div class="flex items-center gap-4 text-xs pt-2 border-t border-white/5">
-          <div class="flex-1">
-            <p class="text-textGray text-[11px]">Income</p>
-            <p class="font-bold text-lime text-sm" id="dash-in">IDR 0</p>
+
+        <!-- Card 2: Net Worth & Savvy Level -->
+        <div onclick="openSavvyView()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold">Net Worth</p>
+            <span class="text-[10px] font-bold bg-white/10 text-lime px-2 py-0.5 rounded-full" id="card-level-badge">Lv1</span>
           </div>
-          <div class="w-px h-7 bg-white/10"></div>
-          <div class="flex-1">
-            <p class="text-textGray text-[11px]">Net Cashflow</p>
-            <p class="font-bold text-white text-sm" id="dash-net">IDR 0</p>
+          <h2 class="text-2xl font-extrabold text-white mb-1" id="card-networth">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium mb-2" id="card-rank-label">Beginner</p>
+          <div class="flex items-center justify-between text-[10px] text-textGray border-t border-white/5 pt-2">
+            <span>To Next Level</span>
+            <span class="text-white font-bold">🌱 Starter</span>
           </div>
         </div>
+
+        <!-- Card 3: Spendable -->
+        <div onclick="switchView('wallets')" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold">Spendable</p>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-textGray"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white mb-2" id="card-spendable">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium" id="card-spendable-sub">100% of Net Worth</p>
+        </div>
+
+        <!-- Card 4: Investment / Goals -->
+        <div onclick="openGoalDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold">Savings & Goals</p>
+            <i data-lucide="target" class="w-4 h-4 text-lime"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white mb-2" id="card-goals-total">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium" id="card-goals-sub">Goals, debts, recurring, AI</p>
+        </div>
+
+        <!-- Card 5: Fixed Assets -->
+        <div onclick="openAssetsDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold">Fixed Assets</p>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-textGray"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white mb-2" id="card-assets-total">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium" id="card-assets-sub">0 assets</p>
+        </div>
+
+        <!-- Card 6: Liabilities -->
+        <div onclick="openDebtsDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-textGray text-xs font-semibold">Liabilities</p>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-textGray"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white mb-2" id="card-debts-total">IDR 0</h2>
+          <p class="text-[11px] text-textGray font-medium" id="card-debts-sub">No liabilities — you owe nothing</p>
+        </div>
+      </div>
+
+      <!-- Carousel Indicator Dots -->
+      <div id="carousel-dots" class="flex justify-center gap-1.5 mt-1">
+        <span class="w-4 h-1.5 rounded-full bg-white transition-all"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/25 transition-all"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/25 transition-all"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/25 transition-all"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/25 transition-all"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/25 transition-all"></span>
       </div>
     </div>
 
-    <!-- White Curved Bottom Sheet -->
+    <!-- White Curved Bottom Sheet: Transactions -->
     <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
+      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
 
-      <!-- Wallets Horizontal Strip -->
-      <div class="flex items-center justify-between mb-2.5">
-        <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Wallets</h3>
-        <button type="button" onclick="openWalletDrawer()" class="text-xs font-bold text-black">+ Kelola</button>
-      </div>
-      <div id="dash-wallets" class="flex gap-2.5 overflow-x-auto pb-3 mb-5"></div>
-
-      <!-- Savings Goals Preview -->
-      <div id="dash-goals-section" class="hidden mb-5">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Target Tabungan</h3>
-          <button type="button" onclick="openGoalDrawer()" class="text-xs font-bold text-black">+ Target</button>
-        </div>
-        <div id="dash-goals" class="space-y-2.5"></div>
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" onclick="openFilterDrawer()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Filter">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <h3 class="text-base font-extrabold text-black">Transactions</h3>
+        <button type="button" onclick="openFullTransactionsView()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Cari Transaksi">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
       </div>
 
-      <!-- Recurring Transactions Preview -->
-      <div id="dash-recurring-section" class="hidden mb-5">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Tagihan Rutin</h3>
-          <button type="button" onclick="openRecurringDrawer()" class="text-xs font-bold text-black">+ Rutin</button>
-        </div>
-        <div id="dash-recurrings" class="flex gap-2.5 overflow-x-auto pb-2"></div>
-      </div>
-
-      <!-- Recent Activity -->
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold text-black">Recent Activity</h3>
-        <button type="button" onclick="switchView('transactions')" class="text-xs font-bold text-gray-500">Lihat Semua</button>
-      </div>
       <div id="dash-recent" class="space-y-2.5"></div>
     </div>
   </section>
 
-  <!-- 2. ADD / EDIT TRANSACTION MODAL VIEW -->
+  <!-- 2. WALLETS VIEW -->
+  <section id="view-wallets" class="view-section">
+    <div class="top-dark !pb-7">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" onclick="switchView('explore')" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black" id="ui-avatar-w">A</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openWalletDrawer()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="openWalletDrawer()" class="bg-bgCard border border-white/10 text-white px-4 py-2.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4 text-lime"></i> Add
+          </button>
+        </div>
+      </div>
+
+      <p class="text-textGray text-xs font-medium mb-1" id="wallets-subtitle">1 wallets · total balance</p>
+      <h1 class="text-4xl font-extrabold tracking-tight mb-5" id="wallets-total-balance">IDR 0</h1>
+
+      <!-- Horizontal Blue/Accent Wallet Cards -->
+      <div id="wallets-card-carousel" onscroll="onWalletCardScroll()" class="snap-carousel -mx-5 px-5 pb-1"></div>
+    </div>
+
+    <div class="bottom-sheet">
+      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-black" id="wallet-activity-title">Wallet activity</h3>
+        <button type="button" onclick="openFullTransactionsView()" class="text-xs font-bold text-gray-500">See all</button>
+      </div>
+
+      <!-- 4 Quick Action Buttons -->
+      <div class="grid grid-cols-4 gap-2 mb-6 text-center">
+        <button type="button" onclick="openRecordView()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
+          <div class="w-13 h-13 w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shadow-sm">
+            <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
+          </div>
+          <span class="text-[11px] font-bold text-black">Record</span>
+        </button>
+        <button type="button" onclick="openTransferDrawer()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
+            <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+          </div>
+          <span class="text-[11px] font-bold text-black">Transfer</span>
+        </button>
+        <button type="button" onclick="openRecurringDrawer()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </div>
+          <span class="text-[11px] font-bold text-black">Recurring</span>
+        </button>
+        <button type="button" onclick="switchView('analytics')" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
+            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+          </div>
+          <span class="text-[11px] font-bold text-black">Analytics</span>
+        </button>
+      </div>
+
+      <div id="wallet-tx-list" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+  <!-- 3. RECORD / EDIT TRANSACTION MODAL VIEW -->
   <section id="view-add" class="view-section bg-bgDark">
-    <div class="px-5 pt-[max(16px,env(safe-area-inset-top))] pb-3 flex flex-col h-full">
+    <div class="px-5 pt-[max(14px,env(safe-area-inset-top))] pb-2 flex flex-col h-full">
+      <!-- Header -->
       <div class="flex justify-between items-center mb-3">
         <button type="button" onclick="closeAddView()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90 transition-transform">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
-        <span class="font-bold text-sm text-white" id="add-view-title">Record transaction</span>
-        <button type="button" onclick="openQuickNLDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90 transition-transform" title="Input Teks AI">
-          <i data-lucide="wand-2" class="w-4 h-4"></i>
-        </button>
+        <span class="font-extrabold text-sm text-white" id="add-view-title">Record transaction</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="openQuickNLDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90 transition-transform" title="Smart AI Input">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Out / In Toggle -->
-      <div class="bg-bgCard rounded-full p-1 flex mb-3">
-        <button type="button" class="flex-1 bg-white text-black py-2 rounded-full font-bold text-xs transition-all" id="btn-type-out">Expense (Out)</button>
-        <button type="button" class="flex-1 text-textGray py-2 rounded-full font-bold text-xs transition-all" id="btn-type-in">Income (In)</button>
+      <div class="bg-bgCard rounded-full p-1 flex mb-2.5">
+        <button type="button" class="flex-1 bg-white text-black py-2 rounded-full font-extrabold text-xs transition-all" id="btn-type-out">Out</button>
+        <button type="button" class="flex-1 text-textGray py-2 rounded-full font-bold text-xs transition-all" id="btn-type-in">In</button>
       </div>
 
-      <!-- Amount Display -->
-      <div class="text-center my-2">
-        <p class="text-textGray text-[11px] uppercase tracking-wider mb-0.5">Amount</p>
-        <h1 class="text-4xl font-extrabold text-white tracking-tight transition-transform" id="add-display">Rp 0</h1>
+      <!-- Today Entry Counter & Amount + Paste -->
+      <div class="text-center my-1.5">
+        <span class="inline-block bg-bgCard border border-white/10 text-textGray text-[10px] font-bold px-3 py-0.5 rounded-full mb-1.5" id="today-tx-badge">0 today</span>
+        <div class="flex items-center justify-center gap-2 mb-0.5">
+          <span class="text-textGray text-xs font-medium">Amount</span>
+          <button type="button" onclick="pasteAmountFromClipboard()" class="bg-bgCard border border-white/10 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 active:scale-90">
+            <i data-lucide="clipboard" class="w-3 h-3 text-lime"></i> Paste
+          </button>
+        </div>
+        <h1 class="text-4xl font-extrabold text-white tracking-tight transition-transform">
+          <span id="add-display">Rp 0</span><span class="amount-cursor"></span>
+        </h1>
       </div>
 
       <!-- Category Horizontal Chips -->
-      <div id="add-category-chips" class="flex gap-2 overflow-x-auto py-2 mb-2"></div>
+      <div id="add-category-chips" class="flex gap-2 overflow-x-auto py-1.5 mb-2"></div>
 
-      <!-- Wallet & Date Row -->
-      <div class="flex gap-2 mb-2">
-        <div class="flex-1 relative">
-          <select id="add-wallet" class="w-full bg-bgCard text-white text-xs rounded-xl px-3.5 py-3 border border-white/5 outline-none font-bold appearance-none"></select>
-          <i data-lucide="chevron-down" class="w-4 h-4 text-textGray absolute right-3 top-3 pointer-events-none"></i>
-        </div>
-        <input type="date" id="add-date" class="flex-1 bg-bgCard text-white text-xs rounded-xl px-3.5 py-3 border border-white/5 outline-none font-bold">
+      <!-- Pick Wallet & Select Date Row -->
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button type="button" onclick="openPickWalletSheet()" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-3 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
+          <span class="flex items-center gap-2 truncate">
+            <i data-lucide="wallet" class="w-4 h-4 text-lime flex-shrink-0"></i>
+            <span id="picked-wallet-label" class="truncate">Tunai</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-textGray flex-shrink-0"></i>
+        </button>
+
+        <button type="button" onclick="openSelectDateSheet()" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-3 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
+          <span class="flex items-center gap-2 truncate">
+            <i data-lucide="calendar" class="w-4 h-4 text-textGray flex-shrink-0"></i>
+            <span id="picked-date-label" class="truncate">Today</span>
+          </span>
+        </button>
       </div>
 
       <!-- Note Input -->
-      <div class="flex items-center gap-2 mb-2">
-        <input type="text" id="add-desc" placeholder="Catatan (misal: Kopi Susu, Gaji)" class="flex-1 bg-bgCard text-white placeholder-textGray text-xs rounded-xl px-4 py-3 border border-white/5 outline-none font-medium">
-        <button type="button" id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-lime bg-bgCard border border-lime/30 px-3.5 py-3 rounded-xl active:scale-95 whitespace-nowrap">+ Lagi</button>
+      <div class="mb-2">
+        <input type="text" id="add-desc" placeholder="Note (optional)" class="w-full bg-bgCard text-white placeholder-textGray text-xs rounded-2xl px-4 py-3 border border-white/10 outline-none font-medium">
+      </div>
+
+      <!-- More details toggle & Save & another -->
+      <div class="flex items-center justify-between mb-2">
+        <button type="button" onclick="toggleMoreDetails()" class="text-xs font-bold text-textGray flex items-center gap-1 py-1.5">
+          <span id="more-details-label">More details</span>
+          <i id="more-details-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+        </button>
+
+        <button type="button" id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-white bg-bgCard border border-white/10 px-4 py-2 rounded-full active:scale-95">Save &amp; another</button>
+      </div>
+
+      <!-- Expandable More Details Drawer Section -->
+      <div id="more-details-panel" class="hidden bg-bgCard border border-white/10 rounded-2xl p-3 mb-2 space-y-2.5 overflow-y-auto max-h-36">
+        <textarea id="add-extra-note" rows="2" placeholder="Write an optional note..." class="w-full bg-bgDark text-white placeholder-textGray text-xs rounded-xl p-2.5 border border-white/10 outline-none"></textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="border border-dashed border-white/20 rounded-xl p-2.5 flex flex-col items-center justify-center text-[11px] font-bold text-textGray cursor-pointer active:scale-95">
+            <i data-lucide="camera" class="w-4 h-4 text-white mb-1"></i>
+            <span id="receipt-photo-label">Take Photo</span>
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="onReceiptSelected(this, 'Photo')">
+          </label>
+          <label class="border border-dashed border-white/20 rounded-xl p-2.5 flex flex-col items-center justify-center text-[11px] font-bold text-textGray cursor-pointer active:scale-95">
+            <i data-lucide="upload" class="w-4 h-4 text-white mb-1"></i>
+            <span id="receipt-file-label">Upload Receipt</span>
+            <input type="file" accept="image/*,.pdf" class="hidden" onchange="onReceiptSelected(this, 'Receipt')">
+          </label>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs font-bold text-white">Count as an expense?</span>
+          <input type="checkbox" id="count-as-expense" checked class="w-4 h-4 accent-[#ccff00]">
+        </div>
       </div>
 
       <div class="flex-1"></div>
 
       <!-- SAVVR White Curved Keypad Panel -->
-      <div class="bg-white rounded-t-[32px] p-4 pb-[max(20px,env(safe-area-inset-bottom))] -mx-5 -mb-3 shadow-[0_-10px_35px_rgba(0,0,0,0.6)]">
+      <div class="bg-white rounded-t-[32px] p-3.5 pb-[max(18px,env(safe-area-inset-bottom))] -mx-5 -mb-2 shadow-[0_-10px_35px_rgba(0,0,0,0.65)]">
         <div class="grid grid-cols-4 gap-2">
           <button type="button" class="num-key" onclick="pressNum('1')">1</button>
           <button type="button" class="num-key" onclick="pressNum('2')">2</button>
@@ -488,14 +647,13 @@ tailwind.config = {
           <button type="button" class="num-key" onclick="pressNum('4')">4</button>
           <button type="button" class="num-key" onclick="pressNum('5')">5</button>
           <button type="button" class="num-key" onclick="pressNum('6')">6</button>
-          <button type="button" class="num-key !bg-gray-200" onclick="clearNum()"><span class="text-base font-extrabold text-black">C</span></button>
+          <button type="button" class="num-key !bg-gray-200" onclick="clearNum()"><span class="text-sm font-extrabold text-black">C</span></button>
 
           <button type="button" class="num-key" onclick="pressNum('7')">7</button>
           <button type="button" class="num-key" onclick="pressNum('8')">8</button>
           <button type="button" class="num-key" onclick="pressNum('9')">9</button>
           <button type="button" id="btn-save-main" class="row-span-2 btn-save flex flex-col items-center justify-center p-2" onclick="saveTransaction(false)">
-            <i data-lucide="check" class="w-6 h-6 mb-0.5 stroke-[2.5]"></i>
-            <span class="text-sm font-extrabold">Save</span>
+            <span class="text-base font-extrabold">Save</span>
           </button>
 
           <button type="button" class="num-key text-lg" onclick="pressNum('000')">000</button>
@@ -506,135 +664,296 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- 3. TRANSACTIONS HISTORY VIEW -->
-  <section id="view-transactions" class="view-section">
-    <div class="top-dark">
-      <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-extrabold">Transactions</h1>
-        <button type="button" onclick="switchView('add')" class="w-10 h-10 rounded-full bg-lime flex items-center justify-center text-black active:scale-90 transition-transform">
-          <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
-        </button>
+  <!-- 4. FULL TRANSACTIONS & FILTER VIEW -->
+  <section id="view-transactions" class="view-section bg-white text-black">
+    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+      <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
+        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+      </button>
+      <div class="text-center">
+        <p class="text-[10px] text-textGray font-bold uppercase">Total balance</p>
+        <p class="text-sm font-extrabold" id="tx-header-balance">IDR 0</p>
       </div>
-      <div class="relative mb-3">
-        <i data-lucide="search" class="w-4 h-4 text-textGray absolute left-4 top-3.5"></i>
-        <input id="tx-search" type="text" placeholder="Cari catatan, kategori, dompet..." oninput="renderTransactions()" class="w-full bg-bgCard text-white text-sm placeholder-textGray border border-white/5 pl-11 pr-4 py-3 rounded-2xl outline-none">
-      </div>
-      <div class="flex gap-2 overflow-x-auto">
-        <button type="button" onclick="setTxFilter('ALL')" data-filter="ALL" class="tx-filter-btn bg-lime text-black px-3.5 py-1.5 rounded-full text-xs font-bold">Semua</button>
-        <button type="button" onclick="setTxFilter('Pengeluaran')" data-filter="Pengeluaran" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pengeluaran</button>
-        <button type="button" onclick="setTxFilter('Pemasukan')" data-filter="Pemasukan" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pemasukan</button>
-      </div>
+      <button type="button" onclick="openRecordView()" class="bg-lime text-black px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-1 active:scale-95">
+        <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i> Record
+      </button>
     </div>
 
-    <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
+    <div class="flex-1 overflow-y-auto px-5 pt-4 pb-32">
+      <div class="flex items-center justify-between mb-3">
+        <button type="button" onclick="openFilterDrawer()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <h2 class="text-base font-extrabold text-black">Transactions</h2>
+        <button type="button" onclick="document.getElementById('tx-search-wrap').classList.toggle('hidden')" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="tx-search-wrap" class="hidden mb-3">
+        <input id="tx-search" type="text" placeholder="Cari catatan, kategori, dompet..." oninput="renderTransactions()" class="w-full bg-gray-100 text-black text-xs px-4 py-3 rounded-2xl font-bold outline-none">
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto pb-3 mb-2">
+        <button type="button" onclick="setTxFilter('ALL')" data-filter="ALL" class="tx-filter-btn bg-black text-white px-4 py-1.5 rounded-full text-xs font-extrabold">All</button>
+        <button type="button" onclick="setTxFilter('Pengeluaran')" data-filter="Pengeluaran" class="tx-filter-btn bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full text-xs font-bold">Out</button>
+        <button type="button" onclick="setTxFilter('Pemasukan')" data-filter="Pemasukan" class="tx-filter-btn bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full text-xs font-bold">In</button>
+        <button type="button" onclick="setTxFilter('Transfer')" data-filter="Transfer" class="tx-filter-btn bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full text-xs font-bold">Transfer</button>
+      </div>
+
       <div id="tx-list" class="space-y-2.5"></div>
+
       <button type="button" onclick="clearAllTransactions()" class="w-full mt-8 bg-red-50 text-red-600 border border-red-100 py-3.5 rounded-2xl text-xs font-bold active:scale-95 transition-transform flex items-center justify-center gap-2">
         <i data-lucide="trash-2" class="w-4 h-4"></i> Bersihkan Semua Transaksi
       </button>
     </div>
   </section>
 
-  <!-- 4. ANALYTICS & BUDGET VIEW -->
+  <!-- 5. REPORTS / ANALYTICS VIEW (5 SUB-TABS) -->
   <section id="view-analytics" class="view-section">
-    <div class="top-dark">
-      <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-extrabold">Analytics</h1>
-        <span id="analytics-month-badge" class="bg-bgCard text-lime text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10">Bulan Ini</span>
+    <div class="top-dark !pb-5">
+      <div class="flex items-center justify-between mb-3">
+        <button type="button" onclick="switchView('explore')" class="w-10 h-10 rounded-2xl bg-lime flex items-center justify-center text-base font-extrabold text-black" id="ui-avatar-r">A</button>
+        <h1 class="text-base font-extrabold text-white">Reports</h1>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="exportCsvReport()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90" title="Export CSV">
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="openAIDrawer()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-lime active:scale-90" title="AI Insight">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
-      <div class="bg-bgCard border border-white/5 rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-xs text-textGray font-semibold">Cashflow 6 Bulan Terakhir</p>
-          <div class="flex items-center gap-3 text-[10px] font-bold">
-            <span class="flex items-center gap-1 text-lime"><span class="w-2 h-2 rounded-full bg-lime"></span> In</span>
-            <span class="flex items-center gap-1 text-white"><span class="w-2 h-2 rounded-full bg-white"></span> Out</span>
-          </div>
+      <!-- 5 Sub-Tabs: Summary, Categories, Trends, Budget, Calendar -->
+      <div class="flex gap-4 overflow-x-auto border-b border-white/10 pb-2 mb-3 text-xs font-bold">
+        <button type="button" onclick="switchReportTab('summary')" data-rtab="summary" class="report-tab-btn text-lime border-b-2 border-lime pb-1.5 whitespace-nowrap">Summary</button>
+        <button type="button" onclick="switchReportTab('categories')" data-rtab="categories" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Categories</button>
+        <button type="button" onclick="switchReportTab('trends')" data-rtab="trends" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Trends</button>
+        <button type="button" onclick="switchReportTab('budget')" data-rtab="budget" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Budget</button>
+        <button type="button" onclick="switchReportTab('calendar')" data-rtab="calendar" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Calendar</button>
+      </div>
+
+      <!-- Top Dark Dynamic Header Area per Report Sub-Tab -->
+      <div id="report-top-summary">
+        <div class="flex items-center justify-between mb-3">
+          <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <span class="bg-bgCard border border-white/10 px-4 py-1.5 rounded-full text-xs font-bold text-white" id="report-month-label">November 2026</span>
+          <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         </div>
-        <div class="h-44 w-full relative">
+        <p class="text-[11px] text-textGray font-medium">Net flow</p>
+        <h2 class="text-3xl font-extrabold text-white mb-2" id="report-net-flow">IDR 0</h2>
+        <div class="h-32 w-full relative">
           <canvas id="cashflowChart"></canvas>
         </div>
       </div>
-    </div>
 
-    <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-
-      <div id="donut-section" class="hidden bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-6">
-        <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-3">Distribusi Pengeluaran</h3>
-        <div class="flex items-center gap-4">
-          <div class="w-28 h-28 relative flex-shrink-0">
-            <canvas id="donutChart"></canvas>
+      <div id="report-top-categories" class="hidden text-center py-2">
+        <div class="bg-bgCard rounded-full p-1 flex mb-3">
+          <button type="button" id="cat-tab-out" onclick="setReportCatType('Pengeluaran')" class="flex-1 bg-white text-black py-1.5 rounded-full text-xs font-extrabold">Out</button>
+          <button type="button" id="cat-tab-in" onclick="setReportCatType('Pemasukan')" class="flex-1 text-textGray py-1.5 rounded-full text-xs font-bold">In</button>
+        </div>
+        <div class="w-36 h-36 mx-auto relative">
+          <canvas id="donutChart"></canvas>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span class="text-[10px] text-textGray font-bold" id="donut-center-label">Expenses</span>
+            <span class="text-sm font-extrabold text-white" id="donut-center-val">IDR 0</span>
           </div>
-          <div id="donut-legend" class="flex-1 space-y-1.5 text-xs"></div>
         </div>
       </div>
 
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-extrabold text-black">Budget Bulanan</h3>
-        <button type="button" onclick="openBudgetDrawer()" class="bg-black text-lime text-xs font-bold px-3 py-1.5 rounded-full">+ Atur Budget</button>
+      <div id="report-top-trends" class="hidden">
+        <p class="text-xs font-bold text-textGray mb-2">12-month cashflow trends</p>
+        <div class="h-44 w-full relative">
+          <canvas id="trends12Chart"></canvas>
+        </div>
       </div>
-      <div id="analytics-budgets" class="space-y-3 mb-6"></div>
 
-      <h3 class="text-base font-extrabold text-black mb-3">Rincian Kategori</h3>
-      <div id="analytics-categories" class="space-y-2.5"></div>
+      <div id="report-top-budget" class="hidden">
+        <p class="text-xs text-textGray font-medium mb-1">Safe to spend per day</p>
+        <h2 class="text-3xl font-extrabold text-white mb-1" id="budget-safe-daily">IDR 0</h2>
+        <p class="text-[11px] text-textGray" id="budget-total-spent">IDR 0 spent</p>
+      </div>
+
+      <div id="report-top-calendar" class="hidden">
+        <div class="flex items-center justify-between mb-3">
+          <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <span class="bg-bgCard px-4 py-1.5 rounded-full text-xs font-bold text-white" id="cal-month-label">November 2026</span>
+          <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[10px] font-bold text-textGray mb-1.5">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-xs font-bold"></div>
+      </div>
+    </div>
+
+    <!-- Bottom White Sheet for Reports -->
+    <div class="bottom-sheet">
+      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+      <div id="report-bottom-content"></div>
     </div>
   </section>
 
-  <!-- 5. AUTOMATION & TOOLS VIEW -->
-  <section id="view-notifications" class="view-section">
-    <div class="top-dark">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
-          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+  <!-- 6. EXPLORE & SETTINGS VIEW -->
+  <section id="view-explore" class="view-section bg-white text-black">
+    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 rounded-b-[32px]">
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-lg font-extrabold">Explore</h1>
+        <button type="button" onclick="openSavvyView()" class="bg-bgCard border border-white/10 px-3 py-1.5 rounded-full text-xs font-bold text-lime flex items-center gap-1.5">
+          🦖 Savvy
         </button>
-        <h1 class="text-lg font-extrabold">Automation & Tools</h1>
-        <button type="button" onclick="openGoalDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90" title="Target Tabungan">
-          <i data-lucide="target" class="w-5 h-5"></i>
+      </div>
+
+      <!-- Profile Card -->
+      <div class="bg-white text-black rounded-3xl p-4 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-lime flex items-center justify-center text-xl font-extrabold text-black" id="explore-avatar">A</div>
+          <div>
+            <h2 class="text-base font-extrabold text-black" id="explore-username">Ataya Trisna</h2>
+            <p class="text-xs font-semibold text-gray-500" id="explore-sub">Free · 🔥 0 days · Hatchling</p>
+          </div>
+        </div>
+        <button type="button" onclick="openProfileDrawer()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
 
-    <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-
-      <div class="grid grid-cols-2 gap-2.5 mb-6">
-        <button type="button" onclick="openRecurringDrawer()" class="bg-black text-white p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
-          <i data-lucide="repeat" class="w-5 h-5 text-lime mb-1.5"></i>
-          <p class="text-xs font-extrabold">Tagihan Rutin</p>
-          <p class="text-[10px] text-gray-400">Auto-catat bulanan</p>
-        </button>
-        <button type="button" onclick="openGoalDrawer()" class="bg-gray-100 text-black p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
-          <i data-lucide="target" class="w-5 h-5 text-black mb-1.5"></i>
-          <p class="text-xs font-extrabold">Target Tabungan</p>
-          <p class="text-[10px] text-gray-500">Goals & dana darurat</p>
-        </button>
+    <div class="flex-1 overflow-y-auto px-5 pt-5 pb-32 space-y-5">
+      <div>
+        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Plans &amp; assets</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="openGoalDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95 transition-transform">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="target" class="w-5 h-5"></i></div>
+            <span class="text-xs font-extrabold text-black">Goals</span>
+          </button>
+          <button type="button" onclick="openDebtsDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95 transition-transform">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i data-lucide="hand-coins" class="w-5 h-5"></i></div>
+            <span class="text-xs font-extrabold text-black">Debts &amp; Receivables</span>
+          </button>
+          <button type="button" onclick="openRecurringDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95 transition-transform">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center"><i data-lucide="repeat" class="w-5 h-5"></i></div>
+            <span class="text-xs font-extrabold text-black">Recurring &amp; Bills</span>
+          </button>
+          <button type="button" onclick="openAssetsDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95 transition-transform">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="landmark" class="w-5 h-5"></i></div>
+            <span class="text-xs font-extrabold text-black">Assets</span>
+          </button>
+        </div>
       </div>
 
-      <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Peringatan Anggaran</h3>
-      <div id="notif-list" class="space-y-2.5 mb-6"></div>
+      <!-- Auto-Sync Email Multi-Bank (1 Menit) -->
+      <div>
+        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Auto-Sync Email Multi-Bank (1 Menit)</h3>
+        <div class="bg-gray-100 rounded-3xl p-4">
+          <p class="text-xs text-gray-600 mb-3 leading-relaxed">Memindai email mutasi dari <b>SeaBank, BCA, Mandiri, GoPay, DANA, &amp; OVO</b> setiap 1 menit via Gemini AI.</p>
+          <button type="button" id="btn-email-sync" onclick="enableEmailSync()" class="w-full bg-lime text-black text-xs px-4 py-3.5 rounded-2xl font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-sm">
+            <i data-lucide="mail-check" class="w-4 h-4"></i> Sinkronkan &amp; Aktifkan Trigger 1 Menit
+          </button>
+        </div>
+      </div>
 
-      <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Auto-Sync Email Multi-Bank (1 Menit)</h3>
-      <div class="bg-gray-100 rounded-2xl p-4 mb-6">
-        <p class="text-xs text-gray-600 mb-3 leading-relaxed">Memindai email mutasi/transaksi dari <b>SeaBank, BCA, Mandiri, GoPay, DANA, & OVO</b> setiap 1 menit menggunakan Gemini AI.</p>
-        <button type="button" id="btn-email-sync" onclick="enableEmailSync()" class="w-full bg-lime text-black text-xs px-4 py-3.5 rounded-xl font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-sm">
-          <i data-lucide="mail-check" class="w-4 h-4"></i> Sinkronkan & Aktifkan Trigger 1 Menit
-        </button>
+      <!-- Account Tools -->
+      <div>
+        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Account</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="openProfileDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
+            <i data-lucide="settings" class="w-4 h-4 text-gray-700"></i>
+            <span class="text-xs font-extrabold text-black">Settings</span>
+          </button>
+          <button type="button" onclick="openAIDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
+            <i data-lucide="sparkles" class="w-4 h-4 text-black"></i>
+            <span class="text-xs font-extrabold text-black">AI Assistant</span>
+          </button>
+        </div>
       </div>
 
       <button type="button" onclick="doLogout()" class="w-full bg-red-50 text-red-600 py-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95">
-        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun
+        <i data-lucide="log-out" class="w-4 h-4"></i> Log out
       </button>
     </div>
   </section>
 
-  <!-- FLOATING BOTTOM NAVIGATION -->
+  <!-- 7. SAVVY STREAK COMPANION VIEW -->
+  <section id="view-savvy" class="view-section bg-bgDark">
+    <div class="px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex-shrink-0">
+      <div class="flex items-center justify-between mb-4">
+        <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <span class="text-base font-extrabold text-white">Savvy</span>
+        <div class="w-10"></div>
+      </div>
+
+      <div class="flex items-baseline gap-2 mb-3">
+        <h1 class="text-5xl font-extrabold text-white" id="savvy-streak-big">0</h1>
+        <span class="bg-lime/20 text-lime text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase">Day Streak</span>
+      </div>
+
+      <div class="space-y-1 text-xs mb-4">
+        <div class="flex gap-6"><span class="text-textGray w-16">Stage</span><span class="font-bold text-white" id="savvy-stage-text">Lv1 · Hatchling</span></div>
+        <div class="flex gap-6"><span class="text-textGray w-16">Health</span><span class="font-bold text-white" id="savvy-health-text">Active &amp; Healthy</span></div>
+      </div>
+
+      <!-- Speech Bubble & Pixel-Art Dino Egg Mascot -->
+      <div class="bg-white text-black rounded-2xl p-3.5 text-xs font-semibold mb-4 shadow-lg" id="savvy-speech">
+        Catat transaksi setiap hari untuk menaikkan level Savvy!
+      </div>
+
+      <div class="flex justify-center my-2">
+        <svg width="130" height="130" viewBox="0 0 16 16" shape-rendering="crispEdges" class="drop-shadow-[0_10px_25px_rgba(204,255,0,0.25)]">
+          <rect x="6" y="1" width="4" height="1" fill="#27272a"/>
+          <rect x="4" y="2" width="8" height="2" fill="#27272a"/>
+          <rect x="3" y="4" width="10" height="3" fill="#27272a"/>
+          <rect x="5" y="4" width="2" height="2" fill="#ccff00"/>
+          <rect x="10" y="4" width="2" height="2" fill="#ccff00"/>
+          <rect x="2" y="7" width="12" height="6" fill="#ccff00"/>
+          <rect x="3" y="13" width="10" height="2" fill="#a3e635"/>
+          <rect x="4" y="8" width="2" height="2" fill="#18181b"/>
+          <rect x="9" y="9" width="3" height="2" fill="#18181b"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="bottom-sheet">
+      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
+      <div class="grid grid-cols-4 gap-2 text-center mb-5">
+        <div class="p-2.5 rounded-2xl bg-gray-100 border-2 border-black">
+          <div class="text-xl mb-1">🥚</div>
+          <p class="text-[11px] font-extrabold">Egg</p>
+          <p class="text-[9px] text-gray-500">Lv1–3</p>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-gray-50 opacity-60">
+          <div class="text-xl mb-1">🦖</div>
+          <p class="text-[11px] font-bold">Baby</p>
+          <p class="text-[9px] text-gray-500">Lv4–6</p>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-gray-50 opacity-60">
+          <div class="text-xl mb-1">🛡️</div>
+          <p class="text-[11px] font-bold">Knight</p>
+          <p class="text-[9px] text-gray-500">Lv7–9</p>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-gray-50 opacity-60">
+          <div class="text-xl mb-1">👑</div>
+          <p class="text-[11px] font-bold">King</p>
+          <p class="text-[9px] text-gray-500">Lv10</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="shareSavvyReport()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95 shadow-md">
+        Share report
+      </button>
+    </div>
+  </section>
+
+  <!-- FLOATING BOTTOM NAVIGATION (5 TABS) -->
   <div class="nav-container">
-    <button type="button" onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn active"><i data-lucide="home" class="w-5 h-5"></i></button>
-    <button type="button" onclick="switchView('transactions')" data-nav="transactions" class="nav-btn"><i data-lucide="receipt" class="w-5 h-5"></i></button>
-    <button type="button" onclick="switchView('add')" class="nav-plus"><i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i></button>
-    <button type="button" onclick="switchView('analytics')" data-nav="analytics" class="nav-btn"><i data-lucide="pie-chart" class="w-5 h-5"></i></button>
-    <button type="button" onclick="switchView('notifications')" data-nav="notifications" class="nav-btn"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn active" title="Home"><i data-lucide="home" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('wallets')" data-nav="wallets" class="nav-btn" title="Wallets"><i data-lucide="wallet" class="w-5 h-5"></i></button>
+    <button type="button" onclick="openRecordView()" class="nav-plus" title="Record"><i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i></button>
+    <button type="button" onclick="switchView('analytics')" data-nav="analytics" class="nav-btn" title="Reports"><i data-lucide="pie-chart" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('explore')" data-nav="explore" class="nav-btn" title="Explore"><i data-lucide="layout-grid" class="w-5 h-5"></i></button>
   </div>
 </div>
 
@@ -649,34 +968,44 @@ tailwind.config = {
 <div id="toast-container" class="fixed top-6 left-0 right-0 z-[100] px-4 space-y-2 pointer-events-none flex flex-col items-center"></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyznB__Hzm3fvJ8K_tciX2TWT9DDB-yR7o6NMaHUXztLzZvCZCxAId38Ow68QI-YChb/exec';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
+const urlApiParam = new URLSearchParams(window.location.search).get('api');
+if (urlApiParam) localStorage.setItem('dompetku_api_url', urlApiParam);
+const API_URL = localStorage.getItem('dompetku_api_url') || DEFAULT_API_URL;
 
 const CAT_ICONS = {
-  Makanan: '🍔', Transport: '🚗', Belanja: '🛍️', Tagihan: '⚡',
+  Makanan: '🍔', Transport: '🚗', Belanja: '🛍️', Tagihan: '📄',
   Kesehatan: '💊', Hiburan: '🎬', Pendidikan: '📚', Gaji: '💰',
   Investasi: '📈', Transfer: '🔄', Lainnya: '📦'
 };
 
 const state = {
   token: localStorage.getItem('dompetku_token') || null,
-  user: { name: 'Pengguna' },
+  user: { name: 'Ataya Trisna' },
   currentView: 'dashboard',
   selectedYm: new Date().toISOString().slice(0, 7),
   transactions: [],
   txFilter: 'ALL',
+  filterState: { type: 'ALL', wallet: 'ALL', category: 'ALL' },
   dashboardData: null,
   analyticsData: null,
+  reportTab: 'summary',
+  reportCatType: 'Pengeluaran',
   chartInstance: null,
   donutInstance: null,
+  trends12Instance: null,
   amountStr: '0',
   txType: 'Pengeluaran',
   txCategory: 'Makanan',
   txWallet: 'Tunai',
+  txDate: new Date().toISOString().slice(0, 10),
+  txTime: new Date().toTimeString().slice(0, 5),
+  activeWalletIdx: 0,
   editingId: null
 };
 
 // ==============================================================================
-// SECURITY & FORMAT HELPERS
+// HELPERS & STORAGE FOR EXTRA PLANS (ASSETS & DEBTS)
 // ==============================================================================
 function esc(str) {
   return String(str || '')
@@ -701,6 +1030,13 @@ function shortDate(ymd) {
   return Number(d) + ' ' + (m[Number(mo) - 1] || '');
 }
 function haptic(ms = 14) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+function getLocalList(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+}
+function setLocalList(key, arr) {
+  localStorage.setItem(key, JSON.stringify(arr));
+}
 
 function showToast(msg, type = 'info') {
   const c = document.getElementById('toast-container');
@@ -823,7 +1159,7 @@ async function boot() {
 
       const r = await api('webGetDashboard', state.token, false, state.selectedYm);
       if (r.success || r.noSheet) {
-        state.user.name = r.name || 'Pengguna';
+        state.user.name = r.name || 'Ataya Trisna';
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('main-app').classList.remove('hidden');
         initUI();
@@ -921,14 +1257,20 @@ async function doLogout() {
 
 function initUI() {
   if (window.lucide) lucide.createIcons();
-  document.getElementById('ui-avatar').textContent = (state.user.name || 'Y').charAt(0).toUpperCase();
-  document.getElementById('ui-username').textContent = state.user.name || 'Pengguna';
-  document.getElementById('add-date').valueAsDate = new Date();
+  syncAvatarLetters();
   renderCategoryChips();
 }
 
+function syncAvatarLetters() {
+  const ch = (state.user.name || 'A').charAt(0).toUpperCase();
+  ['ui-avatar', 'ui-avatar-w', 'ui-avatar-r', 'explore-avatar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = ch;
+  });
+}
+
 // ==============================================================================
-// VIEW NAVIGATION & MONTH NAVIGATION
+// VIEW NAVIGATION
 // ==============================================================================
 function switchView(v) {
   haptic(12);
@@ -942,10 +1284,16 @@ function switchView(v) {
   });
 
   if (v === 'dashboard') loadDashboard(false);
+  if (v === 'wallets') renderWalletsView();
   if (v === 'transactions') loadTransactions();
   if (v === 'analytics') loadAnalytics();
-  if (v === 'notifications') loadNotifications();
-  if (v === 'add' && !state.editingId) { resetKeypad(); loadWalletsToDropdown(); }
+  if (v === 'explore') renderExploreView();
+}
+
+function openRecordView() {
+  state.editingId = null;
+  resetKeypad();
+  switchView('add');
 }
 
 function closeAddView() {
@@ -953,17 +1301,54 @@ function closeAddView() {
   switchView('dashboard');
 }
 
+function openFullTransactionsView() {
+  switchView('transactions');
+}
+
+function openSavvyView() {
+  const streak = (state.dashboardData && state.dashboardData.streak) || 0;
+  document.getElementById('savvy-streak-big').textContent = streak;
+  const lv = Math.min(10, Math.max(1, Math.floor(streak / 3) + 1));
+  const stageName = lv <= 3 ? 'Hatchling' : lv <= 6 ? 'Baby' : lv <= 9 ? 'Knight' : 'King';
+  document.getElementById('savvy-stage-text').textContent = `Lv${lv} · ${stageName}`;
+  switchView('savvy');
+}
+
+function shareSavvyReport() {
+  const streak = (state.dashboardData && state.dashboardData.streak) || 0;
+  const bal = rp((state.dashboardData && state.dashboardData.totalBalance) || 0);
+  const text = `DOMPETKU Savvy Report: ${streak} day streak! Saldo tercatat: ${bal}`;
+  if (navigator.share) {
+    navigator.share({ title: 'DOMPETKU Savvy Report', text }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text);
+    showToast('Laporan disalin ke clipboard!', 'success');
+  }
+}
+
 function changeMonth(delta) {
   haptic(10);
   const [y, m] = state.selectedYm.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   state.selectedYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  loadDashboard(false);
+  if (state.currentView === 'analytics') loadAnalytics();
+  else loadDashboard(false);
 }
 
 // ==============================================================================
-// DASHBOARD RENDERING
+// DASHBOARD & CAROUSEL
 // ==============================================================================
+function updateCarouselDots() {
+  const el = document.getElementById('home-carousel');
+  const dots = document.querySelectorAll('#carousel-dots span');
+  if (!el || !dots.length) return;
+  const cardWidth = el.clientWidth * 0.76;
+  const idx = Math.min(dots.length - 1, Math.max(0, Math.round(el.scrollLeft / cardWidth)));
+  dots.forEach((d, i) => {
+    d.className = i === idx ? 'w-4 h-1.5 rounded-full bg-white transition-all' : 'w-1.5 h-1.5 rounded-full bg-white/25 transition-all';
+  });
+}
+
 async function loadDashboard(force = true) {
   try {
     const r = await api('webGetDashboard', state.token, force, state.selectedYm);
@@ -981,80 +1366,52 @@ async function loadDashboard(force = true) {
 }
 
 function renderDashboard(r) {
-  document.getElementById('ui-avatar').textContent = (r.name || 'Y').charAt(0).toUpperCase();
-  document.getElementById('ui-username').textContent = r.name || 'Pengguna';
+  syncAvatarLetters();
+  const streak = r.streak || 0;
+  document.getElementById('dash-streak-pill').textContent = `${streak} days`;
   document.getElementById('dash-balance').textContent = rp(r.totalBalance);
-  document.getElementById('dash-month-label').textContent = r.monthLabel || 'Bulan Ini';
+  document.getElementById('tx-header-balance').textContent = rp(r.totalBalance);
   document.getElementById('dash-out').textContent = rp(r.monthOut);
-  document.getElementById('dash-in').textContent = rp(r.monthIn);
-  document.getElementById('dash-net').textContent = (r.monthNet >= 0 ? '+' : '') + rp(r.monthNet);
-  document.getElementById('dash-streak').textContent = (r.streak || 0) + ' 🔥';
+
+  const monthOnly = (r.monthLabel || 'Bulan Ini').split(' ')[0];
+  document.getElementById('card-spending-title').textContent = `${monthOnly} Spending`;
+  const bKeys = Object.keys(r.budgets || {});
+  document.getElementById('card-spending-sub').textContent = bKeys.length
+    ? `${bKeys.length} budget aktif terpantau →`
+    : 'Set budget limits →';
+
+  const goals = r.goals || [];
+  const goalsSaved = goals.reduce((acc, g) => acc + (Number(g.saved) || 0), 0);
+  const assets = getLocalList('dompetku_assets');
+  const assetsTotal = assets.reduce((acc, a) => acc + (Number(a.value) || 0), 0);
+  const debts = getLocalList('dompetku_debts');
+  const debtsTotal = debts.filter(d => d.kind === 'debt').reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+
+  const netWorth = (Number(r.totalBalance) || 0) + assetsTotal - debtsTotal;
+  document.getElementById('card-networth').textContent = rp(netWorth);
+  document.getElementById('card-spendable').textContent = rp(r.totalBalance);
+  document.getElementById('card-goals-total').textContent = rp(goalsSaved);
+  document.getElementById('card-goals-sub').textContent = `${goals.length} goals · ${(r.recurrings || []).length} recurring`;
+  document.getElementById('card-assets-total').textContent = rp(assetsTotal);
+  document.getElementById('card-assets-sub').textContent = `${assets.length} assets`;
+  document.getElementById('card-debts-total').textContent = rp(debtsTotal);
+  document.getElementById('card-debts-sub').textContent = debtsTotal > 0 ? `${debts.length} active records` : 'No liabilities — you owe nothing';
 
   const badge = document.getElementById('notif-badge');
   if (r.alerts && r.alerts.length > 0) badge.classList.remove('hidden');
   else badge.classList.add('hidden');
 
-  const wEl = document.getElementById('dash-wallets');
-  const wallets = r.wallets || [];
-  const bals = r.walletBalances || {};
-  wEl.innerHTML = wallets.map(w => `
-    <div class="min-w-[130px] bg-gray-100 rounded-2xl p-3.5 border border-gray-200/60 flex-shrink-0">
-      <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">${esc(w)}</p>
-      <p class="text-sm font-extrabold text-black">${rp(bals[w] || 0)}</p>
-    </div>
-  `).join('');
-
-  const goals = r.goals || [];
-  const gSec = document.getElementById('dash-goals-section');
-  const gEl = document.getElementById('dash-goals');
-  if (goals.length > 0) {
-    gSec.classList.remove('hidden');
-    gEl.innerHTML = goals.map(g => {
-      const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-      return `
-        <div onclick="openGoalDeposit('${esc(g.id)}', '${esc(g.name)}')" class="bg-gray-100 rounded-2xl p-3.5 cursor-pointer active:scale-[0.99] transition-transform">
-          <div class="flex justify-between items-center mb-1.5">
-            <span class="text-xs font-extrabold text-black">${esc(g.icon)} ${esc(g.name)}</span>
-            <span class="text-xs font-bold text-gray-600">${pct}%</span>
-          </div>
-          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden mb-1.5">
-            <div class="h-full bg-black rounded-full" style="width:${pct}%"></div>
-          </div>
-          <div class="flex justify-between text-[11px] text-gray-500 font-semibold">
-            <span>${rp(g.saved)}</span>
-            <span>Target: ${rp(g.target)}</span>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } else {
-    gSec.classList.add('hidden');
-  }
-
-  const recs = r.recurrings || [];
-  const recSec = document.getElementById('dash-recurring-section');
-  const recEl = document.getElementById('dash-recurrings');
-  if (recs.length > 0) {
-    recSec.classList.remove('hidden');
-    recEl.innerHTML = recs.map(rc => `
-      <div onclick="openRecurringDrawer()" class="min-w-[155px] bg-gray-100 rounded-2xl p-3.5 border border-gray-200/60 flex-shrink-0 cursor-pointer">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-[10px] font-extrabold bg-black text-lime px-2 py-0.5 rounded-full">Tgl ${rc.dayOfMonth}</span>
-          <span class="text-[10px] font-bold text-gray-500">${esc(rc.wallet)}</span>
-        </div>
-        <p class="text-xs font-extrabold text-black truncate">${esc(rc.name)}</p>
-        <p class="text-xs font-bold text-gray-600 mt-0.5">${rp(rc.amount)}</p>
-      </div>
-    `).join('');
-  } else {
-    recSec.classList.add('hidden');
-  }
-
   const rEl = document.getElementById('dash-recent');
   if (!r.recent || !r.recent.length) {
-    rEl.innerHTML = '<div class="text-center py-8 text-gray-400 text-sm font-bold">Belum ada transaksi</div>';
+    rEl.innerHTML = `
+      <div class="text-center py-10 px-4">
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 text-xl">🧾</div>
+        <p class="text-sm font-extrabold text-black mb-1">No transactions</p>
+        <p class="text-xs text-gray-500">No transactions in this period yet. Tap Record to start.</p>
+      </div>
+    `;
   } else {
-    rEl.innerHTML = r.recent.slice(0, 8).map(t => `
+    rEl.innerHTML = r.recent.slice(0, 10).map(t => `
       <div onclick="openTxActionDrawer('${esc(t.id)}')" class="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-50 rounded-xl px-1 cursor-pointer">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-gray-100 flex items-center justify-center text-lg">${CAT_ICONS[t.category] || '💸'}</div>
@@ -1072,7 +1429,104 @@ function renderDashboard(r) {
 }
 
 // ==============================================================================
-// KEYPAD & RECORD / EDIT TRANSACTION
+// WALLETS VIEW
+// ==============================================================================
+function renderWalletsView() {
+  const r = state.dashboardData || { wallets: ['Tunai'], walletBalances: { Tunai: 0 }, walletMonthly: {}, totalBalance: 0, recent: [] };
+  const wallets = r.wallets || ['Tunai'];
+  const bals = r.walletBalances || {};
+  const monthly = r.walletMonthly || {};
+
+  document.getElementById('wallets-subtitle').textContent = `${wallets.length} wallets · total balance`;
+  document.getElementById('wallets-total-balance').textContent = rp(r.totalBalance);
+
+  const cardColors = [
+    'from-blue-600 to-blue-700',
+    'from-zinc-800 to-zinc-900',
+    'from-emerald-600 to-teal-700',
+    'from-indigo-600 to-purple-700'
+  ];
+
+  const carousel = document.getElementById('wallets-card-carousel');
+  carousel.innerHTML = wallets.map((w, idx) => {
+    const mStat = monthly[w] || { in: 0, out: 0 };
+    const grad = cardColors[idx % cardColors.length];
+    return `
+      <div class="snap-card w-[88%] bg-gradient-to-br ${grad} text-white rounded-3xl p-5 shadow-xl relative">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs">💳</span>
+            <span class="font-extrabold text-sm">${esc(w)}</span>
+          </div>
+          <span class="text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">Wallet</span>
+        </div>
+        <h2 class="text-3xl font-extrabold tracking-tight mb-6">${rp(bals[w] || 0)}</h2>
+        <div class="flex items-center justify-between text-xs pt-3 border-t border-white/15">
+          <div>
+            <p class="text-[10px] text-white/75">In this month</p>
+            <p class="font-extrabold">+${rp(mStat.in)}</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-white/75">Out this month</p>
+            <p class="font-extrabold">-${rp(mStat.out)}</p>
+          </div>
+          <button type="button" onclick="openTransferDrawer()" class="w-9 h-9 rounded-full bg-black/25 flex items-center justify-center">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (window.lucide) lucide.createIcons();
+  renderWalletActivity(wallets[state.activeWalletIdx] || wallets[0]);
+}
+
+function onWalletCardScroll() {
+  const el = document.getElementById('wallets-card-carousel');
+  const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai'];
+  const idx = Math.min(wallets.length - 1, Math.max(0, Math.round(el.scrollLeft / (el.clientWidth * 0.88))));
+  if (idx !== state.activeWalletIdx) {
+    state.activeWalletIdx = idx;
+    renderWalletActivity(wallets[idx]);
+  }
+}
+
+function renderWalletActivity(walletName) {
+  document.getElementById('wallet-activity-title').textContent = `${walletName} activity`;
+  const all = state.transactions.length ? state.transactions : ((state.dashboardData && state.dashboardData.recent) || []);
+  const list = all.filter(t => t.wallet === walletName);
+  const el = document.getElementById('wallet-tx-list');
+
+  if (!list.length) {
+    el.innerHTML = `
+      <div class="text-center py-8">
+        <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2 text-gray-500">⇄</div>
+        <p class="text-sm font-extrabold text-black">No activity yet</p>
+        <p class="text-xs text-gray-400">This wallet's transactions will show up here</p>
+      </div>
+    `;
+    return;
+  }
+
+  el.innerHTML = list.slice(0, 10).map(t => `
+    <div onclick="openTxActionDrawer('${esc(t.id)}')" class="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 cursor-pointer">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gray-100 flex items-center justify-center text-base">${CAT_ICONS[t.category] || '💸'}</div>
+        <div>
+          <p class="font-bold text-black text-xs">${esc(t.desc)}</p>
+          <p class="text-[10px] text-gray-500">${shortDate(t.date)} • ${esc(t.category)}</p>
+        </div>
+      </div>
+      <span class="font-extrabold text-xs ${t.type === 'Pemasukan' ? 'text-emerald-600' : 'text-black'}">
+        ${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}
+      </span>
+    </div>
+  `).join('');
+}
+
+// ==============================================================================
+// RECORD TRANSACTION MODAL (KEYPAD, PASTE, PICK WALLET, SELECT DATE, MORE DETAILS)
 // ==============================================================================
 function renderCategoryChips() {
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
@@ -1089,11 +1543,24 @@ function resetKeypad() {
   state.amountStr = '0';
   state.txType = 'Pengeluaran';
   state.txCategory = 'Makanan';
+  const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank'];
+  state.txWallet = wallets[0] || 'Tunai';
+  state.txDate = new Date().toISOString().slice(0, 10);
+  state.txTime = new Date().toTimeString().slice(0, 5);
+
+  const todayStr = state.txDate;
+  const todayCnt = ((state.dashboardData && state.dashboardData.recent) || []).filter(t => t.date === todayStr).length;
+  document.getElementById('today-tx-badge').textContent = `${todayCnt} today`;
+
   document.getElementById('add-view-title').textContent = 'Record transaction';
   document.getElementById('btn-save-another').classList.remove('hidden');
   document.getElementById('add-display').textContent = 'Rp 0';
   document.getElementById('add-desc').value = '';
-  document.getElementById('add-date').valueAsDate = new Date();
+  document.getElementById('add-extra-note').value = '';
+  document.getElementById('picked-wallet-label').textContent = state.txWallet;
+  document.getElementById('picked-date-label').textContent = `Today, ${state.txTime}`;
+  document.getElementById('more-details-panel').classList.add('hidden');
+  document.getElementById('more-details-label').textContent = 'More details';
   updateTypeBtn();
   renderCategoryChips();
 }
@@ -1103,16 +1570,155 @@ function startEditTx(tx) {
   state.amountStr = String(tx.amount);
   state.txType = tx.type;
   state.txCategory = tx.category;
+  state.txWallet = tx.wallet;
+  state.txDate = tx.date;
   switchView('add');
-  loadWalletsToDropdown();
   document.getElementById('add-view-title').textContent = 'Edit transaction';
   document.getElementById('btn-save-another').classList.add('hidden');
   document.getElementById('add-display').textContent = 'Rp ' + Number(tx.amount).toLocaleString('id-ID');
   document.getElementById('add-desc').value = tx.desc;
-  document.getElementById('add-date').value = tx.date;
-  document.getElementById('add-wallet').value = tx.wallet;
+  document.getElementById('picked-wallet-label').textContent = tx.wallet;
+  document.getElementById('picked-date-label').textContent = shortDate(tx.date);
   updateTypeBtn();
   renderCategoryChips();
+}
+
+async function pasteAmountFromClipboard() {
+  haptic(12);
+  try {
+    const txt = await navigator.clipboard.readText();
+    const digits = String(txt || '').replace(/[^\d]/g, '');
+    if (!digits || Number(digits) <= 0) return showToast('Tidak ada angka di clipboard', 'error');
+    state.amountStr = digits.slice(0, 12);
+    updateAmountDisplay();
+    showToast('Nominal ditempel!', 'success');
+  } catch (e) {
+    showToast('Izin clipboard ditolak browser', 'error');
+  }
+}
+
+function toggleMoreDetails() {
+  haptic(10);
+  const panel = document.getElementById('more-details-panel');
+  const lbl = document.getElementById('more-details-label');
+  const chev = document.getElementById('more-details-chevron');
+  const isHidden = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden');
+  lbl.textContent = isHidden ? 'Hide details' : 'More details';
+  chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+
+function onReceiptSelected(input, kind) {
+  if (input.files && input.files[0]) {
+    const fname = input.files[0].name;
+    if (kind === 'Photo') document.getElementById('receipt-photo-label').textContent = fname.slice(0, 14);
+    else document.getElementById('receipt-file-label').textContent = fname.slice(0, 14);
+    showToast(`${kind} terlampir: ${fname}`, 'success');
+  }
+}
+
+function openPickWalletSheet() {
+  const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank', 'GoPay'];
+  const bals = (state.dashboardData && state.dashboardData.walletBalances) || {};
+  openDrawer(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-extrabold text-black">Pay from</h3>
+      <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="space-y-2">
+      ${wallets.map(w => `
+        <button type="button" onclick="chooseWallet('${esc(w)}')" class="w-full flex items-center justify-between p-4 rounded-2xl ${state.txWallet === w ? 'bg-black text-white' : 'bg-gray-100 text-black'} active:scale-[0.98] transition-transform">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl ${state.txWallet === w ? 'bg-lime text-black' : 'bg-white text-black'} flex items-center justify-center font-extrabold text-xs">💳</span>
+            <div class="text-left">
+              <p class="text-sm font-extrabold">${esc(w)}</p>
+              <p class="text-[11px] opacity-70">${rp(bals[w] || 0)}</p>
+            </div>
+          </div>
+          ${state.txWallet === w ? '<i data-lucide="check" class="w-5 h-5 text-lime"></i>' : ''}
+        </button>
+      `).join('')}
+    </div>
+  `);
+}
+
+function chooseWallet(w) {
+  state.txWallet = w;
+  document.getElementById('picked-wallet-label').textContent = w;
+  closeDrawer();
+}
+
+function openSelectDateSheet() {
+  const [y, m] = state.txDate.split('-').map(Number);
+  renderDatePickerDrawer(y, m);
+}
+
+function renderDatePickerDrawer(year, month) {
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const selectedDay = Number(state.txDate.split('-')[2]);
+  const isSameYm = Number(state.txDate.split('-')[0]) === year && Number(state.txDate.split('-')[1]) === month;
+
+  let cells = '';
+  for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const active = isSameYm && d === selectedDay;
+    const dStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cells += `<button type="button" onclick="pickCalendarDate('${dStr}')" class="h-9 rounded-xl text-xs font-extrabold ${active ? 'bg-black text-white' : 'text-black hover:bg-gray-100'}">${d}</button>`;
+  }
+
+  const prevM = month === 1 ? 12 : month - 1;
+  const prevY = month === 1 ? year - 1 : year;
+  const nextM = month === 12 ? 1 : month + 1;
+  const nextY = month === 12 ? year + 1 : year;
+
+  openDrawer(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-extrabold text-black">Select Date</h3>
+      <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="flex gap-2 overflow-x-auto pb-3 mb-2">
+      <button type="button" onclick="pickDateOffset(0)" class="px-3.5 py-1.5 rounded-full bg-black text-white text-xs font-bold whitespace-nowrap">Today</button>
+      <button type="button" onclick="pickDateOffset(1)" class="px-3.5 py-1.5 rounded-full bg-gray-100 text-black text-xs font-bold whitespace-nowrap">Yesterday</button>
+      <button type="button" onclick="pickDateOffset(2)" class="px-3.5 py-1.5 rounded-full bg-gray-100 text-black text-xs font-bold whitespace-nowrap">2 days ago</button>
+      <button type="button" onclick="pickDateOffset(3)" class="px-3.5 py-1.5 rounded-full bg-gray-100 text-black text-xs font-bold whitespace-nowrap">3 days ago</button>
+    </div>
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-extrabold text-black">${monthNames[month - 1]} ${year}</span>
+      <div class="flex gap-2">
+        <button type="button" onclick="renderDatePickerDrawer(${prevY}, ${prevM})" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+        <button type="button" onclick="renderDatePickerDrawer(${nextY}, ${nextM})" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+    <div class="grid grid-cols-7 text-center text-[10px] font-bold text-gray-400 mb-1">
+      <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+    </div>
+    <div class="grid grid-cols-7 gap-1 mb-4">${cells}</div>
+    <div class="flex items-center gap-3">
+      <input type="time" id="drawer-time-input" value="${state.txTime}" onchange="state.txTime=this.value" class="bg-gray-100 px-3.5 py-3 rounded-2xl text-xs font-extrabold outline-none">
+      <button type="button" onclick="confirmDateSelection()" class="flex-1 bg-black text-white py-3.5 rounded-2xl text-xs font-extrabold">Select</button>
+    </div>
+  `);
+}
+
+function pickCalendarDate(dStr) {
+  state.txDate = dStr;
+  const [y, m] = dStr.split('-').map(Number);
+  renderDatePickerDrawer(y, m);
+}
+
+function pickDateOffset(daysAgo) {
+  const d = new Date(Date.now() - daysAgo * 86400000);
+  state.txDate = d.toISOString().slice(0, 10);
+  confirmDateSelection();
+}
+
+function confirmDateSelection() {
+  const today = new Date().toISOString().slice(0, 10);
+  const label = state.txDate === today ? `Today, ${state.txTime}` : `${shortDate(state.txDate)}, ${state.txTime}`;
+  document.getElementById('picked-date-label').textContent = label;
+  closeDrawer();
 }
 
 function pressNum(n) {
@@ -1164,25 +1770,22 @@ function updateTypeBtn() {
 document.getElementById('btn-type-out').onclick = () => { haptic(10); state.txType = 'Pengeluaran'; updateTypeBtn(); };
 document.getElementById('btn-type-in').onclick = () => { haptic(10); state.txType = 'Pemasukan'; updateTypeBtn(); };
 
-function loadWalletsToDropdown() {
-  const sel = document.getElementById('add-wallet');
-  const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank', 'GoPay'];
-  sel.innerHTML = wallets.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('');
-  sel.value = wallets[0];
-}
-
 async function saveTransaction(isAnother) {
   haptic(20);
   const amt = Number(state.amountStr);
   if (amt <= 0) return showToast('Masukkan nominal lebih dari 0', 'error');
 
+  const mainNote = document.getElementById('add-desc').value.trim();
+  const extraNote = document.getElementById('add-extra-note').value.trim();
+  const fullDesc = [mainNote, extraNote].filter(Boolean).join(' - ') || state.txCategory;
+
   const payload = {
     amount: amt,
     type: state.txType,
     category: state.txCategory,
-    wallet: document.getElementById('add-wallet').value,
-    date: document.getElementById('add-date').value,
-    desc: document.getElementById('add-desc').value.trim() || state.txCategory
+    wallet: state.txWallet,
+    date: state.txDate,
+    desc: fullDesc
   };
 
   if (!navigator.onLine && !state.editingId) {
@@ -1238,7 +1841,7 @@ async function saveTransaction(isAnother) {
 }
 
 // ==============================================================================
-// TRANSACTIONS LIST & FILTER
+// TRANSACTIONS LIST & FILTER DRAWER
 // ==============================================================================
 async function loadTransactions() {
   const list = document.getElementById('tx-list');
@@ -1261,26 +1864,41 @@ async function loadTransactions() {
 function setTxFilter(f) {
   haptic(10);
   state.txFilter = f;
+  state.filterState.type = f;
   document.querySelectorAll('.tx-filter-btn').forEach(b => {
     const active = b.getAttribute('data-filter') === f;
     b.className = active
-      ? 'tx-filter-btn bg-lime text-black px-3.5 py-1.5 rounded-full text-xs font-extrabold'
-      : 'tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold';
+      ? 'tx-filter-btn bg-black text-white px-4 py-1.5 rounded-full text-xs font-extrabold'
+      : 'tx-filter-btn bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full text-xs font-bold';
   });
   renderTransactions();
 }
 
-function renderTransactions() {
-  const q = document.getElementById('tx-search').value.toLowerCase();
-  const list = document.getElementById('tx-list');
-  const filtered = state.transactions.filter(t => {
-    const matchType = state.txFilter === 'ALL' || t.type === state.txFilter;
+function getFilteredTransactionsList() {
+  const qEl = document.getElementById('tx-search');
+  const q = qEl ? qEl.value.toLowerCase() : '';
+  return state.transactions.filter(t => {
+    const matchType = state.filterState.type === 'ALL'
+      || (state.filterState.type === 'Transfer' ? t.category === 'Transfer' : t.type === state.filterState.type);
+    const matchWallet = state.filterState.wallet === 'ALL' || t.wallet === state.filterState.wallet;
+    const matchCat = state.filterState.category === 'ALL' || t.category === state.filterState.category;
     const matchQuery = !q || t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.wallet.toLowerCase().includes(q);
-    return matchType && matchQuery;
+    return matchType && matchWallet && matchCat && matchQuery;
   });
+}
+
+function renderTransactions() {
+  const list = document.getElementById('tx-list');
+  const filtered = getFilteredTransactionsList();
 
   if (!filtered.length) {
-    list.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm font-bold">Tidak ada transaksi ditemukan</div>';
+    list.innerHTML = `
+      <div class="text-center py-12">
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 text-xl">🧾</div>
+        <p class="text-sm font-extrabold text-black mb-1">No transactions</p>
+        <p class="text-xs text-gray-500">No transactions in this period yet. Tap Record to start.</p>
+      </div>
+    `;
     return;
   }
 
@@ -1300,6 +1918,68 @@ function renderTransactions() {
       </div>
     </div>
   `).join('');
+}
+
+function openFilterDrawer() {
+  if (!state.transactions.length && state.dashboardData && state.dashboardData.recent) {
+    state.transactions = state.dashboardData.recent;
+  }
+  const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank'];
+  const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
+  const count = getFilteredTransactionsList().length;
+
+  openDrawer(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-extrabold text-black">Filter</h3>
+      <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <p class="text-xs font-bold text-gray-500 mb-2">Type</p>
+    <div class="flex flex-wrap gap-2 mb-4">
+      ${['ALL', 'Pengeluaran', 'Pemasukan', 'Transfer'].map(tp => {
+        const lbl = tp === 'ALL' ? 'All' : tp === 'Pengeluaran' ? 'Out' : tp === 'Pemasukan' ? 'In' : 'Transfer';
+        const act = state.filterState.type === tp;
+        return `<button type="button" onclick="updateFilterChip('type','${tp}')" class="px-4 py-2 rounded-full text-xs font-extrabold ${act ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">${lbl}</button>`;
+      }).join('')}
+    </div>
+
+    <p class="text-xs font-bold text-gray-500 mb-2">Wallet</p>
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button type="button" onclick="updateFilterChip('wallet','ALL')" class="px-4 py-2 rounded-full text-xs font-extrabold ${state.filterState.wallet === 'ALL' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">All</button>
+      ${wallets.map(w => `
+        <button type="button" onclick="updateFilterChip('wallet','${esc(w)}')" class="px-4 py-2 rounded-full text-xs font-extrabold ${state.filterState.wallet === w ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">${esc(w)}</button>
+      `).join('')}
+    </div>
+
+    <p class="text-xs font-bold text-gray-500 mb-2">Category</p>
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button type="button" onclick="updateFilterChip('category','ALL')" class="px-4 py-2 rounded-full text-xs font-extrabold ${state.filterState.category === 'ALL' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">All</button>
+      ${cats.slice(0, 7).map(c => `
+        <button type="button" onclick="updateFilterChip('category','${esc(c)}')" class="px-3.5 py-2 rounded-full text-xs font-bold ${state.filterState.category === c ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">${CAT_ICONS[c] || ''} ${esc(c)}</button>
+      `).join('')}
+    </div>
+
+    <div class="flex items-center gap-3 pt-2 border-t border-gray-100">
+      <button type="button" onclick="resetFilterDrawer()" class="px-5 py-3.5 text-xs font-extrabold text-gray-600">Reset</button>
+      <button type="button" onclick="applyFilterDrawer()" class="flex-1 bg-black text-white py-3.5 rounded-full text-xs font-extrabold">Show ${count} transactions</button>
+    </div>
+  `);
+}
+
+function updateFilterChip(key, val) {
+  state.filterState[key] = val;
+  openFilterDrawer();
+}
+
+function resetFilterDrawer() {
+  state.filterState = { type: 'ALL', wallet: 'ALL', category: 'ALL' };
+  openFilterDrawer();
+}
+
+function applyFilterDrawer() {
+  closeDrawer();
+  switchView('transactions');
+  renderTransactions();
 }
 
 async function deleteTx(id) {
@@ -1330,180 +2010,440 @@ async function clearAllTransactions() {
 }
 
 // ==============================================================================
-// ANALYTICS & AESTHETIC CHART.JS (LINE + DONUT)
+// REPORTS / ANALYTICS VIEW (5 SUB-TABS)
 // ==============================================================================
+function switchReportTab(tab) {
+  haptic(10);
+  state.reportTab = tab;
+  document.querySelectorAll('.report-tab-btn').forEach(btn => {
+    const active = btn.getAttribute('data-rtab') === tab;
+    btn.className = active
+      ? 'report-tab-btn text-lime border-b-2 border-lime pb-1.5 whitespace-nowrap'
+      : 'report-tab-btn text-textGray pb-1.5 whitespace-nowrap';
+  });
+
+  ['summary', 'categories', 'trends', 'budget', 'calendar'].forEach(t => {
+    const el = document.getElementById('report-top-' + t);
+    if (el) el.classList.toggle('hidden', t !== tab);
+  });
+
+  if (state.analyticsData) renderReportSubTab(state.analyticsData);
+}
+
+function setReportCatType(tp) {
+  state.reportCatType = tp;
+  document.getElementById('cat-tab-out').className = tp === 'Pengeluaran'
+    ? 'flex-1 bg-white text-black py-1.5 rounded-full text-xs font-extrabold'
+    : 'flex-1 text-textGray py-1.5 rounded-full text-xs font-bold';
+  document.getElementById('cat-tab-in').className = tp === 'Pemasukan'
+    ? 'flex-1 bg-lime text-black py-1.5 rounded-full text-xs font-extrabold'
+    : 'flex-1 text-textGray py-1.5 rounded-full text-xs font-bold';
+  if (state.analyticsData) renderReportSubTab(state.analyticsData);
+}
+
 async function loadAnalytics() {
   try {
     const r = await api('webGetAnalytics', state.token, state.selectedYm);
     if (!r.success) {
-      showToast(r.message || 'Gagal memuat analitik', 'error');
+      showToast(r.message || 'Gagal memuat laporan', 'error');
       return;
     }
     state.analyticsData = r;
-    document.getElementById('analytics-month-badge').textContent = r.monthLabel || 'Bulan Ini';
+    document.getElementById('report-month-label').textContent = r.monthLabel || 'Bulan Ini';
+    document.getElementById('cal-month-label').textContent = r.monthLabel || 'Bulan Ini';
+    document.getElementById('report-net-flow').textContent = rp((r.totalIn || 0) - (r.totalOut || 0));
+
     renderCashflowChart(r.trend);
-    renderDonutChart(r.categories);
-    renderAnalyticsDetails(r);
+    renderReportSubTab(r);
   } catch (e) {
-    showToast('Analitik error: ' + e.message, 'error');
+    showToast('Laporan error: ' + e.message, 'error');
   }
+}
+
+function renderReportSubTab(r) {
+  const bottom = document.getElementById('report-bottom-content');
+  const monthOnly = (r.monthLabel || 'Bulan Ini').split(' ')[0];
+
+  if (state.reportTab === 'summary') {
+    bottom.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-black">${esc(monthOnly)} summary</h3>
+        <span class="text-xs font-bold text-gray-400">${r.txCount || 0} transactions</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-gray-100 rounded-2xl p-3.5">
+          <p class="text-[11px] font-bold text-gray-500">Income</p>
+          <p class="text-sm font-extrabold text-emerald-600 mt-0.5">+${rp(r.totalIn)}</p>
+        </div>
+        <div class="bg-gray-100 rounded-2xl p-3.5">
+          <p class="text-[11px] font-bold text-gray-500">Expenses</p>
+          <p class="text-sm font-extrabold text-black mt-0.5">-${rp(r.totalOut)}</p>
+        </div>
+      </div>
+      ${(r.txCount || 0) === 0 ? `
+        <div class="text-center py-6">
+          <p class="text-sm font-extrabold text-black mb-1">No transactions in ${esc(r.monthLabel)}</p>
+          <p class="text-xs text-gray-500 mb-4">Transactions you record will show up here.</p>
+          <button type="button" onclick="openRecordView()" class="bg-lime text-black px-5 py-3 rounded-full text-xs font-extrabold">+ Record in ${esc(monthOnly)}</button>
+        </div>
+      ` : ''}
+    `;
+  } else if (state.reportTab === 'categories') {
+    const list = state.reportCatType === 'Pengeluaran' ? (r.categories || []) : (r.categoriesIn || []);
+    const totalVal = state.reportCatType === 'Pengeluaran' ? (r.totalOut || 0) : (r.totalIn || 0);
+    document.getElementById('donut-center-label').textContent = state.reportCatType === 'Pengeluaran' ? 'Expenses' : 'Income';
+    document.getElementById('donut-center-val').textContent = rp(totalVal);
+    renderDonutChart(list);
+
+    bottom.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-black">By category</h3>
+        <button type="button" onclick="openBudgetDrawer()" class="text-xs font-bold text-gray-600">Atur Budget</button>
+      </div>
+      ${!list.length ? `
+        <div class="text-center py-8">
+          <p class="text-sm font-extrabold text-black mb-1">No transactions in ${esc(r.monthLabel)}</p>
+          <button type="button" onclick="openRecordView()" class="mt-3 bg-lime text-black px-5 py-3 rounded-full text-xs font-extrabold">+ Record in ${esc(monthOnly)}</button>
+        </div>
+      ` : `<div class="space-y-2.5">${list.map(c => {
+        const pct = totalVal > 0 ? Math.round((c.amount / totalVal) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between p-3.5 bg-gray-50 rounded-2xl border border-gray-100">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-lg shadow-sm">${CAT_ICONS[c.category] || '📦'}</div>
+              <div>
+                <p class="text-xs font-extrabold text-black">${esc(c.category)}</p>
+                <p class="text-[11px] text-gray-500 font-semibold">${pct}%</p>
+              </div>
+            </div>
+            <p class="text-xs font-extrabold text-black">${rp(c.amount)}</p>
+          </div>
+        `;
+      }).join('')}</div>`}
+    `;
+  } else if (state.reportTab === 'trends') {
+    renderTrends12Chart(r.trend12 || r.trend);
+    bottom.innerHTML = `
+      <h3 class="text-base font-extrabold text-black mb-3">Monthly Comparison</h3>
+      <p class="text-xs text-gray-500 leading-relaxed">Grafik di atas membandingkan pemasukan (hijau lime) dan pengeluaran (putih) selama 12 bulan terakhir.</p>
+    `;
+  } else if (state.reportTab === 'budget') {
+    const budgets = (state.dashboardData && state.dashboardData.budgets) || {};
+    const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
+    const totalLimit = Object.values(budgets).reduce((a, b) => a + (Number(b.limit) || 0), 0);
+    const totalSpent = r.totalOut || 0;
+    const remDays = Math.max(1, 30 - new Date().getDate());
+    const safeDaily = totalLimit > totalSpent ? Math.round((totalLimit - totalSpent) / remDays) : 0;
+
+    document.getElementById('budget-safe-daily').textContent = rp(safeDaily);
+    document.getElementById('budget-total-spent').textContent = `${rp(totalSpent)} spent`;
+
+    bottom.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-black">Category Limits</h3>
+        <button type="button" onclick="openBudgetDrawer()" class="w-9 h-9 rounded-full bg-black text-lime flex items-center justify-center font-extrabold">+</button>
+      </div>
+      <div class="space-y-2.5">
+        ${cats.filter(c => c !== 'Transfer' && c !== 'Gaji').map(cat => {
+          const b = budgets[cat];
+          return `
+            <div onclick="openBudgetDrawer('${esc(cat)}')" class="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer active:scale-[0.99]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-lg shadow-sm">${CAT_ICONS[cat] || '📌'}</div>
+                  <div>
+                    <p class="text-xs font-extrabold text-black">${esc(cat)}</p>
+                    <p class="text-[11px] text-gray-500 font-semibold">${b ? `${rp(b.spent)} / ${rp(b.limit)}` : '∞ No limit'}</p>
+                  </div>
+                </div>
+                ${b ? `<span class="text-xs font-extrabold ${b.pct >= 100 ? 'text-red-600' : 'text-black'}">${b.pct}%</span>` : '<i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>'}
+              </div>
+              ${b ? `<div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden mt-2"><div class="h-full ${b.pct >= 100 ? 'bg-red-500' : 'bg-black'} rounded-full" style="width:${b.pct}%"></div></div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else if (state.reportTab === 'calendar') {
+    renderReportCalendar();
+    const recs = (state.dashboardData && state.dashboardData.recurrings) || [];
+    const dueTotal = recs.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    bottom.innerHTML = `
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-black">Due this month</h3>
+        <span class="text-xs font-extrabold text-gray-500">${rp(dueTotal)}</span>
+      </div>
+      ${!recs.length ? '<p class="text-xs text-gray-400 py-4">No bills this month.</p>' : recs.map(rc => `
+        <div class="flex items-center justify-between py-2.5 border-b border-gray-100">
+          <div>
+            <p class="text-xs font-extrabold text-black">${esc(rc.name)}</p>
+            <p class="text-[11px] text-gray-500">Tanggal ${rc.dayOfMonth} • ${esc(rc.wallet)}</p>
+          </div>
+          <span class="text-xs font-extrabold text-black">${rp(rc.amount)}</span>
+        </div>
+      `).join('')}
+    `;
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderReportCalendar() {
+  const [y, m] = state.selectedYm.split('-').map(Number);
+  const firstDay = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const todayDay = new Date().getDate();
+  const isCurrentYm = state.selectedYm === new Date().toISOString().slice(0, 7);
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = isCurrentYm && d === todayDay;
+    html += `<div class="h-8 flex items-center justify-center rounded-xl ${isToday ? 'border border-white bg-bgCard text-white font-extrabold' : 'text-gray-300'}">${d}</div>`;
+  }
+  document.getElementById('calendar-grid').innerHTML = html;
 }
 
 function renderCashflowChart(trend) {
   const ctx = document.getElementById('cashflowChart').getContext('2d');
   if (state.chartInstance) state.chartInstance.destroy();
-
-  const gradLime = ctx.createLinearGradient(0, 0, 0, 170);
-  gradLime.addColorStop(0, 'rgba(204, 255, 0, 0.42)');
-  gradLime.addColorStop(1, 'rgba(204, 255, 0, 0.0)');
-
   state.chartInstance = new Chart(ctx, {
-    type: 'line',
+    type: 'bar',
     data: {
       labels: trend.labels,
       datasets: [
-        {
-          label: 'Income',
-          data: trend.dataIn,
-          borderColor: '#ccff00',
-          backgroundColor: gradLime,
-          borderWidth: 3,
-          tension: 0.42,
-          fill: true,
-          pointRadius: 3,
-          pointBackgroundColor: '#ccff00'
-        },
-        {
-          label: 'Expense',
-          data: trend.dataOut,
-          borderColor: '#ffffff',
-          borderWidth: 2.5,
-          borderDash: [4, 4],
-          tension: 0.42,
-          fill: false,
-          pointRadius: 3,
-          pointBackgroundColor: '#ffffff'
-        }
+        { label: 'Income', data: trend.dataIn, backgroundColor: '#ccff00', borderRadius: 6 },
+        { label: 'Expenses', data: trend.dataOut, backgroundColor: '#ffffff', borderRadius: 6 }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: '#0a0a0a',
-          titleColor: '#8e8e93',
-          bodyColor: '#ffffff',
-          borderColor: 'rgba(255,255,255,0.1)',
-          borderWidth: 1,
-          padding: 10,
-          callbacks: { label: c => c.dataset.label + ': ' + rp(c.raw) }
-        }
-      },
+      plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 11, weight: '600' } } },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          border: { display: false },
-          ticks: { color: '#8e8e93', font: { size: 10 }, callback: v => rpShort(v) }
-        }
+        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 10, weight: '700' } } },
+        y: { display: false }
+      }
+    }
+  });
+}
+
+function renderTrends12Chart(trend) {
+  const ctx = document.getElementById('trends12Chart').getContext('2d');
+  if (state.trends12Instance) state.trends12Instance.destroy();
+  state.trends12Instance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: trend.labels,
+      datasets: [
+        { label: 'Income', data: trend.dataIn, borderColor: '#ccff00', borderWidth: 2.5, tension: 0.4, pointRadius: 2 },
+        { label: 'Expense', data: trend.dataOut, borderColor: '#ffffff', borderWidth: 2, tension: 0.4, pointRadius: 2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 9 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8e8e93', font: { size: 9 }, callback: v => rpShort(v) } }
       }
     }
   });
 }
 
 function renderDonutChart(categories) {
-  const sec = document.getElementById('donut-section');
-  const legendEl = document.getElementById('donut-legend');
-  if (!categories || !categories.length) {
-    sec.classList.add('hidden');
-    return;
-  }
-  sec.classList.remove('hidden');
-  const top4 = categories.slice(0, 4);
-  const palette = ['#0a0a0a', '#ccff00', '#52525b', '#a1a1aa'];
   const ctx = document.getElementById('donutChart').getContext('2d');
   if (state.donutInstance) state.donutInstance.destroy();
+  const hasData = categories && categories.length > 0;
+  const palette = ['#ccff00', '#3b82f6', '#f59e0b', '#ec4899', '#a1a1aa'];
 
   state.donutInstance = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: top4.map(c => c.category),
+      labels: hasData ? categories.slice(0, 5).map(c => c.category) : ['Empty'],
       datasets: [{
-        data: top4.map(c => c.amount),
-        backgroundColor: palette,
+        data: hasData ? categories.slice(0, 5).map(c => c.amount) : [1],
+        backgroundColor: hasData ? palette : ['#27272a'],
         borderWidth: 0
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '68%',
+      cutout: '72%',
       plugins: { legend: { display: false } }
     }
   });
-
-  legendEl.innerHTML = top4.map((c, idx) => `
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full" style="background:${palette[idx]}"></span>
-        <span class="font-bold text-black">${esc(c.category)}</span>
-      </div>
-      <span class="font-extrabold text-gray-600">${rpShort(c.amount)}</span>
-    </div>
-  `).join('');
 }
 
-function renderAnalyticsDetails(r) {
-  const bEl = document.getElementById('analytics-budgets');
-  const budgets = (state.dashboardData && state.dashboardData.budgets) || {};
-  const bKeys = Object.keys(budgets);
-  if (!bKeys.length) {
-    bEl.innerHTML = '<div class="bg-gray-100 rounded-2xl p-4 text-center text-xs text-gray-500 font-semibold">Belum ada budget kategori yang diatur.</div>';
-  } else {
-    bEl.innerHTML = bKeys.map(cat => {
-      const b = budgets[cat];
-      const barColor = b.pct >= 100 ? 'bg-red-500' : b.pct >= 80 ? 'bg-amber-500' : 'bg-black';
-      return `
-        <div class="bg-gray-100 rounded-2xl p-3.5">
-          <div class="flex justify-between items-center mb-1.5">
-            <span class="text-xs font-extrabold text-black">${CAT_ICONS[cat] || '📌'} ${esc(cat)}</span>
-            <span class="text-xs font-bold text-gray-600">${rp(b.spent)} / ${rp(b.limit)}</span>
-          </div>
-          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${b.pct}%"></div>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  const cEl = document.getElementById('analytics-categories');
-  if (!r.categories || !r.categories.length) {
-    cEl.innerHTML = '<div class="text-center py-6 text-xs text-gray-400 font-bold">Belum ada pengeluaran bulan ini</div>';
-  } else {
-    const total = r.totalOut || 1;
-    cEl.innerHTML = r.categories.map(c => {
-      const pct = Math.round((c.amount / total) * 100);
-      return `
-        <div class="flex items-center justify-between p-3.5 bg-gray-50 rounded-2xl border border-gray-100">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-lg shadow-sm">${CAT_ICONS[c.category] || '📦'}</div>
-            <div>
-              <p class="text-xs font-extrabold text-black">${esc(c.category)}</p>
-              <p class="text-[11px] text-gray-500 font-semibold">${pct}% dari total</p>
-            </div>
-          </div>
-          <p class="text-xs font-extrabold text-black">${rp(c.amount)}</p>
-        </div>
-      `;
-    }).join('');
-  }
+function exportCsvReport() {
+  const rows = state.transactions.length ? state.transactions : ((state.dashboardData && state.dashboardData.recent) || []);
+  if (!rows.length) return showToast('Belum ada data untuk diekspor', 'error');
+  const csv = ['Tanggal,Tipe,Kategori,Dompet,Nominal,Keterangan']
+    .concat(rows.map(r => `${r.date},${r.type},${r.category},${r.wallet},${r.amount},"${String(r.desc).replace(/"/g, '""')}"`))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DOMPETKU_${state.selectedYm}.csv`;
+  a.click();
+  showToast('Laporan CSV diunduh!', 'success');
 }
 
 // ==============================================================================
-// INTERACTIVE BOTTOM DRAWERS
+// EXPLORE VIEW & EXTRA DRAWERS (ASSETS, DEBTS, PROFILE, NOTIFICATIONS)
+// ==============================================================================
+function renderExploreView() {
+  syncAvatarLetters();
+  const streak = (state.dashboardData && state.dashboardData.streak) || 0;
+  document.getElementById('explore-username').textContent = state.user.name || 'Ataya Trisna';
+  document.getElementById('explore-sub').textContent = `Free · 🔥 ${streak} days · Hatchling`;
+}
+
+function openNotificationsDrawer() {
+  const alerts = (state.dashboardData && state.dashboardData.alerts) || [];
+  openDrawer(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-extrabold text-black">Notifications</h3>
+      <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    ${!alerts.length ? `
+      <div class="text-center py-8">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">🔔</div>
+        <p class="text-sm font-extrabold text-black">No notifications</p>
+        <p class="text-xs text-gray-500">We'll let you know when something matters</p>
+      </div>
+    ` : alerts.map(a => `
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-2.5">
+        <p class="text-xs font-extrabold text-black">${esc(a.title)}</p>
+        <p class="text-[11px] text-gray-600">${esc(a.message)}</p>
+      </div>
+    `).join('')}
+  `);
+}
+
+function openAssetsDrawer() {
+  const assets = getLocalList('dompetku_assets');
+  openDrawer(`
+    <h3 class="text-lg font-extrabold text-black mb-1">Fixed Assets</h3>
+    <p class="text-xs text-gray-500 mb-4">Catat nilai aset seperti emas, kendaraan, gadget, atau properti.</p>
+    <div class="flex gap-2 mb-4">
+      <input id="asset-name" type="text" placeholder="Nama aset" class="flex-1 bg-gray-100 px-3.5 py-3 rounded-xl text-xs font-bold outline-none">
+      <input id="asset-val" type="number" placeholder="Nilai (Rp)" class="w-28 bg-gray-100 px-3.5 py-3 rounded-xl text-xs font-bold outline-none">
+      <button type="button" onclick="addLocalAsset()" class="bg-lime text-black px-4 rounded-xl text-xs font-extrabold">+</button>
+    </div>
+    <div class="space-y-2">
+      ${assets.map((a, idx) => `
+        <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl">
+          <div>
+            <p class="text-xs font-extrabold text-black">${esc(a.name)}</p>
+            <p class="text-[11px] text-gray-500">${rp(a.value)}</p>
+          </div>
+          <button type="button" onclick="removeLocalAsset(${idx})" class="text-xs text-red-500 font-bold">Hapus</button>
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function addLocalAsset() {
+  const name = document.getElementById('asset-name').value.trim();
+  const value = Number(document.getElementById('asset-val').value);
+  if (!name || value <= 0) return showToast('Lengkapi nama & nilai aset', 'error');
+  const list = getLocalList('dompetku_assets');
+  list.push({ name, value });
+  setLocalList('dompetku_assets', list);
+  if (state.dashboardData) renderDashboard(state.dashboardData);
+  openAssetsDrawer();
+}
+
+function removeLocalAsset(idx) {
+  const list = getLocalList('dompetku_assets');
+  list.splice(idx, 1);
+  setLocalList('dompetku_assets', list);
+  if (state.dashboardData) renderDashboard(state.dashboardData);
+  openAssetsDrawer();
+}
+
+function openDebtsDrawer() {
+  const debts = getLocalList('dompetku_debts');
+  openDrawer(`
+    <h3 class="text-lg font-extrabold text-black mb-1">Debts &amp; Receivables</h3>
+    <p class="text-xs text-gray-500 mb-4">Catat hutang dan piutang agar Net Worth selalu akurat.</p>
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <select id="debt-kind" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+        <option value="debt">Hutang</option>
+        <option value="receivable">Piutang</option>
+      </select>
+      <input id="debt-name" type="text" placeholder="Nama" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+      <input id="debt-amt" type="number" placeholder="Nominal" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+    </div>
+    <button type="button" onclick="addLocalDebt()" class="w-full bg-lime text-black py-3 rounded-xl text-xs font-extrabold mb-4">Simpan Catatan</button>
+    <div class="space-y-2">
+      ${debts.map((d, idx) => `
+        <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl">
+          <div>
+            <p class="text-xs font-extrabold text-black">${d.kind === 'debt' ? '🔴 Hutang' : '🟢 Piutang'}: ${esc(d.name)}</p>
+            <p class="text-[11px] text-gray-500">${rp(d.amount)}</p>
+          </div>
+          <button type="button" onclick="removeLocalDebt(${idx})" class="text-xs text-red-500 font-bold">Lunas</button>
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function addLocalDebt() {
+  const kind = document.getElementById('debt-kind').value;
+  const name = document.getElementById('debt-name').value.trim();
+  const amount = Number(document.getElementById('debt-amt').value);
+  if (!name || amount <= 0) return showToast('Lengkapi nama & nominal', 'error');
+  const list = getLocalList('dompetku_debts');
+  list.push({ kind, name, amount });
+  setLocalList('dompetku_debts', list);
+  if (state.dashboardData) renderDashboard(state.dashboardData);
+  openDebtsDrawer();
+}
+
+function removeLocalDebt(idx) {
+  const list = getLocalList('dompetku_debts');
+  list.splice(idx, 1);
+  setLocalList('dompetku_debts', list);
+  if (state.dashboardData) renderDashboard(state.dashboardData);
+  openDebtsDrawer();
+}
+
+function openProfileDrawer() {
+  openDrawer(`
+    <h3 class="text-lg font-extrabold text-black mb-4">Settings &amp; Profile</h3>
+    <label class="text-[11px] font-bold text-gray-500 uppercase">Nama Tampilan</label>
+    <div class="flex gap-2 mt-1 mb-5">
+      <input id="prof-name-input" type="text" value="${esc(state.user.name)}" class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
+      <button type="button" onclick="saveProfileName()" class="bg-lime text-black px-4 rounded-xl text-xs font-extrabold">Simpan</button>
+    </div>
+    ${state.dashboardData && state.dashboardData.sheetUrl ? `
+      <a href="${esc(state.dashboardData.sheetUrl)}" target="_blank" class="block w-full text-center bg-black text-white py-3.5 rounded-2xl text-xs font-extrabold">Buka Google Spreadsheet</a>
+    ` : ''}
+  `);
+}
+
+async function saveProfileName() {
+  const name = document.getElementById('prof-name-input').value.trim();
+  if (!name) return;
+  closeDrawer();
+  try {
+    const r = await api('webUpdateProfile', state.token, { name });
+    if (r.success) {
+      state.user.name = name;
+      syncAvatarLetters();
+      renderExploreView();
+      showToast('Profil diperbarui!', 'success');
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ==============================================================================
+// REUSABLE DRAWERS (TX ACTION, TRANSFER, AI, WALLET, BUDGET, GOAL, RECURRING)
 // ==============================================================================
 function openDrawer(html) {
   haptic(12);
@@ -1596,7 +2536,7 @@ function openQuickNLDrawer() {
     <h3 class="text-lg font-extrabold text-black mb-1">Smart AI Input</h3>
     <p class="text-xs text-gray-500 mb-4">Ketik transaksi sekaligus dalam bahasa sehari-hari. Contoh: <i>"Nasi padang 25rb BCA, bensin 30rb tunai"</i></p>
     <textarea id="nl-input" rows="3" placeholder="Tulis transaksi di sini..." class="w-full bg-gray-100 p-4 rounded-2xl text-sm font-semibold outline-none mb-4"></textarea>
-    <button type="button" onclick="submitQuickNL()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Ekstrak & Simpan</button>
+    <button type="button" onclick="submitQuickNL()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Ekstrak &amp; Simpan</button>
   `);
 }
 
@@ -1650,7 +2590,7 @@ function openWalletDrawer() {
   openDrawer(`
     <h3 class="text-lg font-extrabold text-black mb-3">Kelola Dompet</h3>
     <div class="flex gap-2 mb-4">
-      <input id="new-wallet-name" type="text" placeholder="Nama dompet baru (misal: Mandiri)" class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
+      <input id="new-wallet-name" type="text" placeholder="Nama dompet baru (misal: SeaBank)" class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
       <button type="button" onclick="addWallet()" class="bg-lime text-black px-4 rounded-xl text-xs font-extrabold">Tambah</button>
     </div>
     <div class="space-y-2">
@@ -1671,8 +2611,11 @@ async function addWallet() {
   showToast('Menambahkan dompet...', 'info');
   try {
     const r = await api('webManageWallet', state.token, 'add', name);
-    if (r.success) { showToast('Dompet ditambahkan', 'success'); loadDashboard(true); }
-    else showToast(r.message || 'Gagal menambah dompet', 'error');
+    if (r.success) {
+      showToast('Dompet ditambahkan', 'success');
+      await loadDashboard(true);
+      if (state.currentView === 'wallets') renderWalletsView();
+    } else showToast(r.message || 'Gagal menambah dompet', 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1681,17 +2624,20 @@ async function removeWallet(name) {
   closeDrawer();
   try {
     const r = await api('webManageWallet', state.token, 'remove', name);
-    if (r.success) { showToast('Dompet dihapus', 'success'); loadDashboard(true); }
-    else showToast(r.message || 'Gagal menghapus dompet', 'error');
+    if (r.success) {
+      showToast('Dompet dihapus', 'success');
+      await loadDashboard(true);
+      if (state.currentView === 'wallets') renderWalletsView();
+    } else showToast(r.message || 'Gagal menghapus dompet', 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function openBudgetDrawer() {
+function openBudgetDrawer(selectedCat) {
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
   openDrawer(`
     <h3 class="text-lg font-extrabold text-black mb-3">Atur Budget Bulanan</h3>
     <select id="bg-cat" class="w-full mb-3 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-      ${cats.filter(c => c !== 'Transfer' && c !== 'Gaji').map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      ${cats.filter(c => c !== 'Transfer' && c !== 'Gaji').map(c => `<option value="${esc(c)}" ${selectedCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
     </select>
     <input id="bg-amount" type="number" placeholder="Batas maksimal (Rp), isi 0 untuk hapus" class="w-full mb-4 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
     <button type="button" onclick="saveBudget()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Simpan Budget</button>
@@ -1708,18 +2654,27 @@ async function saveBudget() {
     if (r.success) {
       showToast('Budget diperbarui', 'success');
       await loadDashboard(true);
-      loadAnalytics();
+      if (state.currentView === 'analytics') loadAnalytics();
     } else showToast(r.message || 'Gagal menyimpan budget', 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openGoalDrawer() {
+  const goals = (state.dashboardData && state.dashboardData.goals) || [];
   openDrawer(`
-    <h3 class="text-lg font-extrabold text-black mb-3">Buat Target Tabungan</h3>
-    <input id="gl-name" type="text" placeholder="Nama target (misal: Dana Darurat, Laptop)" class="w-full mb-3 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-    <input id="gl-target" type="number" placeholder="Nominal target (Rp)" class="w-full mb-3 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-    <input id="gl-saved" type="number" placeholder="Saldo awal terkumpul (Rp)" value="0" class="w-full mb-4 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-    <button type="button" onclick="saveGoal()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Buat Target</button>
+    <h3 class="text-lg font-extrabold text-black mb-3">Target Tabungan (Goals)</h3>
+    <input id="gl-name" type="text" placeholder="Nama target (misal: Dana Darurat, Laptop)" class="w-full mb-2.5 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <input id="gl-target" type="number" placeholder="Target (Rp)" class="bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
+      <input id="gl-saved" type="number" placeholder="Terkumpul (Rp)" value="0" class="bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
+    </div>
+    <button type="button" onclick="saveGoal()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold mb-4">Buat Target</button>
+    ${goals.length ? `<div class="space-y-2">${goals.map(g => `
+      <div onclick="openGoalDeposit('${esc(g.id)}','${esc(g.name)}')" class="p-3 bg-gray-50 rounded-xl flex justify-between items-center cursor-pointer">
+        <span class="text-xs font-extrabold">${esc(g.name)}</span>
+        <span class="text-xs font-bold text-gray-600">${rp(g.saved)} / ${rp(g.target)}</span>
+      </div>
+    `).join('')}</div>` : ''}
   `);
 }
 
@@ -1770,16 +2725,13 @@ async function deleteGoal(id) {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-// ==============================================================================
-// RECURRING TRANSACTIONS DRAWER
-// ==============================================================================
 function openRecurringDrawer() {
   const recs = (state.dashboardData && state.dashboardData.recurrings) || [];
   const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank'];
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
 
   openDrawer(`
-    <h3 class="text-lg font-extrabold text-black mb-1">Tagihan & Transaksi Rutin</h3>
+    <h3 class="text-lg font-extrabold text-black mb-1">Tagihan &amp; Transaksi Rutin</h3>
     <p class="text-xs text-gray-500 mb-4">Dicatat otomatis setiap bulan sesuai tanggal jatuh tempo.</p>
     <div class="space-y-2.5 mb-5">
       <input id="rec-name" type="text" placeholder="Nama (misal: Kos, WiFi, Netflix, Gaji)" class="w-full bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
@@ -1859,31 +2811,8 @@ async function deleteRecurring(id) {
 }
 
 // ==============================================================================
-// NOTIFICATIONS & EMAIL SYNC
+// EMAIL SYNC 1 MENIT
 // ==============================================================================
-async function loadNotifications() {
-  try {
-    const r = await api('webGetNotifications', state.token);
-    const list = document.getElementById('notif-list');
-    if (!r.success || !r.notifications.length) {
-      list.innerHTML = '<div class="bg-gray-50 rounded-2xl p-4 text-center text-xs text-gray-400 font-bold">Semua budget aman terkendali ✨</div>';
-      return;
-    }
-    list.innerHTML = r.notifications.map(a => `
-      <div class="bg-amber-50 border border-amber-200/70 rounded-2xl p-3.5 flex gap-3 items-center">
-        <i data-lucide="${esc(a.icon || 'alert-circle')}" class="w-5 h-5 text-amber-600 flex-shrink-0"></i>
-        <div>
-          <p class="font-extrabold text-xs text-black">${esc(a.title)}</p>
-          <p class="text-[11px] text-gray-600">${esc(a.message)}</p>
-        </div>
-      </div>
-    `).join('');
-    if (window.lucide) lucide.createIcons();
-  } catch (e) {
-    showToast(e.message, 'error');
-  }
-}
-
 async function enableEmailSync() {
   const btn = document.getElementById('btn-email-sync');
   const origHTML = btn.innerHTML;
