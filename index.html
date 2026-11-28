@@ -31,7 +31,7 @@
   } catch (e) {}
 })();
 </script>
-<title>DOMPETKU</title>
+<title>DompetKu</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -72,6 +72,11 @@ tailwind.config = {
     height: 100%;
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
     opacity: 0;
     pointer-events: none;
     transform: translate3d(18px, 0, 0) scale(0.99);
@@ -98,22 +103,41 @@ tailwind.config = {
   }
 
   .top-dark {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     background: #0a0a0a;
-    padding: max(14px, env(safe-area-inset-top)) 20px 26px 20px;
+    padding: max(14px, env(safe-area-inset-top)) 20px 28px 20px;
     flex-shrink: 0;
+    transition: opacity 0.14s linear, transform 0.14s linear;
+    will-change: opacity, transform;
   }
   .bottom-sheet {
+    position: relative;
+    z-index: 20;
     background: #ffffff;
     color: #0a0a0a;
     border-radius: 34px 34px 0 0;
-    flex: 1;
-    overflow-y: auto;
-    padding: 14px 20px 135px 20px;
-    position: relative;
-    z-index: 20;
+    min-height: calc(100dvh - 54px);
+    flex-shrink: 0;
+    padding: 14px 20px 140px 20px;
     margin-top: -16px;
-    box-shadow: 0 -12px 35px rgba(0, 0, 0, 0.45);
-    overscroll-behavior-y: contain;
+    box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.55);
+  }
+  .sheet-sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding-top: 4px;
+    padding-bottom: 10px;
+    margin-left: -20px;
+    margin-right: -20px;
+    padding-left: 20px;
+    padding-right: 20px;
+    border-radius: 34px 34px 0 0;
   }
 
   .nav-container {
@@ -288,7 +312,7 @@ tailwind.config = {
   <div class="w-16 h-16 rounded-2xl bg-lime flex items-center justify-center shadow-[0_0_30px_rgba(204,255,0,0.4)] animate-bounce">
     <i data-lucide="wallet" class="w-8 h-8 text-black"></i>
   </div>
-  <p class="text-xs font-bold tracking-widest text-textGray mt-4 uppercase">DOMPETKU</p>
+  <p class="text-xs font-bold tracking-widest text-textGray mt-4 uppercase">DompetKu</p>
 </div>
 
 <!-- AUTH SCREEN -->
@@ -297,7 +321,7 @@ tailwind.config = {
     <div class="w-14 h-14 rounded-2xl bg-lime flex items-center justify-center mb-5 shadow-lg">
       <i data-lucide="wallet" class="w-7 h-7 text-black"></i>
     </div>
-    <h1 class="text-3xl font-extrabold text-white tracking-tight">DOMPETKU</h1>
+    <h1 class="text-3xl font-extrabold text-white tracking-tight">DompetKu</h1>
     <p class="text-textGray text-sm mt-1">Smart personal finance tracker</p>
   </div>
 
@@ -326,8 +350,7 @@ tailwind.config = {
 
   <!-- 1. HOME / DASHBOARD VIEW -->
   <section id="view-dashboard" class="view-section active">
-    <div class="top-dark !pb-5">
-      <!-- Top Bar: Avatar, Savvy Streak Pill, Notifications -->
+    <div class="top-dark !pb-6">
       <div class="flex items-center justify-between mb-3">
         <button type="button" onclick="switchView('explore')" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black shadow-md active:scale-90 transition-transform" id="ui-avatar">A</button>
 
@@ -385,7 +408,6 @@ tailwind.config = {
 
       <!-- Horizontal Summary Carousel (6 Cards + Dots) -->
       <div id="home-carousel" onscroll="updateCarouselDots()" class="snap-carousel -mx-5 px-5 pb-2">
-        <!-- Card 1: Monthly Spending -->
         <div onclick="switchView('analytics')" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold" id="card-spending-title">November Spending</p>
@@ -395,7 +417,6 @@ tailwind.config = {
           <p class="text-[11px] text-textGray font-medium" id="card-spending-sub">Set budget limits →</p>
         </div>
 
-        <!-- Card 2: Net Worth & Savvy Level -->
         <div onclick="openSavvyView()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold">Net Worth</p>
@@ -409,7 +430,6 @@ tailwind.config = {
           </div>
         </div>
 
-        <!-- Card 3: Spendable -->
         <div onclick="switchView('wallets')" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold">Spendable</p>
@@ -419,17 +439,15 @@ tailwind.config = {
           <p class="text-[11px] text-textGray font-medium" id="card-spendable-sub">100% of Net Worth</p>
         </div>
 
-        <!-- Card 4: Investment / Goals -->
         <div onclick="openGoalDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
-            <p class="text-textGray text-xs font-semibold">Savings & Goals</p>
+            <p class="text-textGray text-xs font-semibold">Savings &amp; Goals</p>
             <i data-lucide="target" class="w-4 h-4 text-lime"></i>
           </div>
           <h2 class="text-2xl font-extrabold text-white mb-2" id="card-goals-total">IDR 0</h2>
           <p class="text-[11px] text-textGray font-medium" id="card-goals-sub">Goals, debts, recurring, AI</p>
         </div>
 
-        <!-- Card 5: Fixed Assets -->
         <div onclick="openAssetsDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold">Fixed Assets</p>
@@ -439,7 +457,6 @@ tailwind.config = {
           <p class="text-[11px] text-textGray font-medium" id="card-assets-sub">0 assets</p>
         </div>
 
-        <!-- Card 6: Liabilities -->
         <div onclick="openDebtsDrawer()" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
             <p class="text-textGray text-xs font-semibold">Liabilities</p>
@@ -461,21 +478,22 @@ tailwind.config = {
       </div>
     </div>
 
-    <!-- White Curved Bottom Sheet: Transactions -->
+    <!-- White Curved Bottom Sheet: Collapses Top Dark Smoothly on Scroll -->
     <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
-
-      <div class="flex items-center justify-between mb-4">
-        <button type="button" onclick="openFilterDrawer()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Filter">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-        </button>
-        <h3 class="text-base font-extrabold text-black">Transactions</h3>
-        <button type="button" onclick="openFullTransactionsView()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Cari Transaksi">
-          <i data-lucide="search" class="w-4 h-4"></i>
-        </button>
+      <div class="sheet-sticky-bar">
+        <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-3.5"></div>
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="openFilterDrawer()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Filter">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+          <h3 class="text-base font-extrabold text-black">Transactions</h3>
+          <button type="button" onclick="openFullTransactionsView()" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90 transition-transform" title="Cari Transaksi">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
-      <div id="dash-recent" class="space-y-2.5"></div>
+      <div id="dash-recent" class="space-y-2.5 mt-1"></div>
     </div>
   </section>
 
@@ -497,22 +515,21 @@ tailwind.config = {
       <p class="text-textGray text-xs font-medium mb-1" id="wallets-subtitle">1 wallets · total balance</p>
       <h1 class="text-4xl font-extrabold tracking-tight mb-5" id="wallets-total-balance">IDR 0</h1>
 
-      <!-- Horizontal Blue/Accent Wallet Cards -->
       <div id="wallets-card-carousel" onscroll="onWalletCardScroll()" class="snap-carousel -mx-5 px-5 pb-1"></div>
     </div>
 
     <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
-
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-extrabold text-black" id="wallet-activity-title">Wallet activity</h3>
-        <button type="button" onclick="openFullTransactionsView()" class="text-xs font-bold text-gray-500">See all</button>
+      <div class="sheet-sticky-bar">
+        <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-3.5"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-black" id="wallet-activity-title">Wallet activity</h3>
+          <button type="button" onclick="openFullTransactionsView()" class="text-xs font-bold text-gray-500">See all</button>
+        </div>
       </div>
 
-      <!-- 4 Quick Action Buttons -->
-      <div class="grid grid-cols-4 gap-2 mb-6 text-center">
+      <div class="grid grid-cols-4 gap-2 my-4 text-center">
         <button type="button" onclick="openRecordView()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-          <div class="w-13 h-13 w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shadow-sm">
+          <div class="w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shadow-sm">
             <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
           </div>
           <span class="text-[11px] font-bold text-black">Record</span>
@@ -542,9 +559,8 @@ tailwind.config = {
   </section>
 
   <!-- 3. RECORD / EDIT TRANSACTION MODAL VIEW -->
-  <section id="view-add" class="view-section bg-bgDark">
+  <section id="view-add" class="view-section bg-bgDark !overflow-hidden">
     <div class="px-5 pt-[max(14px,env(safe-area-inset-top))] pb-2 flex flex-col h-full">
-      <!-- Header -->
       <div class="flex justify-between items-center mb-3">
         <button type="button" onclick="closeAddView()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90 transition-transform">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -557,13 +573,11 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- Out / In Toggle -->
       <div class="bg-bgCard rounded-full p-1 flex mb-2.5">
         <button type="button" class="flex-1 bg-white text-black py-2 rounded-full font-extrabold text-xs transition-all" id="btn-type-out">Out</button>
         <button type="button" class="flex-1 text-textGray py-2 rounded-full font-bold text-xs transition-all" id="btn-type-in">In</button>
       </div>
 
-      <!-- Today Entry Counter & Amount + Paste -->
       <div class="text-center my-1.5">
         <span class="inline-block bg-bgCard border border-white/10 text-textGray text-[10px] font-bold px-3 py-0.5 rounded-full mb-1.5" id="today-tx-badge">0 today</span>
         <div class="flex items-center justify-center gap-2 mb-0.5">
@@ -577,10 +591,8 @@ tailwind.config = {
         </h1>
       </div>
 
-      <!-- Category Horizontal Chips -->
       <div id="add-category-chips" class="flex gap-2 overflow-x-auto py-1.5 mb-2"></div>
 
-      <!-- Pick Wallet & Select Date Row -->
       <div class="grid grid-cols-2 gap-2 mb-2">
         <button type="button" onclick="openPickWalletSheet()" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-3 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
           <span class="flex items-center gap-2 truncate">
@@ -598,12 +610,10 @@ tailwind.config = {
         </button>
       </div>
 
-      <!-- Note Input -->
       <div class="mb-2">
         <input type="text" id="add-desc" placeholder="Note (optional)" class="w-full bg-bgCard text-white placeholder-textGray text-xs rounded-2xl px-4 py-3 border border-white/10 outline-none font-medium">
       </div>
 
-      <!-- More details toggle & Save & another -->
       <div class="flex items-center justify-between mb-2">
         <button type="button" onclick="toggleMoreDetails()" class="text-xs font-bold text-textGray flex items-center gap-1 py-1.5">
           <span id="more-details-label">More details</span>
@@ -613,7 +623,6 @@ tailwind.config = {
         <button type="button" id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-white bg-bgCard border border-white/10 px-4 py-2 rounded-full active:scale-95">Save &amp; another</button>
       </div>
 
-      <!-- Expandable More Details Drawer Section -->
       <div id="more-details-panel" class="hidden bg-bgCard border border-white/10 rounded-2xl p-3 mb-2 space-y-2.5 overflow-y-auto max-h-36">
         <textarea id="add-extra-note" rows="2" placeholder="Write an optional note..." class="w-full bg-bgDark text-white placeholder-textGray text-xs rounded-xl p-2.5 border border-white/10 outline-none"></textarea>
         <div class="grid grid-cols-2 gap-2">
@@ -636,7 +645,6 @@ tailwind.config = {
 
       <div class="flex-1"></div>
 
-      <!-- SAVVR White Curved Keypad Panel -->
       <div class="bg-white rounded-t-[32px] p-3.5 pb-[max(18px,env(safe-area-inset-bottom))] -mx-5 -mb-2 shadow-[0_-10px_35px_rgba(0,0,0,0.65)]">
         <div class="grid grid-cols-4 gap-2">
           <button type="button" class="num-key" onclick="pressNum('1')">1</button>
@@ -665,8 +673,8 @@ tailwind.config = {
   </section>
 
   <!-- 4. FULL TRANSACTIONS & FILTER VIEW -->
-  <section id="view-transactions" class="view-section bg-white text-black">
-    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex items-center justify-between">
+  <section id="view-transactions" class="view-section bg-white text-black !overflow-hidden">
+    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex items-center justify-between flex-shrink-0">
       <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
         <i data-lucide="arrow-left" class="w-5 h-5"></i>
       </button>
@@ -709,15 +717,15 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- 5. REPORTS / ANALYTICS VIEW (5 SUB-TABS) -->
+  <!-- 5. REPORTS / ANALYTICS VIEW (5 SUB-TABS + PDF EXPORT + INTERACTIVE CALENDAR) -->
   <section id="view-analytics" class="view-section">
-    <div class="top-dark !pb-5">
+    <div class="top-dark !pb-6">
       <div class="flex items-center justify-between mb-3">
         <button type="button" onclick="switchView('explore')" class="w-10 h-10 rounded-2xl bg-lime flex items-center justify-center text-base font-extrabold text-black" id="ui-avatar-r">A</button>
         <h1 class="text-base font-extrabold text-white">Reports</h1>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="exportPdfReport()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90" title="Export CSV">
-            <i data-lucide="download" class="w-4 h-4"></i>
+          <button type="button" onclick="exportPdfReport()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90" title="Export PDF">
+            <i data-lucide="file-text" class="w-4 h-4 text-lime"></i>
           </button>
           <button type="button" onclick="openAIDrawer()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-lime active:scale-90" title="AI Insight">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -725,7 +733,6 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- 5 Sub-Tabs: Summary, Categories, Trends, Budget, Calendar -->
       <div class="flex gap-4 overflow-x-auto border-b border-white/10 pb-2 mb-3 text-xs font-bold">
         <button type="button" onclick="switchReportTab('summary')" data-rtab="summary" class="report-tab-btn text-lime border-b-2 border-lime pb-1.5 whitespace-nowrap">Summary</button>
         <button type="button" onclick="switchReportTab('categories')" data-rtab="categories" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Categories</button>
@@ -734,7 +741,6 @@ tailwind.config = {
         <button type="button" onclick="switchReportTab('calendar')" data-rtab="calendar" class="report-tab-btn text-textGray pb-1.5 whitespace-nowrap">Calendar</button>
       </div>
 
-      <!-- Top Dark Dynamic Header Area per Report Sub-Tab -->
       <div id="report-top-summary">
         <div class="flex items-center justify-between mb-3">
           <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
@@ -777,9 +783,9 @@ tailwind.config = {
 
       <div id="report-top-calendar" class="hidden">
         <div class="flex items-center justify-between mb-3">
-          <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
           <span class="bg-bgCard px-4 py-1.5 rounded-full text-xs font-bold text-white" id="cal-month-label">November 2026</span>
-          <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         </div>
         <div class="grid grid-cols-7 text-center text-[10px] font-bold text-textGray mb-1.5">
           <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
@@ -788,30 +794,30 @@ tailwind.config = {
       </div>
     </div>
 
-    <!-- Bottom White Sheet for Reports -->
     <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
-      <div id="report-bottom-content"></div>
+      <div class="sheet-sticky-bar">
+        <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-1"></div>
+      </div>
+      <div id="report-bottom-content" class="mt-2"></div>
     </div>
   </section>
 
   <!-- 6. EXPLORE & SETTINGS VIEW -->
   <section id="view-explore" class="view-section bg-white text-black">
-    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 rounded-b-[32px]">
+    <div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-6 rounded-b-[32px] flex-shrink-0">
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-lg font-extrabold">Explore</h1>
         <button type="button" onclick="openSavvyView()" class="bg-bgCard border border-white/10 px-3 py-1.5 rounded-full text-xs font-bold text-lime flex items-center gap-1.5">
-          🦖 Savvy
+          🦖 Streak
         </button>
       </div>
 
-      <!-- Profile Card -->
       <div class="bg-white text-black rounded-3xl p-4 flex items-center justify-between shadow-lg">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-lime flex items-center justify-center text-xl font-extrabold text-black" id="explore-avatar">A</div>
           <div>
             <h2 class="text-base font-extrabold text-black" id="explore-username">Ataya Trisna</h2>
-            <p class="text-xs font-semibold text-gray-500" id="explore-sub">Free · 🔥 0 days · Hatchling</p>
+            <p class="text-xs font-semibold text-gray-500" id="explore-sub">DompetKu · 🔥 0 days</p>
           </div>
         </div>
         <button type="button" onclick="openProfileDrawer()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
@@ -820,7 +826,7 @@ tailwind.config = {
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto px-5 pt-5 pb-32 space-y-5">
+    <div class="px-5 pt-5 pb-32 space-y-5">
       <div>
         <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Plans &amp; assets</h3>
         <div class="grid grid-cols-2 gap-2.5">
@@ -843,7 +849,6 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- Auto-Sync Email Multi-Bank (1 Menit) -->
       <div>
         <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Auto-Sync Email Multi-Bank (1 Menit)</h3>
         <div class="bg-gray-100 rounded-3xl p-4">
@@ -854,17 +859,16 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- Account Tools -->
       <div>
-        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Account</h3>
+        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Account &amp; Export</h3>
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="openProfileDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
             <i data-lucide="settings" class="w-4 h-4 text-gray-700"></i>
             <span class="text-xs font-extrabold text-black">Settings</span>
           </button>
-          <button type="button" onclick="openAIDrawer()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
-            <i data-lucide="sparkles" class="w-4 h-4 text-black"></i>
-            <span class="text-xs font-extrabold text-black">AI Assistant</span>
+          <button type="button" onclick="exportPdfReport()" class="bg-gray-50 border border-gray-100 p-4 rounded-2xl flex items-center gap-3 text-left active:scale-95">
+            <i data-lucide="file-text" class="w-4 h-4 text-black"></i>
+            <span class="text-xs font-extrabold text-black">Unduh PDF</span>
           </button>
         </div>
       </div>
@@ -875,14 +879,14 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- 7. SAVVY STREAK COMPANION VIEW -->
+  <!-- 7. STREAK COMPANION VIEW -->
   <section id="view-savvy" class="view-section bg-bgDark">
-    <div class="px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex-shrink-0">
+    <div class="top-dark !pb-6">
       <div class="flex items-center justify-between mb-4">
         <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </button>
-        <span class="text-base font-extrabold text-white">Molly</span>
+        <span class="text-base font-extrabold text-white">DompetKu Streak</span>
         <div class="w-10"></div>
       </div>
 
@@ -893,12 +897,11 @@ tailwind.config = {
 
       <div class="space-y-1 text-xs mb-4">
         <div class="flex gap-6"><span class="text-textGray w-16">Stage</span><span class="font-bold text-white" id="savvy-stage-text">Lv1 · Hatchling</span></div>
-        <div class="flex gap-6"><span class="text-textGray w-16">Health</span><span class="font-bold text-white" id="savvy-health-text">Active &amp; Healthy</span></div>
+        <div class="flex gap-6"><span class="text-textGray w-16">Health</span><span class="font-bold text-white">Active &amp; Healthy</span></div>
       </div>
 
-      <!-- Speech Bubble & Pixel-Art Dino Egg Mascot -->
-      <div class="bg-white text-black rounded-2xl p-3.5 text-xs font-semibold mb-4 shadow-lg" id="savvy-speech">
-        Catat transaksi setiap hari untuk menaikkan level Molly!
+      <div class="bg-white text-black rounded-2xl p-3.5 text-xs font-semibold mb-4 shadow-lg">
+        Catat transaksi setiap hari di DompetKu untuk menaikkan level streak!
       </div>
 
       <div class="flex justify-center my-2">
@@ -968,7 +971,7 @@ tailwind.config = {
 <div id="toast-container" class="fixed top-6 left-0 right-0 z-[100] px-4 space-y-2 pointer-events-none flex flex-col items-center"></div>
 
 <script>
-const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyznB__Hzm3fvJ8K_tciX2TWT9DDB-yR7o6NMaHUXztLzZvCZCxAId38Ow68QI-YChb/exec';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
 const urlApiParam = new URLSearchParams(window.location.search).get('api');
 if (urlApiParam) localStorage.setItem('dompetku_api_url', urlApiParam);
 const API_URL = localStorage.getItem('dompetku_api_url') || DEFAULT_API_URL;
@@ -979,11 +982,17 @@ const CAT_ICONS = {
   Investasi: '📈', Transfer: '🔄', Lainnya: '📦'
 };
 
+const MONTHS_ID_CLIENT = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
 const state = {
   token: localStorage.getItem('dompetku_token') || null,
   user: { name: 'Ataya Trisna' },
   currentView: 'dashboard',
   selectedYm: new Date().toISOString().slice(0, 7),
+  selectedCalDate: new Date().toISOString().slice(0, 10),
   transactions: [],
   txFilter: 'ALL',
   filterState: { type: 'ALL', wallet: 'ALL', category: 'ALL' },
@@ -1005,7 +1014,7 @@ const state = {
 };
 
 // ==============================================================================
-// HELPERS & STORAGE FOR EXTRA PLANS (ASSETS & DEBTS)
+// HELPERS & SORTING
 // ==============================================================================
 function esc(str) {
   return String(str || '')
@@ -1028,6 +1037,17 @@ function shortDate(ymd) {
   const m = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const [y, mo, d] = String(ymd).split('-');
   return Number(d) + ' ' + (m[Number(mo) - 1] || '');
+}
+function formatMonthLabelClient(ym) {
+  const [y, m] = String(ym).split('-').map(Number);
+  return `${MONTHS_ID_CLIENT[(m || 1) - 1]} ${y}`;
+}
+function sortTxByDateDesc(list) {
+  return (list || []).slice().sort((a, b) => {
+    const cmpDate = String(b.date || '').localeCompare(String(a.date || ''));
+    if (cmpDate !== 0) return cmpDate;
+    return String(b.id || '').localeCompare(String(a.id || ''));
+  });
 }
 function haptic(ms = 14) { if (navigator.vibrate) navigator.vibrate(ms); }
 
@@ -1060,7 +1080,7 @@ async function api(method, ...args) {
   const maxRetries = 1;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 22000);
+    const timer = setTimeout(() => controller.abort(), 24000);
     try {
       const res = await fetch(API_URL, {
         method: 'POST',
@@ -1167,6 +1187,10 @@ async function boot() {
           state.dashboardData = r;
           localStorage.setItem('dompetku_dash_cache', JSON.stringify(r));
           renderDashboard(r);
+          // Prefetch seluruh transaksi di latar belakang agar perpindahan bulan di Reports 0 ms
+          api('webGetAllTransactions', state.token).then(txRes => {
+            if (txRes && txRes.success) state.transactions = txRes.data || [];
+          }).catch(() => {});
         }
         flushOfflineQueue();
         return;
@@ -1248,7 +1272,7 @@ async function doSetup() {
 }
 
 async function doLogout() {
-  if (!confirm('Keluar dari DOMPETKU?')) return;
+  if (!confirm('Keluar dari DompetKu?')) return;
   try { await api('webLogout', state.token); } catch (e) {}
   localStorage.removeItem('dompetku_token');
   localStorage.removeItem('dompetku_dash_cache');
@@ -1259,6 +1283,23 @@ function initUI() {
   if (window.lucide) lucide.createIcons();
   syncAvatarLetters();
   renderCategoryChips();
+  attachSmoothSheetParallax();
+}
+
+function attachSmoothSheetParallax() {
+  ['view-dashboard', 'view-wallets', 'view-analytics'].forEach(id => {
+    const sec = document.getElementById(id);
+    if (!sec || sec.dataset.parallaxBound) return;
+    sec.dataset.parallaxBound = '1';
+    sec.addEventListener('scroll', () => {
+      const topDark = sec.querySelector('.top-dark');
+      if (!topDark) return;
+      const y = sec.scrollTop;
+      const progress = Math.min(1, y / 220);
+      topDark.style.opacity = String(Math.max(0.15, 1 - progress * 0.85));
+      topDark.style.transform = `translate3d(0, ${-y * 0.22}px, 0) scale(${1 - progress * 0.03})`;
+    }, { passive: true });
+  });
 }
 
 function syncAvatarLetters() {
@@ -1277,7 +1318,15 @@ function switchView(v) {
   state.currentView = v;
   document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
   const target = document.getElementById('view-' + v);
-  if (target) target.classList.add('active');
+  if (target) {
+    target.scrollTop = 0;
+    const topDark = target.querySelector('.top-dark');
+    if (topDark) {
+      topDark.style.opacity = '1';
+      topDark.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    }
+    target.classList.add('active');
+  }
 
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.getAttribute('data-nav') === v);
@@ -1286,7 +1335,7 @@ function switchView(v) {
   if (v === 'dashboard') loadDashboard(false);
   if (v === 'wallets') renderWalletsView();
   if (v === 'transactions') loadTransactions();
-  if (v === 'analytics') loadAnalytics();
+  if (v === 'analytics') loadAnalytics(false);
   if (v === 'explore') renderExploreView();
 }
 
@@ -1317,9 +1366,9 @@ function openSavvyView() {
 function shareSavvyReport() {
   const streak = (state.dashboardData && state.dashboardData.streak) || 0;
   const bal = rp((state.dashboardData && state.dashboardData.totalBalance) || 0);
-  const text = `DOMPETKU Savvy Report: ${streak} day streak! Saldo tercatat: ${bal}`;
+  const text = `DompetKu Streak Report: ${streak} day streak! Saldo tercatat: ${bal}`;
   if (navigator.share) {
-    navigator.share({ title: 'DOMPETKU Savvy Report', text }).catch(() => {});
+    navigator.share({ title: 'DompetKu Report', text }).catch(() => {});
   } else if (navigator.clipboard) {
     navigator.clipboard.writeText(text);
     showToast('Laporan disalin ke clipboard!', 'success');
@@ -1331,8 +1380,13 @@ function changeMonth(delta) {
   const [y, m] = state.selectedYm.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   state.selectedYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  if (state.currentView === 'analytics') loadAnalytics();
-  else loadDashboard(false);
+  state.selectedCalDate = `${state.selectedYm}-01`;
+
+  if (state.currentView === 'analytics') {
+    loadAnalytics(true);
+  } else {
+    loadDashboard(false);
+  }
 }
 
 // ==============================================================================
@@ -1360,6 +1414,12 @@ async function loadDashboard(force = true) {
     state.user.name = r.name || state.user.name;
     localStorage.setItem('dompetku_dash_cache', JSON.stringify(r));
     renderDashboard(r);
+
+    if (force) {
+      api('webGetAllTransactions', state.token).then(txRes => {
+        if (txRes && txRes.success) state.transactions = txRes.data || [];
+      }).catch(() => {});
+    }
   } catch (e) {
     showToast('Gagal memuat dashboard: ' + e.message, 'error');
   }
@@ -1402,7 +1462,9 @@ function renderDashboard(r) {
   else badge.classList.add('hidden');
 
   const rEl = document.getElementById('dash-recent');
-  if (!r.recent || !r.recent.length) {
+  const sortedRecent = sortTxByDateDesc(r.recent || []);
+
+  if (!sortedRecent.length) {
     rEl.innerHTML = `
       <div class="text-center py-10 px-4">
         <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 text-xl">🧾</div>
@@ -1411,7 +1473,7 @@ function renderDashboard(r) {
       </div>
     `;
   } else {
-    rEl.innerHTML = r.recent.slice(0, 10).map(t => `
+    rEl.innerHTML = sortedRecent.slice(0, 25).map(t => `
       <div onclick="openTxActionDrawer('${esc(t.id)}')" class="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-50 rounded-xl px-1 cursor-pointer">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-gray-100 flex items-center justify-center text-lg">${CAT_ICONS[t.category] || '💸'}</div>
@@ -1494,7 +1556,7 @@ function onWalletCardScroll() {
 
 function renderWalletActivity(walletName) {
   document.getElementById('wallet-activity-title').textContent = `${walletName} activity`;
-  const all = state.transactions.length ? state.transactions : ((state.dashboardData && state.dashboardData.recent) || []);
+  const all = sortTxByDateDesc(state.transactions.length ? state.transactions : ((state.dashboardData && state.dashboardData.recent) || []));
   const list = all.filter(t => t.wallet === walletName);
   const el = document.getElementById('wallet-tx-list');
 
@@ -1509,7 +1571,7 @@ function renderWalletActivity(walletName) {
     return;
   }
 
-  el.innerHTML = list.slice(0, 10).map(t => `
+  el.innerHTML = list.slice(0, 15).map(t => `
     <div onclick="openTxActionDrawer('${esc(t.id)}')" class="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 cursor-pointer">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-gray-100 flex items-center justify-center text-base">${CAT_ICONS[t.category] || '💸'}</div>
@@ -1526,7 +1588,7 @@ function renderWalletActivity(walletName) {
 }
 
 // ==============================================================================
-// RECORD TRANSACTION MODAL (KEYPAD, PASTE, PICK WALLET, SELECT DATE, MORE DETAILS)
+// RECORD TRANSACTION MODAL
 // ==============================================================================
 function renderCategoryChips() {
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
@@ -1851,7 +1913,7 @@ async function loadTransactions() {
   try {
     const r = await api('webGetAllTransactions', state.token);
     if (r.success) {
-      state.transactions = r.data || [];
+      state.transactions = sortTxByDateDesc(r.data || []);
       renderTransactions();
     } else if (r.message) {
       showToast(r.message, 'error');
@@ -1877,7 +1939,7 @@ function setTxFilter(f) {
 function getFilteredTransactionsList() {
   const qEl = document.getElementById('tx-search');
   const q = qEl ? qEl.value.toLowerCase() : '';
-  return state.transactions.filter(t => {
+  const filtered = state.transactions.filter(t => {
     const matchType = state.filterState.type === 'ALL'
       || (state.filterState.type === 'Transfer' ? t.category === 'Transfer' : t.type === state.filterState.type);
     const matchWallet = state.filterState.wallet === 'ALL' || t.wallet === state.filterState.wallet;
@@ -1885,6 +1947,7 @@ function getFilteredTransactionsList() {
     const matchQuery = !q || t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.wallet.toLowerCase().includes(q);
     return matchType && matchWallet && matchCat && matchQuery;
   });
+  return sortTxByDateDesc(filtered);
 }
 
 function renderTransactions() {
@@ -1922,7 +1985,7 @@ function renderTransactions() {
 
 function openFilterDrawer() {
   if (!state.transactions.length && state.dashboardData && state.dashboardData.recent) {
-    state.transactions = state.dashboardData.recent;
+    state.transactions = sortTxByDateDesc(state.dashboardData.recent);
   }
   const wallets = (state.dashboardData && state.dashboardData.wallets) || ['Tunai', 'BCA', 'SeaBank'];
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
@@ -2010,18 +2073,8 @@ async function clearAllTransactions() {
 }
 
 // ==============================================================================
-// REPORTS / ANALYTICS VIEW (5 SUB-TABS — ZERO-DELAY CLIENT ENGINE + INTERACTIVE CALENDAR)
+// REPORTS / ANALYTICS VIEW (ZERO-DELAY + INTERACTIVE CALENDAR + PDF EXPORT)
 // ==============================================================================
-const MONTHS_ID_CLIENT = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-];
-
-function formatMonthLabelClient(ym) {
-  const [y, m] = String(ym).split('-').map(Number);
-  return `${MONTHS_ID_CLIENT[(m || 1) - 1]} ${y}`;
-}
-
 function buildAnalyticsFromLocal(ym) {
   const rows = state.transactions || [];
   const monthly = {};
@@ -2092,21 +2145,6 @@ function buildAnalyticsFromLocal(ym) {
   };
 }
 
-function changeMonth(delta) {
-  haptic(10);
-  const [y, m] = state.selectedYm.split('-').map(Number);
-  const d = new Date(y, m - 1 + delta, 1);
-  state.selectedYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  state.selectedCalDate = `${state.selectedYm}-01`;
-
-  if (state.currentView === 'analytics') {
-    // Langsung render instan dari memori tanpa menunggu network
-    loadAnalytics(true);
-  } else {
-    loadDashboard(false);
-  }
-}
-
 function switchReportTab(tab) {
   haptic(10);
   state.reportTab = tab;
@@ -2137,7 +2175,6 @@ function setReportCatType(tp) {
 }
 
 async function loadAnalytics(instantOnly = false) {
-  // 1. Jika data transaksi sudah ada di memori, langsung hitung & tampilkan 0 ms!
   if (state.transactions && state.transactions.length > 0) {
     const localData = buildAnalyticsFromLocal(state.selectedYm);
     state.analyticsData = localData;
@@ -2145,7 +2182,6 @@ async function loadAnalytics(instantOnly = false) {
     if (instantOnly) return;
   }
 
-  // 2. Sinkronisasi latar belakang dari server (hanya sekali atau jika cache kosong)
   try {
     const [txRes, anaRes] = await Promise.all([
       state.transactions.length ? Promise.resolve({ success: false }) : api('webGetAllTransactions', state.token),
@@ -2153,7 +2189,7 @@ async function loadAnalytics(instantOnly = false) {
     ]);
 
     if (txRes && txRes.success) {
-      state.transactions = txRes.data || [];
+      state.transactions = sortTxByDateDesc(txRes.data || []);
       const freshLocal = buildAnalyticsFromLocal(state.selectedYm);
       state.analyticsData = freshLocal;
       applyAnalyticsToUI(freshLocal);
@@ -2198,6 +2234,9 @@ function renderReportSubTab(r) {
           <p class="text-sm font-extrabold text-black mt-0.5">-${rp(r.totalOut)}</p>
         </div>
       </div>
+      <button type="button" onclick="exportPdfReport()" class="w-full mb-4 bg-black text-lime py-3.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 active:scale-95">
+        <i data-lucide="file-text" class="w-4 h-4"></i> Unduh Laporan PDF (${esc(r.monthLabel)})
+      </button>
       ${(r.txCount || 0) === 0 ? `
         <div class="text-center py-6">
           <p class="text-sm font-extrabold text-black mb-1">No transactions in ${esc(r.monthLabel)}</p>
@@ -2306,7 +2345,6 @@ function renderReportCalendar() {
   const daysInMonth = new Date(y, m, 0).getDate();
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  // Kelompokkan transaksi & tagihan rutin per tanggal dalam bulan aktif
   const allTx = (state.transactions && state.transactions.length)
     ? state.transactions
     : ((state.dashboardData && state.dashboardData.recent) || []);
@@ -2445,14 +2483,115 @@ function openRecordViewForDate(dateStr) {
   document.getElementById('picked-date-label').textContent = `${shortDate(dateStr)}, ${state.txTime}`;
 }
 
+function renderCashflowChart(trend) {
+  const ctx = document.getElementById('cashflowChart').getContext('2d');
+  if (state.chartInstance) state.chartInstance.destroy();
+  state.chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: trend.labels,
+      datasets: [
+        { label: 'Income', data: trend.dataIn, backgroundColor: '#ccff00', borderRadius: 6 },
+        { label: 'Expenses', data: trend.dataOut, backgroundColor: '#ffffff', borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 10, weight: '700' } } },
+        y: { display: false }
+      }
+    }
+  });
+}
+
+function renderTrends12Chart(trend) {
+  const ctx = document.getElementById('trends12Chart').getContext('2d');
+  if (state.trends12Instance) state.trends12Instance.destroy();
+  state.trends12Instance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: trend.labels,
+      datasets: [
+        { label: 'Income', data: trend.dataIn, borderColor: '#ccff00', borderWidth: 2.5, tension: 0.4, pointRadius: 2 },
+        { label: 'Expense', data: trend.dataOut, borderColor: '#ffffff', borderWidth: 2, tension: 0.4, pointRadius: 2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 9 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8e8e93', font: { size: 9 }, callback: v => rpShort(v) } }
+      }
+    }
+  });
+}
+
+function renderDonutChart(categories) {
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  if (state.donutInstance) state.donutInstance.destroy();
+  const hasData = categories && categories.length > 0;
+  const palette = ['#ccff00', '#3b82f6', '#f59e0b', '#ec4899', '#a1a1aa'];
+
+  state.donutInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: hasData ? categories.slice(0, 5).map(c => c.category) : ['Empty'],
+      datasets: [{
+        data: hasData ? categories.slice(0, 5).map(c => c.amount) : [1],
+        backgroundColor: hasData ? palette : ['#27272a'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '72%',
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+async function exportPdfReport() {
+  showToast('Menyiapkan laporan PDF DompetKu...', 'info');
+  try {
+    const r = await api('webExportPdf', state.token, state.selectedYm);
+    if (!r.success) return showToast(r.message || 'Gagal membuat PDF', 'error');
+
+    const byteChars = atob(r.base64);
+    const byteNums = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      byteNums[i] = byteChars.charCodeAt(i);
+    }
+    const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = r.filename || `DompetKu_Laporan_${state.selectedYm}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    showToast('Laporan PDF berhasil diunduh!', 'success');
+  } catch (e) {
+    showToast('Error PDF: ' + e.message, 'error');
+  }
+}
+
 // ==============================================================================
-// EXPLORE VIEW & EXTRA DRAWERS (ASSETS, DEBTS, PROFILE, NOTIFICATIONS)
+// EXPLORE VIEW & EXTRA DRAWERS
 // ==============================================================================
 function renderExploreView() {
   syncAvatarLetters();
   const streak = (state.dashboardData && state.dashboardData.streak) || 0;
   document.getElementById('explore-username').textContent = state.user.name || 'Ataya Trisna';
-  document.getElementById('explore-sub').textContent = `Free · 🔥 ${streak} days · Hatchling`;
+  document.getElementById('explore-sub').textContent = `DompetKu · 🔥 ${streak} days`;
 }
 
 function openNotificationsDrawer() {
@@ -2598,7 +2737,7 @@ async function saveProfileName() {
 }
 
 // ==============================================================================
-// REUSABLE DRAWERS (TX ACTION, TRANSFER, AI, WALLET, BUDGET, GOAL, RECURRING)
+// REUSABLE DRAWERS
 // ==============================================================================
 function openDrawer(html) {
   haptic(12);
@@ -2809,7 +2948,7 @@ async function saveBudget() {
     if (r.success) {
       showToast('Budget diperbarui', 'success');
       await loadDashboard(true);
-      if (state.currentView === 'analytics') loadAnalytics();
+      if (state.currentView === 'analytics') loadAnalytics(true);
     } else showToast(r.message || 'Gagal menyimpan budget', 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -2887,62 +3026,58 @@ function openRecurringDrawer() {
 
   openDrawer(`
     <h3 class="text-lg font-extrabold text-black mb-1">Tagihan &amp; Transaksi Rutin</h3>
-    <p class="text-xs text-gray-500 mb-4">Dicatat otomatis setiap bulan sesuai tanggal jatuh tempo.</p>
-    <div class="space-y-2.5 mb-5">
-      <input id="rec-name" type="text" placeholder="Nama (misal: Kos, WiFi, Netflix, Gaji)" class="w-full bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-      <div class="grid grid-cols-2 gap-2">
-        <input id="rec-amount" type="number" placeholder="Nominal (Rp)" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-        <input id="rec-day" type="number" min="1" max="28" placeholder="Tgl tiap bulan (1-28)" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <select id="rec-type" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-          <option value="Pengeluaran">Keluar</option>
-          <option value="Pemasukan">Masuk</option>
-        </select>
-        <select id="rec-cat" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-          ${cats.filter(c => c !== 'Transfer').map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
-        </select>
-        <select id="rec-wallet" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
-          ${wallets.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('')}
-        </select>
-      </div>
-      <button type="button" onclick="saveRecurring()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold active:scale-95">Tambah Jadwal Rutin</button>
+    <p class="text-xs text-gray-500 mb-3">Dicatat otomatis setiap bulan pada tanggal jatuh tempo.</p>
+    <input id="rec-name" type="text" placeholder="Nama (misal: Internet WiFi, Gaji Bulanan)" class="w-full mb-2 bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+    <div class="grid grid-cols-2 gap-2 mb-2">
+      <select id="rec-type" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+        <option value="Pengeluaran">Pengeluaran</option>
+        <option value="Pemasukan">Pemasukan</option>
+      </select>
+      <input id="rec-day" type="number" min="1" max="28" value="1" placeholder="Tgl (1-28)" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
     </div>
-    ${recs.length ? `
-      <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2">Daftar Aktif</h4>
-      <div class="space-y-2">
-        ${recs.map(rc => `
-          <div class="flex items-center justify-between bg-gray-50 p-3 rounded-xl border border-gray-100">
-            <div>
-              <p class="text-xs font-extrabold text-black">${esc(rc.name)} <span class="text-[10px] text-gray-500">(Tgl ${rc.dayOfMonth})</span></p>
-              <p class="text-[11px] font-bold text-gray-600">${rp(rc.amount)} • ${esc(rc.wallet)}</p>
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="runRecurringNow('${esc(rc.id)}')" class="bg-black text-lime text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Catat</button>
-              <button type="button" onclick="deleteRecurring('${esc(rc.id)}')" class="bg-red-50 text-red-600 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Hapus</button>
-            </div>
+    <div class="grid grid-cols-2 gap-2 mb-2">
+      <select id="rec-cat" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+        ${cats.filter(c => c !== 'Transfer').map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      </select>
+      <select id="rec-wallet" class="bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+        ${wallets.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('')}
+      </select>
+    </div>
+    <input id="rec-amount" type="number" placeholder="Nominal (Rp)" class="w-full mb-3 bg-gray-100 p-3 rounded-xl text-xs font-bold outline-none">
+    <button type="button" onclick="saveRecurring()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold mb-4">Simpan Jadwal Rutin</button>
+
+    ${recs.length ? `<div class="space-y-2 border-t pt-3">
+      ${recs.map(rc => `
+        <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl">
+          <div>
+            <p class="text-xs font-extrabold text-black">${esc(rc.name)}</p>
+            <p class="text-[10px] text-gray-500">Tgl ${rc.dayOfMonth} • ${esc(rc.wallet)} • ${rp(rc.amount)}</p>
           </div>
-        `).join('')}
-      </div>
-    ` : ''}
+          <div class="flex gap-1.5">
+            <button type="button" onclick="runRecurringNow('${esc(rc.id)}')" class="bg-black text-lime px-2.5 py-1 rounded-lg text-[10px] font-bold">Catat</button>
+            <button type="button" onclick="deleteRecurring('${esc(rc.id)}')" class="bg-red-50 text-red-600 px-2 py-1 rounded-lg text-[10px] font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>` : ''}
   `);
 }
 
 async function saveRecurring() {
   const name = document.getElementById('rec-name').value.trim();
-  const amount = Number(document.getElementById('rec-amount').value);
-  const dayOfMonth = Number(document.getElementById('rec-day').value);
   const type = document.getElementById('rec-type').value;
+  const dayOfMonth = Number(document.getElementById('rec-day').value);
   const category = document.getElementById('rec-cat').value;
   const wallet = document.getElementById('rec-wallet').value;
-  if (!name || amount <= 0 || dayOfMonth < 1 || dayOfMonth > 28) {
-    return showToast('Isi nama, nominal, & tanggal (1-28)', 'error');
-  }
+  const amount = Number(document.getElementById('rec-amount').value);
+  if (!name || amount <= 0) return showToast('Lengkapi nama & nominal', 'error');
+
   closeDrawer();
+  showToast('Menyimpan jadwal rutin...', 'info');
   try {
-    const r = await api('webManageRecurring', state.token, 'add', { name, amount, dayOfMonth, type, category, wallet });
-    if (r.success) { showToast('Jadwal rutin ditambahkan!', 'success'); loadDashboard(true); }
-    else showToast(r.message, 'error');
+    const r = await api('webManageRecurring', state.token, 'add', { name, type, dayOfMonth, category, wallet, amount });
+    if (r.success) { showToast('Jadwal rutin aktif!', 'success'); loadDashboard(true); }
+    else showToast(r.message || 'Gagal menyimpan jadwal', 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -2950,8 +3085,8 @@ async function runRecurringNow(id) {
   closeDrawer();
   try {
     const r = await api('webRunRecurringNow', state.token, id);
-    showToast(r.message, r.success ? 'success' : 'error');
-    if (r.success) loadDashboard(true);
+    if (r.success) { showToast(r.message, 'success'); loadDashboard(true); }
+    else showToast(r.message, 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -2960,54 +3095,40 @@ async function deleteRecurring(id) {
   closeDrawer();
   try {
     const r = await api('webManageRecurring', state.token, 'remove', { id });
-    if (r.success) { showToast('Jadwal rutin dihapus', 'success'); loadDashboard(true); }
+    if (r.success) { showToast('Jadwal dihapus', 'success'); loadDashboard(true); }
     else showToast(r.message, 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-// ==============================================================================
-// EMAIL SYNC 1 MENIT
-// ==============================================================================
 async function enableEmailSync() {
   const btn = document.getElementById('btn-email-sync');
-  const origHTML = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menyinkronkan...';
-  if (window.lucide) lucide.createIcons();
-
+  btn.textContent = 'Memindai Email Multi-Bank...';
   try {
-    const [trigRes, scanRes] = await Promise.all([
-      api('webSetupTriggers', state.token),
-      api('webScanEmails', state.token)
-    ]);
-
-    if (scanRes.success) {
-      showToast(
-        scanRes.count > 0
-          ? `✅ ${scanRes.count} transaksi email dicatat!`
-          : '✅ Trigger 1 menit aktif. Belum ada email transaksi baru.',
-        'success'
-      );
-      if (scanRes.count > 0) loadDashboard(true);
+    const r1 = await api('webSetupTriggers', state.token);
+    const r2 = await api('webScanEmails', state.token);
+    if (r2.success) {
+      showToast(`Sync aktif (1 menit)! ${r2.count} transaksi baru ditemukan.`, 'success');
+      if (r2.count > 0) loadDashboard(true);
     } else {
-      showToast(scanRes.message || trigRes.message || 'Gagal memindai email', 'error');
+      showToast(r1.message || r2.message, 'info');
     }
   } catch (e) {
     showToast(e.message, 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = origHTML;
+    btn.innerHTML = '<i data-lucide="mail-check" class="w-4 h-4"></i> Sinkronkan & Aktifkan Trigger 1 Menit';
     if (window.lucide) lucide.createIcons();
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  if (window.lucide) lucide.createIcons();
-  if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-  boot();
-});
+  });
+}
+
+boot();
 </script>
 </body>
 </html>
