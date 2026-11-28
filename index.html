@@ -2010,8 +2010,103 @@ async function clearAllTransactions() {
 }
 
 // ==============================================================================
-// REPORTS / ANALYTICS VIEW (5 SUB-TABS)
+// REPORTS / ANALYTICS VIEW (5 SUB-TABS — ZERO-DELAY CLIENT ENGINE + INTERACTIVE CALENDAR)
 // ==============================================================================
+const MONTHS_ID_CLIENT = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+function formatMonthLabelClient(ym) {
+  const [y, m] = String(ym).split('-').map(Number);
+  return `${MONTHS_ID_CLIENT[(m || 1) - 1]} ${y}`;
+}
+
+function buildAnalyticsFromLocal(ym) {
+  const rows = state.transactions || [];
+  const monthly = {};
+
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date();
+    d.setMonth(d.getMonth() - i);
+    const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    monthly[mKey] = { in: 0, out: 0 };
+  }
+
+  let totalIn = 0;
+  let totalOut = 0;
+  let txCount = 0;
+  const byCatOut = {};
+  const byCatIn = {};
+
+  rows.forEach(r => {
+    const rYm = String(r.date || '').slice(0, 7);
+    if (!monthly[rYm]) monthly[rYm] = { in: 0, out: 0 };
+
+    if (r.category !== 'Transfer') {
+      if (r.type === 'Pemasukan') monthly[rYm].in += Number(r.amount) || 0;
+      else monthly[rYm].out += Number(r.amount) || 0;
+    }
+
+    if (rYm === ym) {
+      txCount++;
+      if (r.category !== 'Transfer') {
+        const amt = Number(r.amount) || 0;
+        if (r.type === 'Pemasukan') {
+          totalIn += amt;
+          byCatIn[r.category] = (byCatIn[r.category] || 0) + amt;
+        } else {
+          totalOut += amt;
+          byCatOut[r.category] = (byCatOut[r.category] || 0) + amt;
+        }
+      }
+    }
+  });
+
+  const sorted12 = Object.keys(monthly).sort().slice(-12);
+  const sorted6 = sorted12.slice(-6);
+
+  return {
+    success: true,
+    ym: ym,
+    monthLabel: formatMonthLabelClient(ym),
+    trend: {
+      labels: sorted6.map(m => formatMonthLabelClient(m).split(' ')[0].slice(0, 3)),
+      dataIn: sorted6.map(m => monthly[m].in),
+      dataOut: sorted6.map(m => monthly[m].out)
+    },
+    trend12: {
+      labels: sorted12.map(m => formatMonthLabelClient(m).split(' ')[0].slice(0, 3)),
+      dataIn: sorted12.map(m => monthly[m].in),
+      dataOut: sorted12.map(m => monthly[m].out)
+    },
+    categories: Object.keys(byCatOut)
+      .map(c => ({ category: c, amount: byCatOut[c] }))
+      .sort((a, b) => b.amount - a.amount),
+    categoriesIn: Object.keys(byCatIn)
+      .map(c => ({ category: c, amount: byCatIn[c] }))
+      .sort((a, b) => b.amount - a.amount),
+    totalIn,
+    totalOut,
+    txCount
+  };
+}
+
+function changeMonth(delta) {
+  haptic(10);
+  const [y, m] = state.selectedYm.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  state.selectedYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  state.selectedCalDate = `${state.selectedYm}-01`;
+
+  if (state.currentView === 'analytics') {
+    // Langsung render instan dari memori tanpa menunggu network
+    loadAnalytics(true);
+  } else {
+    loadDashboard(false);
+  }
+}
+
 function switchReportTab(tab) {
   haptic(10);
   state.reportTab = tab;
@@ -2041,23 +2136,46 @@ function setReportCatType(tp) {
   if (state.analyticsData) renderReportSubTab(state.analyticsData);
 }
 
-async function loadAnalytics() {
+async function loadAnalytics(instantOnly = false) {
+  // 1. Jika data transaksi sudah ada di memori, langsung hitung & tampilkan 0 ms!
+  if (state.transactions && state.transactions.length > 0) {
+    const localData = buildAnalyticsFromLocal(state.selectedYm);
+    state.analyticsData = localData;
+    applyAnalyticsToUI(localData);
+    if (instantOnly) return;
+  }
+
+  // 2. Sinkronisasi latar belakang dari server (hanya sekali atau jika cache kosong)
   try {
-    const r = await api('webGetAnalytics', state.token, state.selectedYm);
-    if (!r.success) {
-      showToast(r.message || 'Gagal memuat laporan', 'error');
+    const [txRes, anaRes] = await Promise.all([
+      state.transactions.length ? Promise.resolve({ success: false }) : api('webGetAllTransactions', state.token),
+      api('webGetAnalytics', state.token, state.selectedYm)
+    ]);
+
+    if (txRes && txRes.success) {
+      state.transactions = txRes.data || [];
+      const freshLocal = buildAnalyticsFromLocal(state.selectedYm);
+      state.analyticsData = freshLocal;
+      applyAnalyticsToUI(freshLocal);
       return;
     }
-    state.analyticsData = r;
-    document.getElementById('report-month-label').textContent = r.monthLabel || 'Bulan Ini';
-    document.getElementById('cal-month-label').textContent = r.monthLabel || 'Bulan Ini';
-    document.getElementById('report-net-flow').textContent = rp((r.totalIn || 0) - (r.totalOut || 0));
 
-    renderCashflowChart(r.trend);
-    renderReportSubTab(r);
+    if (anaRes && anaRes.success) {
+      state.analyticsData = anaRes;
+      applyAnalyticsToUI(anaRes);
+    }
   } catch (e) {
-    showToast('Laporan error: ' + e.message, 'error');
+    if (!state.analyticsData) showToast('Laporan error: ' + e.message, 'error');
   }
+}
+
+function applyAnalyticsToUI(r) {
+  document.getElementById('report-month-label').textContent = r.monthLabel || formatMonthLabelClient(state.selectedYm);
+  document.getElementById('cal-month-label').textContent = r.monthLabel || formatMonthLabelClient(state.selectedYm);
+  document.getElementById('report-net-flow').textContent = rp((r.totalIn || 0) - (r.totalOut || 0));
+
+  renderCashflowChart(r.trend);
+  renderReportSubTab(r);
 }
 
 function renderReportSubTab(r) {
@@ -2165,143 +2283,166 @@ function renderReportSubTab(r) {
       </div>
     `;
   } else if (state.reportTab === 'calendar') {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (!state.selectedCalDate || !state.selectedCalDate.startsWith(state.selectedYm)) {
+      state.selectedCalDate = todayIso.startsWith(state.selectedYm) ? todayIso : `${state.selectedYm}-01`;
+    }
     renderReportCalendar();
-    const recs = (state.dashboardData && state.dashboardData.recurrings) || [];
-    const dueTotal = recs.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-    bottom.innerHTML = `
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-extrabold text-black">Due this month</h3>
-        <span class="text-xs font-extrabold text-gray-500">${rp(dueTotal)}</span>
-      </div>
-      ${!recs.length ? '<p class="text-xs text-gray-400 py-4">No bills this month.</p>' : recs.map(rc => `
-        <div class="flex items-center justify-between py-2.5 border-b border-gray-100">
-          <div>
-            <p class="text-xs font-extrabold text-black">${esc(rc.name)}</p>
-            <p class="text-[11px] text-gray-500">Tanggal ${rc.dayOfMonth} • ${esc(rc.wallet)}</p>
-          </div>
-          <span class="text-xs font-extrabold text-black">${rp(rc.amount)}</span>
-        </div>
-      `).join('')}
-    `;
+    renderCalendarDayDetails(state.selectedCalDate);
   }
   if (window.lucide) lucide.createIcons();
+}
+
+function selectCalendarReportDate(dateStr) {
+  haptic(10);
+  state.selectedCalDate = dateStr;
+  renderReportCalendar();
+  renderCalendarDayDetails(dateStr);
 }
 
 function renderReportCalendar() {
   const [y, m] = state.selectedYm.split('-').map(Number);
   const firstDay = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(y, m, 0).getDate();
-  const todayDay = new Date().getDate();
-  const isCurrentYm = state.selectedYm === new Date().toISOString().slice(0, 7);
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  // Kelompokkan transaksi & tagihan rutin per tanggal dalam bulan aktif
+  const allTx = (state.transactions && state.transactions.length)
+    ? state.transactions
+    : ((state.dashboardData && state.dashboardData.recent) || []);
+  const recs = (state.dashboardData && state.dashboardData.recurrings) || [];
+
+  const dayMap = {};
+  allTx.forEach(t => {
+    if (String(t.date || '').startsWith(state.selectedYm)) {
+      if (!dayMap[t.date]) dayMap[t.date] = { hasIn: false, hasOut: false, hasRec: false };
+      if (t.type === 'Pemasukan') dayMap[t.date].hasIn = true;
+      else dayMap[t.date].hasOut = true;
+    }
+  });
+  recs.forEach(rc => {
+    const dStr = `${state.selectedYm}-${String(rc.dayOfMonth).padStart(2, '0')}`;
+    if (!dayMap[dStr]) dayMap[dStr] = { hasIn: false, hasOut: false, hasRec: false };
+    dayMap[dStr].hasRec = true;
+  });
 
   let html = '';
   for (let i = 0; i < firstDay; i++) html += '<div></div>';
+
   for (let d = 1; d <= daysInMonth; d++) {
-    const isToday = isCurrentYm && d === todayDay;
-    html += `<div class="h-8 flex items-center justify-center rounded-xl ${isToday ? 'border border-white bg-bgCard text-white font-extrabold' : 'text-gray-300'}">${d}</div>`;
+    const dStr = `${state.selectedYm}-${String(d).padStart(2, '0')}`;
+    const info = dayMap[dStr];
+    const isSelected = state.selectedCalDate === dStr;
+    const isToday = dStr === todayIso;
+
+    let btnStyle = 'text-gray-300 hover:bg-white/5';
+    if (isSelected) btnStyle = 'bg-lime text-black font-extrabold shadow-md';
+    else if (isToday) btnStyle = 'border border-white/40 bg-bgCard text-white font-extrabold';
+
+    let dots = '';
+    if (info) {
+      dots = `<div class="flex items-center justify-center gap-0.5 mt-0.5 h-1.5">
+        ${info.hasIn ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-emerald-800' : 'bg-lime'}"></span>` : ''}
+        ${info.hasOut ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-red-700' : 'bg-rose-400'}"></span>` : ''}
+        ${info.hasRec ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-blue-800' : 'bg-sky-400'}"></span>` : ''}
+      </div>`;
+    } else {
+      dots = `<div class="h-1.5 mt-0.5"></div>`;
+    }
+
+    html += `
+      <button type="button" onclick="selectCalendarReportDate('${dStr}')" class="py-1.5 rounded-xl flex flex-col items-center justify-center transition-all ${btnStyle}">
+        <span class="leading-none">${d}</span>
+        ${dots}
+      </button>
+    `;
   }
   document.getElementById('calendar-grid').innerHTML = html;
 }
 
-function renderCashflowChart(trend) {
-  const ctx = document.getElementById('cashflowChart').getContext('2d');
-  if (state.chartInstance) state.chartInstance.destroy();
-  state.chartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: trend.labels,
-      datasets: [
-        { label: 'Income', data: trend.dataIn, backgroundColor: '#ccff00', borderRadius: 6 },
-        { label: 'Expenses', data: trend.dataOut, backgroundColor: '#ffffff', borderRadius: 6 }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 10, weight: '700' } } },
-        y: { display: false }
-      }
-    }
+function renderCalendarDayDetails(dateStr) {
+  const bottom = document.getElementById('report-bottom-content');
+  const allTx = (state.transactions && state.transactions.length)
+    ? state.transactions
+    : ((state.dashboardData && state.dashboardData.recent) || []);
+  const recs = (state.dashboardData && state.dashboardData.recurrings) || [];
+
+  const dayTx = allTx.filter(t => t.date === dateStr);
+  const dayNum = Number(dateStr.split('-')[2]);
+  const dayRecs = recs.filter(rc => Number(rc.dayOfMonth) === dayNum);
+
+  let dayIn = 0;
+  let dayOut = 0;
+  dayTx.forEach(t => {
+    if (t.category === 'Transfer') return;
+    if (t.type === 'Pemasukan') dayIn += Number(t.amount) || 0;
+    else dayOut += Number(t.amount) || 0;
   });
+
+  bottom.innerHTML = `
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-base font-extrabold text-black">${shortDate(dateStr)} ${dateStr.slice(0, 4)}</h3>
+        <p class="text-[11px] text-gray-500 font-semibold">${dayTx.length} transaksi • ${dayRecs.length} jadwal rutin</p>
+      </div>
+      <div class="text-right text-xs font-extrabold">
+        ${dayIn > 0 ? `<p class="text-emerald-600">+${rp(dayIn)}</p>` : ''}
+        ${dayOut > 0 ? `<p class="text-black">-${rp(dayOut)}</p>` : ''}
+        ${dayIn === 0 && dayOut === 0 ? `<p class="text-gray-400">IDR 0</p>` : ''}
+      </div>
+    </div>
+
+    ${dayRecs.length ? `
+      <div class="mb-3">
+        <p class="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider mb-1.5">Tagihan / Jadwal Rutin</p>
+        <div class="space-y-2">
+          ${dayRecs.map(rc => `
+            <div class="flex items-center justify-between p-3 bg-amber-50 border border-amber-100 rounded-2xl">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-extrabold">⏰</span>
+                <div>
+                  <p class="text-xs font-extrabold text-black">${esc(rc.name)}</p>
+                  <p class="text-[10px] text-gray-600">${esc(rc.category)} • ${esc(rc.wallet)}</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-black">${rp(rc.amount)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    ${dayTx.length ? `
+      <div class="space-y-2">
+        ${dayTx.map(t => `
+          <div onclick="openTxActionDrawer('${esc(t.id)}')" class="flex items-center justify-between p-3 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-base shadow-sm">${CAT_ICONS[t.category] || '💸'}</div>
+              <div>
+                <p class="text-xs font-extrabold text-black">${esc(t.desc)}</p>
+                <p class="text-[10px] text-gray-500 font-semibold">${esc(t.category)} • ${esc(t.wallet)}</p>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold ${t.type === 'Pemasukan' ? 'text-emerald-600' : 'text-black'}">
+              ${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}
+            </span>
+          </div>
+        `).join('')}
+      </div>
+    ` : (!dayRecs.length ? `
+      <div class="text-center py-8">
+        <p class="text-sm font-extrabold text-black mb-1">Tidak ada aktivitas di tanggal ini</p>
+        <p class="text-xs text-gray-400 mb-4">Ketuk tanggal lain yang bertanda titik atau catat transaksi baru.</p>
+        <button type="button" onclick="openRecordViewForDate('${dateStr}')" class="bg-lime text-black px-5 py-3 rounded-full text-xs font-extrabold">+ Catat di ${shortDate(dateStr)}</button>
+      </div>
+    ` : '')}
+  `;
 }
 
-function renderTrends12Chart(trend) {
-  const ctx = document.getElementById('trends12Chart').getContext('2d');
-  if (state.trends12Instance) state.trends12Instance.destroy();
-  state.trends12Instance = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: trend.labels,
-      datasets: [
-        { label: 'Income', data: trend.dataIn, borderColor: '#ccff00', borderWidth: 2.5, tension: 0.4, pointRadius: 2 },
-        { label: 'Expense', data: trend.dataOut, borderColor: '#ffffff', borderWidth: 2, tension: 0.4, pointRadius: 2 }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { display: false }, ticks: { color: '#8e8e93', font: { size: 9 } } },
-        y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#8e8e93', font: { size: 9 }, callback: v => rpShort(v) } }
-      }
-    }
-  });
-}
-
-function renderDonutChart(categories) {
-  const ctx = document.getElementById('donutChart').getContext('2d');
-  if (state.donutInstance) state.donutInstance.destroy();
-  const hasData = categories && categories.length > 0;
-  const palette = ['#ccff00', '#3b82f6', '#f59e0b', '#ec4899', '#a1a1aa'];
-
-  state.donutInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: hasData ? categories.slice(0, 5).map(c => c.category) : ['Empty'],
-      datasets: [{
-        data: hasData ? categories.slice(0, 5).map(c => c.amount) : [1],
-        backgroundColor: hasData ? palette : ['#27272a'],
-        borderWidth: 0
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '72%',
-      plugins: { legend: { display: false } }
-    }
-  });
-}
-
-async function exportPdfReport() {
-  showToast('Menyiapkan laporan PDF DompetKu...', 'info');
-  try {
-    const r = await api('webExportPdf', state.token, state.selectedYm);
-    if (!r.success) return showToast(r.message || 'Gagal membuat PDF', 'error');
-
-    const byteChars = atob(r.base64);
-    const byteNums = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) {
-      byteNums[i] = byteChars.charCodeAt(i);
-    }
-    const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = r.filename || `DompetKu_Laporan_${state.selectedYm}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-    showToast('Laporan PDF berhasil diunduh!', 'success');
-  } catch (e) {
-    showToast('Error PDF: ' + e.message, 'error');
-  }
+function openRecordViewForDate(dateStr) {
+  openRecordView();
+  state.txDate = dateStr;
+  document.getElementById('picked-date-label').textContent = `${shortDate(dateStr)}, ${state.txTime}`;
 }
 
 // ==============================================================================
