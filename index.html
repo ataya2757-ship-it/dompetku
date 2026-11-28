@@ -1582,10 +1582,14 @@ const AVAILABLE_APPS = [
 ];
 
 async function loadAllowedApps() {
+  // Render langsung dengan default agar tidak kosong saat loading
+  renderAppList(['BCA', 'SeaBank', 'GoPay', 'OVO', 'DANA']);
   try {
     const r = await api('webGetAllowedApps', state.token);
-    if (r.success) renderAppList(r.apps || []);
-  } catch (e) {}
+    if (r && r.success) renderAppList(r.apps || []);
+  } catch (e) {
+    showToast('Gagal memuat filter aplikasi: ' + e.message, 'error');
+  }
 }
 
 function renderAppList(selected) {
