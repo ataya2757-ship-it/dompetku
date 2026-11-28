@@ -31,7 +31,7 @@ tailwind.config = {
   
   ::-webkit-scrollbar { display: none; }
   
-  /* UX: Slide Animations antar layar */
+  /* Slide Animations */
   .view-section { 
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     display: flex; flex-direction: column;
@@ -40,15 +40,11 @@ tailwind.config = {
     transition: opacity 0.3s ease, transform 0.3s ease;
     background: #0a0a0a; z-index: 10;
   }
-  .view-section.active { 
-    opacity: 1; pointer-events: auto; 
-    transform: translateX(0); z-index: 20;
-  }
-  /* UX: Slide dari bawah khusus untuk halaman Add */
+  .view-section.active { opacity: 1; pointer-events: auto; transform: translateX(0); z-index: 20; }
   #view-add { transform: translateY(100%); z-index: 30; }
   #view-add.active { transform: translateY(0); }
 
-  /* Layout SAVVR */
+  /* Layout */
   .top-dark { background: #0a0a0a; padding: 24px 20px; flex-shrink: 0; }
   .bottom-sheet { 
     background: #ffffff; color: #0a0a0a; 
@@ -69,13 +65,16 @@ tailwind.config = {
   .nav-plus { background: #ccff00; color: #000000; width: 54px; height: 54px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; box-shadow: 0 4px 15px rgba(204,255,0,0.4); transition: transform 0.2s; }
   .nav-plus:active { transform: scale(0.9); }
   
-  /* Custom Keypad UX */
-  .num-key { background: #ffffff; border-radius: 16px; padding: 20px 10px; font-size: 24px; font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: background 0.1s; user-select: none; }
-  .num-key:active { background: #e5e5ea; }
+  /* Custom Keypad (FIXED CONTRAST) */
+  .num-key { 
+    background: #f4f4f5; color: #000000; 
+    border-radius: 16px; padding: 20px 10px; font-size: 24px; font-weight: 700; 
+    transition: background 0.1s, transform 0.1s; user-select: none; 
+  }
+  .num-key:active { background: #e4e4e7; transform: scale(0.95); }
   .btn-save { background: #ccff00; color: #000000; border-radius: 16px; font-weight: bold; transition: transform 0.1s; }
   .btn-save:active { transform: scale(0.95); }
   
-  /* Hide Scrollbar Horizontal */
   .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
   
   /* Chips Selection */
@@ -104,17 +103,17 @@ tailwind.config = {
 
     <div id="login-form">
       <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider">Password</label>
-      <input id="login-pass" type="password" placeholder="password kamu" class="w-full mb-6 text-sm bg-gray-100 p-4 rounded-xl font-bold" onkeypress="if(event.key==='Enter')doLogin()">
+      <input id="login-pass" type="password" placeholder="password kamu" class="w-full mb-6 text-sm bg-gray-100 p-4 rounded-xl font-bold outline-none" onkeypress="if(event.key==='Enter')doLogin()">
       <button onclick="doLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform mb-4">Masuk</button>
       <p id="login-error" class="text-red-500 text-xs mt-3 hidden text-center font-bold"></p>
     </div>
 
     <div id="setup-form" class="hidden">
       <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider">Buat Password (min 6)</label>
-      <input id="setup-pass" type="password" placeholder="password baru" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold">
-      <input id="setup-pass2" type="password" placeholder="ulangi password" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold">
+      <input id="setup-pass" type="password" placeholder="password baru" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold outline-none">
+      <input id="setup-pass2" type="password" placeholder="ulangi password" class="w-full mb-3 text-sm bg-gray-100 p-4 rounded-xl font-bold outline-none">
       <label class="block text-xs font-bold text-textGray mb-2 uppercase tracking-wider mt-4">Link Spreadsheet</label>
-      <input id="setup-sheet" type="text" placeholder="Paste link Google Sheets" class="w-full mb-2 text-sm bg-gray-100 p-4 rounded-xl font-bold">
+      <input id="setup-sheet" type="text" placeholder="Paste link Google Sheets" class="w-full mb-2 text-sm bg-gray-100 p-4 rounded-xl font-bold outline-none">
       <p class="text-[11px] text-textGray mb-6">Share ke <span id="setup-email" class="text-black font-bold"></span> (Editor).</p>
       <button onclick="doSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform mb-4">Setup Aplikasi</button>
       <p id="setup-error" class="text-red-500 text-xs mt-3 hidden text-center font-bold"></p>
@@ -178,6 +177,18 @@ tailwind.config = {
     <!-- White Bottom Sheet (Transactions) -->
     <div class="bottom-sheet">
       <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 cursor-grab"></div>
+      
+      <!-- BUDGET PROGRESS BAR (NEW) -->
+      <div id="dash-budget-container" class="mb-6 hidden">
+        <div class="flex justify-between text-xs font-bold mb-2">
+          <span class="text-gray-500">Budget Bulan Ini</span>
+          <span id="dash-budget-pct" class="text-black">0%</span>
+        </div>
+        <div class="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
+          <div id="dash-budget-bar" class="bg-black h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-xl font-bold text-black">Recent Activity</h3>
         <button onclick="switchView('transactions')" class="text-sm font-bold text-textGray active:text-black">See all</button>
@@ -195,9 +206,7 @@ tailwind.config = {
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
         <span class="font-bold text-white">Record transaction</span>
-        <button class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white" onclick="alert('Fitur suara/foto segera hadir')">
-           <i data-lucide="camera" class="w-5 h-5 text-textGray"></i>
-        </button>
+        <div class="w-10 h-10"></div>
       </div>
 
       <!-- Toggle In/Out -->
@@ -240,18 +249,18 @@ tailwind.config = {
 
       <div class="flex-1"></div>
 
-      <!-- Custom Keypad Area -->
+      <!-- Custom Keypad Area (FIXED UI) -->
       <div class="bg-white rounded-t-[32px] p-4 pb-8 -mx-5 -mb-5 mt-4 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]">
         <div class="grid grid-cols-4 gap-2">
           <button class="num-key" onclick="pressNum('1')">1</button>
           <button class="num-key" onclick="pressNum('2')">2</button>
           <button class="num-key" onclick="pressNum('3')">3</button>
-          <button class="num-key flex items-center justify-center bg-gray-100" onclick="pressBackspace()"><i data-lucide="delete" class="w-6 h-6 text-black"></i></button>
+          <button class="num-key flex items-center justify-center" onclick="pressBackspace()"><i data-lucide="delete" class="w-6 h-6 text-black"></i></button>
           
           <button class="num-key" onclick="pressNum('4')">4</button>
           <button class="num-key" onclick="pressNum('5')">5</button>
           <button class="num-key" onclick="pressNum('6')">6</button>
-          <button class="num-key flex items-center justify-center bg-gray-100" onclick="clearNum()"><span class="text-lg font-bold text-black">C</span></button>
+          <button class="num-key flex items-center justify-center" onclick="clearNum()"><span class="text-lg font-bold">C</span></button>
           
           <button class="num-key" onclick="pressNum('7')">7</button>
           <button class="num-key" onclick="pressNum('8')">8</button>
@@ -295,7 +304,7 @@ tailwind.config = {
     </div>
   </section>
 
-  <!-- 4. TRANSACTIONS LIST VIEW -->
+  <!-- 4. TRANSACTIONS LIST VIEW (GROUPED BY DATE) -->
   <section id="view-transactions" class="view-section">
     <div class="top-dark pb-6">
       <div class="flex items-center justify-between mb-4">
@@ -312,7 +321,7 @@ tailwind.config = {
 
     <div class="bottom-sheet">
       <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
-      <div id="tx-list" class="space-y-3"></div>
+      <div id="tx-list" class="space-y-6"></div>
     </div>
   </section>
 
@@ -348,12 +357,17 @@ tailwind.config = {
           <i data-lucide="target" class="w-6 h-6 text-black"></i>
           <span class="font-bold text-black text-sm">Budget</span>
         </button>
+        <!-- FITUR EXPORT CSV -->
+        <button onclick="exportCSV()" class="bg-gray-100 rounded-2xl p-4 flex flex-col items-start gap-3 text-left active:bg-gray-200 transition-colors">
+          <i data-lucide="download" class="w-6 h-6 text-black"></i>
+          <span class="font-bold text-black text-sm">Export Excel</span>
+        </button>
       </div>
 
       <h3 class="text-sm font-bold text-textGray mb-3 uppercase tracking-wider">Keamanan</h3>
       <div class="bg-gray-100 rounded-2xl p-4 mb-8 flex flex-col gap-3">
-        <input id="pass-old" type="password" placeholder="Password lama" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4">
-        <input id="pass-new" type="password" placeholder="Password baru" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4">
+        <input id="pass-old" type="password" placeholder="Password lama" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4 outline-none">
+        <input id="pass-new" type="password" placeholder="Password baru" class="w-full bg-white border-none py-3 text-sm font-semibold rounded-xl px-4 outline-none">
         <button onclick="changePassword()" class="w-full bg-black text-white py-3 rounded-xl text-sm font-bold mt-1 active:scale-95 transition-transform">Ubah Password</button>
       </div>
 
@@ -390,16 +404,11 @@ tailwind.config = {
           <input id="notif-email-toggle" type="checkbox" onchange="toggleEmailNotif(this.checked)" class="w-5 h-5 accent-black rounded">
         </label>
 
-        <!-- FITUR AUTO-SYNC EMAIL -->
         <div class="pt-4">
           <p class="text-[11px] text-gray-500 mb-3 leading-relaxed">Otomatis catat transaksi dari email bank (SeaBank, BCA, dll) yang masuk ke Gmail kamu.</p>
           <button onclick="enableEmailSync()" class="w-full bg-lime text-black text-sm px-4 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-md">
             <i data-lucide="mail" class="w-4 h-4"></i> Aktifkan Auto-Sync Email
           </button>
-        </div>
-        
-        <div class="pt-3">
-           <button onclick="setupTriggers()" class="w-full bg-white text-black border border-gray-300 text-sm px-4 py-3 rounded-xl font-bold active:scale-95 transition-transform">Setup Trigger Email Harian</button>
         </div>
       </div>
     </div>
@@ -424,12 +433,8 @@ tailwind.config = {
 </div>
 
 <script>
-// ==========================================
-// KONFIGURASI API (Sudah disesuaikan dengan URL GAS kamu)
-// ==========================================
 const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
 
-// State Global
 const state = {
   token: localStorage.getItem('dompetku_token') || null,
   user: { name: 'Pengguna', email: '' },
@@ -587,8 +592,27 @@ async function loadDashboard() {
     document.getElementById('dash-out').textContent = rp(r.totalOut);
     document.getElementById('dash-streak').textContent = (r.streak || 0) + ' 🔥';
     document.getElementById('dash-month-label').textContent = r.ym + " Spending";
-    
     document.getElementById('dash-networth').textContent = Math.round(r.balance).toLocaleString('id-ID');
+
+    // Render Budget Progress
+    const budgets = r.budgets || {};
+    const budgetKeys = Object.keys(budgets);
+    if(budgetKeys.length > 0) {
+      document.getElementById('dash-budget-container').classList.remove('hidden');
+      // Hitung rata-rata progress
+      let totalPct = 0;
+      budgetKeys.forEach(k => totalPct += budgets[k].pct);
+      const avgPct = Math.min(100, Math.round(totalPct / budgetKeys.length));
+      
+      document.getElementById('dash-budget-pct').textContent = avgPct + '%';
+      const bar = document.getElementById('dash-budget-bar');
+      bar.style.width = avgPct + '%';
+      bar.className = avgPct >= 100 ? 'bg-red-500 h-full rounded-full transition-all duration-500' : 
+                      avgPct >= 80 ? 'bg-orange-500 h-full rounded-full transition-all duration-500' : 
+                      'bg-black h-full rounded-full transition-all duration-500';
+    } else {
+      document.getElementById('dash-budget-container').classList.add('hidden');
+    }
 
     const rEl = document.getElementById('dash-recent');
     if (!r.recent.length) {
@@ -721,45 +745,109 @@ async function saveTransaction(isAnother) {
   }
 }
 
-// Transactions List
+// Transactions List (GROUPED & EDITABLE)
 async function loadTransactions() {
   try {
     const r = await api('webGetAllTransactions', state.token);
     if (r.success) { state.transactions = r.data; renderTransactions(); }
   } catch(e){}
 }
+
 function renderTransactions() {
   const q = document.getElementById('tx-search').value.toLowerCase();
   const list = document.getElementById('tx-list');
   const filtered = state.transactions.filter(t => !q || t.desc.toLowerCase().includes(q));
   
   if (!filtered.length) {
-    list.innerHTML = '<div class="text-center py-10"><p class="text-gray-400 font-bold mb-1">No transactions</p></div>';
+    list.innerHTML = '<div class="text-center py-10"><i data-lucide="receipt" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i><p class="text-gray-400 font-bold mb-1">No transactions</p></div>';
+    if(window.lucide) lucide.createIcons();
     return;
   }
-  list.innerHTML = filtered.map(t => `
-    <div class="flex items-center justify-between p-4 bg-white rounded-2xl mb-2 border border-gray-100 shadow-sm">
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-xl">
-          ${t.type === 'Pemasukan' ? '💰' : '🛒'}
+
+  // Group by Date
+  const grouped = {};
+  filtered.forEach(t => {
+    if(!grouped[t.date]) grouped[t.date] = [];
+    grouped[t.date].push(t);
+  });
+
+  let html = '';
+  Object.keys(grouped).sort((a,b) => b.localeCompare(a)).forEach(date => {
+    const isToday = date === new Date().toISOString().split('T')[0];
+    const dateLabel = isToday ? 'Hari Ini' : shortDate(date);
+    
+    html += `<div class="mb-6">
+      <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">${dateLabel}</h4>
+      <div class="space-y-2">`;
+      
+    html += grouped[date].map(t => `
+      <div onclick="openEditTx('${t.id}')" class="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm active:scale-[0.98] transition-transform cursor-pointer">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-xl">
+            ${t.type === 'Pemasukan' ? '💰' : '🛒'}
+          </div>
+          <div>
+            <p class="font-bold text-black text-sm">${esc(t.desc)}</p>
+            <p class="text-xs text-gray-500">${esc(t.category)} • ${esc(t.wallet)}</p>
+          </div>
         </div>
-        <div>
-          <p class="font-bold text-black text-sm">${esc(t.desc)}</p>
-          <p class="text-xs text-gray-500">${shortDate(t.date)} • ${esc(t.category)} • ${esc(t.wallet)}</p>
+        <div class="text-right">
+          <p class="font-bold text-sm ${t.type === 'Pemasukan' ? 'text-green-500' : 'text-black'}">${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}</p>
         </div>
       </div>
-      <div class="text-right">
-        <p class="font-bold text-sm ${t.type === 'Pemasukan' ? 'text-green-500' : 'text-black'}">${t.type === 'Pemasukan' ? '+' : '-'}${rp(t.amount)}</p>
-        <button onclick="deleteTx('${t.id}')" class="text-[10px] text-red-500 font-bold mt-1">Hapus</button>
-      </div>
-    </div>
-  `).join('');
+    `).join('');
+    
+    html += `</div></div>`;
+  });
+  
+  list.innerHTML = html;
 }
+
+function openEditTx(id) {
+  const t = state.transactions.find(x => x.id === id);
+  if(!t) return;
+  
+  openModal(`
+    <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+    <h3 class="text-xl font-bold mb-4">Edit Transaksi</h3>
+    
+    <label class="block text-xs font-bold text-gray-500 mb-1">Nominal (Rp)</label>
+    <input id="edit-amount" type="number" value="${t.amount}" class="w-full mb-3 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+    
+    <label class="block text-xs font-bold text-gray-500 mb-1">Catatan</label>
+    <input id="edit-desc" type="text" value="${esc(t.desc)}" class="w-full mb-6 bg-gray-100 p-4 rounded-xl font-bold outline-none border border-transparent focus:border-black">
+    
+    <div class="flex gap-2">
+      <button onclick="deleteTx('${t.id}')" class="flex-1 bg-red-50 text-red-500 py-4 rounded-xl font-bold active:scale-95 transition-transform">Hapus</button>
+      <button onclick="submitEditTx('${t.id}', '${t.type}')" class="flex-[2] bg-lime text-black py-4 rounded-xl font-bold active:scale-95 transition-transform">Simpan Perubahan</button>
+    </div>
+  `);
+}
+
+async function submitEditTx(id, type) {
+  const amt = document.getElementById('edit-amount').value;
+  const desc = document.getElementById('edit-desc').value;
+  if(!amt || !desc) return showToast('Isi semua kolom', 'error');
+  
+  const finalText = `${type === 'Pemasukan' ? 'terima ' : ''}${desc} ${amt}`;
+  
+  showToast('Menyimpan...', 'info');
+  try {
+    const r = await api('webEditTransaction', state.token, id, finalText);
+    if(r.success){ 
+      closeModal(); showToast('Diperbarui', 'success'); 
+      loadTransactions(); loadDashboard(); 
+    } else {
+      showToast(r.message, 'error');
+    }
+  } catch(e){ showToast('Error: ' + e.message, 'error'); }
+}
+
 async function deleteTx(id) {
-  if(!confirm('Hapus transaksi?')) return;
+  if(!confirm('Hapus transaksi ini?')) return;
   try {
     const r = await api('webDeleteTransaction', state.token, id);
-    if(r.success){ showToast('Dihapus', 'success'); loadTransactions(); loadDashboard(); }
+    if(r.success){ closeModal(); showToast('Dihapus', 'success'); loadTransactions(); loadDashboard(); }
   } catch(e){}
 }
 
@@ -796,12 +884,11 @@ async function loadAnalytics() {
   } catch(e){}
 }
 
-// Notifications Logic & Email Sync
+// Notifications & Email Sync
 function updateNotifBadge(count) {
   const el = document.getElementById('notif-badge');
   if (count > 0) el.classList.remove('hidden'); else el.classList.add('hidden');
 }
-
 async function loadNotifications() {
   try {
     const r = await api('webGetNotifications', state.token);
@@ -821,7 +908,6 @@ async function loadNotifications() {
     if(window.lucide) lucide.createIcons();
   } catch(e){}
 }
-
 function requestNotifPermission() {
   if (Notification.permission === 'granted') return showToast('Sudah aktif', 'info');
   Notification.requestPermission().then(p => { if(p==='granted') showToast('Notif aktif', 'success'); });
@@ -829,31 +915,12 @@ function requestNotifPermission() {
 async function toggleEmailNotif(c) { await api('webUpdateProfile', state.token, { notifEmail: c }); }
 
 async function enableEmailSync() {
-  showToast('Mengaktifkan auto-sync email...', 'info');
+  showToast('Memindai email masuk...', 'info');
   try {
-    const trigger = await api('SETUP_EMAIL_TRIGGER');
-    if(!trigger.success) throw new Error(trigger.message);
-    
-    showToast('Memindai email masuk...', 'info');
     const scan = await api('scanEmailsForTransactions');
-    
-    if(scan.success) {
-      showToast(`✅ Berhasil! ${scan.count} transaksi dicatat.`, 'success');
-      loadDashboard();
-    } else {
-      showToast('Gagal scan: ' + scan.message, 'error');
-    }
-  } catch(e) {
-    showToast('Error: ' + e.message, 'error');
-  }
-}
-
-async function setupTriggers() {
-  showToast('Memasang trigger email harian...', 'info');
-  try {
-    const r = await api('webSetupTriggers', state.token);
-    showToast(r.message || 'Trigger dipasang', r.ok ? 'success' : 'error');
-  } catch (e) { showToast('Gagal: ' + e.message, 'error'); }
+    if(scan.success) { showToast(`✅ ${scan.count} transaksi dicatat.`, 'success'); loadDashboard(); }
+    else showToast('Gagal scan: ' + scan.message, 'error');
+  } catch(e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 async function loadProfileData() {}
@@ -863,6 +930,26 @@ async function changePassword() {
   if(!o||!n) return showToast('Isi password', 'error');
   const r = await api('webChangePassword', state.token, o, n);
   showToast(r.message, r.success ? 'success' : 'error');
+}
+
+// EXPORT CSV FUNCTION
+function exportCSV() {
+  if(!state.transactions.length) return showToast('Belum ada data', 'error');
+  
+  let csv = "Tanggal,Tipe,Kategori,Dompet,Nominal,Keterangan\n";
+  state.transactions.forEach(t => {
+    csv += `"${t.date}","${t.type}","${t.category}","${t.wallet}",${t.amount},"${t.desc.replace(/"/g, '""')}"\n`;
+  });
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  link.setAttribute("download", `Dompetku_Export_${new Date().toISOString().split('T')[0]}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('File berhasil diunduh', 'success');
 }
 
 // Modals
