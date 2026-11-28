@@ -1525,17 +1525,34 @@ async function loadNotifications() {
 
 async function enableEmailSync() {
   const btn = document.getElementById('btn-email-sync');
+  const origHTML = btn.innerHTML;
   btn.disabled = true;
-  showToast('Memindai email SeaBank...', 'info');
+  btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menyinkronkan...';
+  if (window.lucide) lucide.createIcons();
+
   try {
-    await api('webSetupTriggers', state.token);
-    const r = await api('webScanEmails', state.token);
-    if (r.success) showToast(`✅ ${r.count} transaksi SeaBank dicatat.`, 'success');
-    loadDashboard(true);
+    const [, scanRes] = await Promise.all([
+      api('webSetupTriggers', state.token),
+      api('webScanEmails', state.token)
+    ]);
+
+    if (scanRes.success) {
+      showToast(
+        scanRes.count > 0
+          ? `✅ ${scanRes.count} transaksi SeaBank dicatat!`
+          : '✅ Sinkronisasi selesai. Belum ada transaksi baru.',
+        'success'
+      );
+      if (scanRes.count > 0) loadDashboard(true);
+    } else {
+      showToast(scanRes.message || 'Gagal memindai email', 'error');
+    }
   } catch (e) {
     showToast(e.message, 'error');
   } finally {
     btn.disabled = false;
+    btn.innerHTML = origHTML;
+    if (window.lucide) lucide.createIcons();
   }
 }
 
