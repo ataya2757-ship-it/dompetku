@@ -3,19 +3,20 @@
   "short_name": "DOMPETKU",
   "description": "Smart Personal Finance Tracker",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://dummyimage.com/192x192/ccff00/0a0a0a.png&text=DOMPETKU",
+      "src": "https://placehold.co/192x192/ccff00/0a0a0a/png?text=D",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://dummyimage.com/512x512/ccff00/0a0a0a.png&text=DOMPETKU",
+      "src": "https://placehold.co/512x512/ccff00/0a0a0a/png?text=D",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
