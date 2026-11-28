@@ -716,7 +716,7 @@ tailwind.config = {
         <button type="button" onclick="switchView('explore')" class="w-10 h-10 rounded-2xl bg-lime flex items-center justify-center text-base font-extrabold text-black" id="ui-avatar-r">A</button>
         <h1 class="text-base font-extrabold text-white">Reports</h1>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="exportCsvReport()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90" title="Export CSV">
+          <button type="button" onclick="exportPdfReport()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-white active:scale-90" title="Export CSV">
             <i data-lucide="download" class="w-4 h-4"></i>
           </button>
           <button type="button" onclick="openAIDrawer()" class="w-10 h-10 rounded-full bg-bgCard border border-white/10 flex items-center justify-center text-lime active:scale-90" title="AI Insight">
@@ -2276,18 +2276,32 @@ function renderDonutChart(categories) {
   });
 }
 
-function exportCsvReport() {
-  const rows = state.transactions.length ? state.transactions : ((state.dashboardData && state.dashboardData.recent) || []);
-  if (!rows.length) return showToast('Belum ada data untuk diekspor', 'error');
-  const csv = ['Tanggal,Tipe,Kategori,Dompet,Nominal,Keterangan']
-    .concat(rows.map(r => `${r.date},${r.type},${r.category},${r.wallet},${r.amount},"${String(r.desc).replace(/"/g, '""')}"`))
-    .join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `DOMPETKU_${state.selectedYm}.csv`;
-  a.click();
-  showToast('Laporan CSV diunduh!', 'success');
+async function exportPdfReport() {
+  showToast('Menyiapkan laporan PDF DompetKu...', 'info');
+  try {
+    const r = await api('webExportPdf', state.token, state.selectedYm);
+    if (!r.success) return showToast(r.message || 'Gagal membuat PDF', 'error');
+
+    const byteChars = atob(r.base64);
+    const byteNums = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      byteNums[i] = byteChars.charCodeAt(i);
+    }
+    const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = r.filename || `DompetKu_Laporan_${state.selectedYm}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    showToast('Laporan PDF berhasil diunduh!', 'success');
+  } catch (e) {
+    showToast('Error PDF: ' + e.message, 'error');
+  }
 }
 
 // ==============================================================================
