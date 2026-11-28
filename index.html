@@ -6,9 +6,77 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23ccff00'/%3E%3Cg transform='translate(128, 128) scale(10.6667)' fill='none' stroke='%230a0a0a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23ccff00'/%3E%3Cg transform='translate(128, 128) scale(10.6667)' fill='none' stroke='%230a0a0a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" id="pwa-manifest" href="./manifest.json">
+<link rel="icon" id="pwa-favicon" type="image/png">
+<link rel="apple-touch-icon" id="pwa-apple-icon">
+<script>
+(function generateDompetkuPngIcons() {
+  function createIconPng(size) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const r = size * 0.22;
+
+    ctx.fillStyle = '#ccff00';
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(size - r, 0);
+    ctx.quadraticCurveTo(size, 0, size, r);
+    ctx.lineTo(size, size - r);
+    ctx.quadraticCurveTo(size, size, size - r, size);
+    ctx.lineTo(r, size);
+    ctx.quadraticCurveTo(0, size, 0, size - r);
+    ctx.lineTo(0, r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    const scale = (size * 0.52) / 24;
+    const offset = (size - 24 * scale) / 2;
+    ctx.save();
+    ctx.translate(offset, offset);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#0a0a0a';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const p1 = new Path2D('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1');
+    const p2 = new Path2D('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4');
+    ctx.stroke(p1);
+    ctx.stroke(p2);
+    ctx.restore();
+
+    return canvas.toDataURL('image/png');
+  }
+
+  try {
+    const png192 = createIconPng(192);
+    const png512 = createIconPng(512);
+
+    document.getElementById('pwa-favicon').href = png192;
+    document.getElementById('pwa-apple-icon').href = png512;
+
+    const manifestObj = {
+      name: 'DOMPETKU',
+      short_name: 'DOMPETKU',
+      description: 'Smart Personal Finance Tracker',
+      start_url: window.location.href.split('?')[0],
+      display: 'standalone',
+      background_color: '#0a0a0a',
+      theme_color: '#0a0a0a',
+      orientation: 'portrait',
+      icons: [
+        { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+  } catch (e) {}
+})();
+</script>
 <title>DOMPETKU</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
@@ -43,7 +111,6 @@ tailwind.config = {
   }
   ::-webkit-scrollbar { display: none; }
 
-  /* 60FPS GPU-Accelerated View Transitions (SAVVR Feel) */
   .view-section {
     position: absolute;
     inset: 0;
@@ -66,7 +133,6 @@ tailwind.config = {
     z-index: 20;
   }
 
-  /* Modal Slide-Up Sheet (#view-add) */
   #view-add {
     transform: translate3d(0, 100%, 0);
     opacity: 1;
@@ -77,7 +143,6 @@ tailwind.config = {
     transform: translate3d(0, 0, 0);
   }
 
-  /* SAVVR Signature Dual-Tone Layout */
   .top-dark {
     background: #0a0a0a;
     padding: max(18px, env(safe-area-inset-top)) 20px 28px 20px;
@@ -89,7 +154,7 @@ tailwind.config = {
     border-radius: 34px 34px 0 0;
     flex: 1;
     overflow-y: auto;
-    padding: 16px 20px 115px 20px;
+    padding: 16px 20px 130px 20px;
     position: relative;
     z-index: 20;
     margin-top: -18px;
@@ -97,7 +162,6 @@ tailwind.config = {
     overscroll-behavior-y: contain;
   }
 
-  /* Floating Pill Bottom Nav */
   .nav-container {
     position: fixed;
     bottom: max(18px, env(safe-area-inset-bottom));
@@ -142,7 +206,6 @@ tailwind.config = {
   }
   .nav-plus:active { transform: scale(0.88) rotate(90deg); }
 
-  /* SAVVR Tactile Custom Keypad */
   .num-key {
     background: #f5f5f7;
     color: #0a0a0a;
@@ -170,7 +233,6 @@ tailwind.config = {
   }
   .btn-save:active { transform: scale(0.93); background: #b8e600; }
 
-  /* Category Chips */
   .chip {
     background: #18181b;
     color: #ffffff;
@@ -186,13 +248,12 @@ tailwind.config = {
     transform: scale(1.03);
   }
 
-  /* Bottom Drawer Modal */
   .drawer-backdrop {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(4px);
-    z-index: 60;
+    z-index: 75;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease;
@@ -207,7 +268,7 @@ tailwind.config = {
     color: #0a0a0a;
     border-radius: 32px 32px 0 0;
     padding: 16px 20px max(28px, env(safe-area-inset-bottom)) 20px;
-    z-index: 65;
+    z-index: 80;
     transform: translate3d(0, 100%, 0);
     transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
     max-height: 88dvh;
@@ -215,7 +276,6 @@ tailwind.config = {
   }
   .drawer-panel.open { transform: translate3d(0, 0, 0); }
 
-  /* Shimmer Skeleton */
   .skeleton {
     background: linear-gradient(90deg, #f0f0f2 25%, #e4e4e7 50%, #f0f0f2 75%);
     background-size: 200% 100%;
@@ -250,7 +310,7 @@ tailwind.config = {
     <div id="login-form">
       <label class="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">Password Akses</label>
       <input id="login-pass" type="password" placeholder="••••••••" class="w-full mb-6 text-base bg-gray-100 p-4 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-black" onkeypress="if(event.key==='Enter')doLogin()">
-      <button id="btn-login" onclick="doLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Masuk ke Dompet</button>
+      <button type="button" id="btn-login" onclick="doLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Masuk ke Dompet</button>
     </div>
 
     <div id="setup-form" class="hidden">
@@ -259,7 +319,7 @@ tailwind.config = {
       <input id="setup-pass2" type="password" placeholder="Ulangi password" class="w-full mb-4 text-sm bg-gray-100 p-4 rounded-2xl font-bold outline-none">
       <label class="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">Link Google Spreadsheet</label>
       <input id="setup-sheet" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full mb-6 text-sm bg-gray-100 p-4 rounded-2xl font-bold outline-none">
-      <button id="btn-setup" onclick="doSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Mulai Sekarang</button>
+      <button type="button" id="btn-setup" onclick="doSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Mulai Sekarang</button>
     </div>
   </div>
 </div>
@@ -279,13 +339,13 @@ tailwind.config = {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="offline-pill" onclick="flushOfflineQueue()" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold">
+          <button type="button" id="offline-pill" onclick="flushOfflineQueue()" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold">
             <span id="offline-count">0</span> Pending
           </button>
-          <button onclick="openAIDrawer()" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center active:scale-90 transition-transform" title="Tanya AI">
+          <button type="button" onclick="openAIDrawer()" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center active:scale-90 transition-transform" title="Tanya AI">
             <i data-lucide="sparkles" class="w-5 h-5 text-lime"></i>
           </button>
-          <button onclick="switchView('notifications')" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center relative active:scale-90 transition-transform">
+          <button type="button" onclick="switchView('notifications')" class="w-11 h-11 rounded-full bg-bgCard border border-white/10 flex items-center justify-center relative active:scale-90 transition-transform">
             <i data-lucide="bell" class="w-5 h-5 text-white"></i>
             <span id="notif-badge" class="hidden absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-lime ring-2 ring-bgCard"></span>
           </button>
@@ -295,12 +355,12 @@ tailwind.config = {
       <p class="text-textGray text-xs font-medium mb-1">Total balance</p>
       <h1 class="text-4xl font-extrabold tracking-tight mb-4" id="dash-balance">IDR 0</h1>
 
-      <!-- Action Pills (SAVVR Style) -->
+      <!-- Action Pills -->
       <div class="flex gap-3 mb-4">
-        <button onclick="switchView('add')" class="flex-1 bg-lime text-black py-3.5 rounded-full font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-[0_4px_16px_rgba(204,255,0,0.28)]">
+        <button type="button" onclick="switchView('add')" class="flex-1 bg-lime text-black py-3.5 rounded-full font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-[0_4px_16px_rgba(204,255,0,0.28)]">
           <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i> Record
         </button>
-        <button onclick="openTransferDrawer()" class="flex-1 bg-bgCard text-white border border-white/10 py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
+        <button type="button" onclick="openTransferDrawer()" class="flex-1 bg-bgCard text-white border border-white/10 py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-transform">
           <i data-lucide="arrow-right-left" class="w-4 h-4 text-lime"></i> Transfer
         </button>
       </div>
@@ -309,11 +369,11 @@ tailwind.config = {
       <div class="bg-bgCard border border-white/5 rounded-3xl p-4">
         <div class="flex items-center justify-between mb-1">
           <div class="flex items-center gap-2">
-            <button onclick="changeMonth(-1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
+            <button type="button" onclick="changeMonth(-1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
             </button>
             <p class="text-textGray text-xs font-bold" id="dash-month-label">Bulan Ini</p>
-            <button onclick="changeMonth(1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
+            <button type="button" onclick="changeMonth(1)" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-textGray active:scale-90">
               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -341,7 +401,7 @@ tailwind.config = {
       <!-- Wallets Horizontal Strip -->
       <div class="flex items-center justify-between mb-2.5">
         <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Wallets</h3>
-        <button onclick="openWalletDrawer()" class="text-xs font-bold text-black">+ Kelola</button>
+        <button type="button" onclick="openWalletDrawer()" class="text-xs font-bold text-black">+ Kelola</button>
       </div>
       <div id="dash-wallets" class="flex gap-2.5 overflow-x-auto pb-3 mb-5"></div>
 
@@ -349,7 +409,7 @@ tailwind.config = {
       <div id="dash-goals-section" class="hidden mb-5">
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Target Tabungan</h3>
-          <button onclick="openGoalDrawer()" class="text-xs font-bold text-black">+ Target</button>
+          <button type="button" onclick="openGoalDrawer()" class="text-xs font-bold text-black">+ Target</button>
         </div>
         <div id="dash-goals" class="space-y-2.5"></div>
       </div>
@@ -358,7 +418,7 @@ tailwind.config = {
       <div id="dash-recurring-section" class="hidden mb-5">
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider">Tagihan Rutin</h3>
-          <button onclick="openRecurringDrawer()" class="text-xs font-bold text-black">+ Rutin</button>
+          <button type="button" onclick="openRecurringDrawer()" class="text-xs font-bold text-black">+ Rutin</button>
         </div>
         <div id="dash-recurrings" class="flex gap-2.5 overflow-x-auto pb-2"></div>
       </div>
@@ -366,7 +426,7 @@ tailwind.config = {
       <!-- Recent Activity -->
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-lg font-extrabold text-black">Recent Activity</h3>
-        <button onclick="switchView('transactions')" class="text-xs font-bold text-gray-500">Lihat Semua</button>
+        <button type="button" onclick="switchView('transactions')" class="text-xs font-bold text-gray-500">Lihat Semua</button>
       </div>
       <div id="dash-recent" class="space-y-2.5"></div>
     </div>
@@ -376,19 +436,19 @@ tailwind.config = {
   <section id="view-add" class="view-section bg-bgDark">
     <div class="px-5 pt-[max(16px,env(safe-area-inset-top))] pb-3 flex flex-col h-full">
       <div class="flex justify-between items-center mb-3">
-        <button onclick="closeAddView()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90 transition-transform">
+        <button type="button" onclick="closeAddView()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90 transition-transform">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
         <span class="font-bold text-sm text-white" id="add-view-title">Record transaction</span>
-        <button onclick="openQuickNLDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90 transition-transform" title="Input Teks AI">
+        <button type="button" onclick="openQuickNLDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90 transition-transform" title="Input Teks AI">
           <i data-lucide="wand-2" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Out / In Toggle -->
       <div class="bg-bgCard rounded-full p-1 flex mb-3">
-        <button class="flex-1 bg-white text-black py-2 rounded-full font-bold text-xs transition-all" id="btn-type-out">Expense (Out)</button>
-        <button class="flex-1 text-textGray py-2 rounded-full font-bold text-xs transition-all" id="btn-type-in">Income (In)</button>
+        <button type="button" class="flex-1 bg-white text-black py-2 rounded-full font-bold text-xs transition-all" id="btn-type-out">Expense (Out)</button>
+        <button type="button" class="flex-1 text-textGray py-2 rounded-full font-bold text-xs transition-all" id="btn-type-in">Income (In)</button>
       </div>
 
       <!-- Amount Display -->
@@ -412,7 +472,7 @@ tailwind.config = {
       <!-- Note Input -->
       <div class="flex items-center gap-2 mb-2">
         <input type="text" id="add-desc" placeholder="Catatan (misal: Kopi Susu, Gaji)" class="flex-1 bg-bgCard text-white placeholder-textGray text-xs rounded-xl px-4 py-3 border border-white/5 outline-none font-medium">
-        <button id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-lime bg-bgCard border border-lime/30 px-3.5 py-3 rounded-xl active:scale-95 whitespace-nowrap">+ Lagi</button>
+        <button type="button" id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-lime bg-bgCard border border-lime/30 px-3.5 py-3 rounded-xl active:scale-95 whitespace-nowrap">+ Lagi</button>
       </div>
 
       <div class="flex-1"></div>
@@ -420,27 +480,27 @@ tailwind.config = {
       <!-- SAVVR White Curved Keypad Panel -->
       <div class="bg-white rounded-t-[32px] p-4 pb-[max(20px,env(safe-area-inset-bottom))] -mx-5 -mb-3 shadow-[0_-10px_35px_rgba(0,0,0,0.6)]">
         <div class="grid grid-cols-4 gap-2">
-          <button class="num-key" onclick="pressNum('1')">1</button>
-          <button class="num-key" onclick="pressNum('2')">2</button>
-          <button class="num-key" onclick="pressNum('3')">3</button>
-          <button class="num-key !bg-gray-200" onclick="pressBackspace()"><i data-lucide="delete" class="w-5 h-5 text-black"></i></button>
+          <button type="button" class="num-key" onclick="pressNum('1')">1</button>
+          <button type="button" class="num-key" onclick="pressNum('2')">2</button>
+          <button type="button" class="num-key" onclick="pressNum('3')">3</button>
+          <button type="button" class="num-key !bg-gray-200" onclick="pressBackspace()"><i data-lucide="delete" class="w-5 h-5 text-black"></i></button>
 
-          <button class="num-key" onclick="pressNum('4')">4</button>
-          <button class="num-key" onclick="pressNum('5')">5</button>
-          <button class="num-key" onclick="pressNum('6')">6</button>
-          <button class="num-key !bg-gray-200" onclick="clearNum()"><span class="text-base font-extrabold text-black">C</span></button>
+          <button type="button" class="num-key" onclick="pressNum('4')">4</button>
+          <button type="button" class="num-key" onclick="pressNum('5')">5</button>
+          <button type="button" class="num-key" onclick="pressNum('6')">6</button>
+          <button type="button" class="num-key !bg-gray-200" onclick="clearNum()"><span class="text-base font-extrabold text-black">C</span></button>
 
-          <button class="num-key" onclick="pressNum('7')">7</button>
-          <button class="num-key" onclick="pressNum('8')">8</button>
-          <button class="num-key" onclick="pressNum('9')">9</button>
-          <button id="btn-save-main" class="row-span-2 btn-save flex flex-col items-center justify-center p-2" onclick="saveTransaction(false)">
+          <button type="button" class="num-key" onclick="pressNum('7')">7</button>
+          <button type="button" class="num-key" onclick="pressNum('8')">8</button>
+          <button type="button" class="num-key" onclick="pressNum('9')">9</button>
+          <button type="button" id="btn-save-main" class="row-span-2 btn-save flex flex-col items-center justify-center p-2" onclick="saveTransaction(false)">
             <i data-lucide="check" class="w-6 h-6 mb-0.5 stroke-[2.5]"></i>
             <span class="text-sm font-extrabold">Save</span>
           </button>
 
-          <button class="num-key text-lg" onclick="pressNum('000')">000</button>
-          <button class="num-key" onclick="pressNum('0')">0</button>
-          <button class="num-key text-lg" onclick="pressNum('00')">00</button>
+          <button type="button" class="num-key text-lg" onclick="pressNum('000')">000</button>
+          <button type="button" class="num-key" onclick="pressNum('0')">0</button>
+          <button type="button" class="num-key text-lg" onclick="pressNum('00')">00</button>
         </div>
       </div>
     </div>
@@ -451,7 +511,7 @@ tailwind.config = {
     <div class="top-dark">
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-2xl font-extrabold">Transactions</h1>
-        <button onclick="switchView('add')" class="w-10 h-10 rounded-full bg-lime flex items-center justify-center text-black active:scale-90 transition-transform">
+        <button type="button" onclick="switchView('add')" class="w-10 h-10 rounded-full bg-lime flex items-center justify-center text-black active:scale-90 transition-transform">
           <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
         </button>
       </div>
@@ -460,16 +520,16 @@ tailwind.config = {
         <input id="tx-search" type="text" placeholder="Cari catatan, kategori, dompet..." oninput="renderTransactions()" class="w-full bg-bgCard text-white text-sm placeholder-textGray border border-white/5 pl-11 pr-4 py-3 rounded-2xl outline-none">
       </div>
       <div class="flex gap-2 overflow-x-auto">
-        <button onclick="setTxFilter('ALL')" data-filter="ALL" class="tx-filter-btn bg-lime text-black px-3.5 py-1.5 rounded-full text-xs font-bold">Semua</button>
-        <button onclick="setTxFilter('Pengeluaran')" data-filter="Pengeluaran" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pengeluaran</button>
-        <button onclick="setTxFilter('Pemasukan')" data-filter="Pemasukan" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pemasukan</button>
+        <button type="button" onclick="setTxFilter('ALL')" data-filter="ALL" class="tx-filter-btn bg-lime text-black px-3.5 py-1.5 rounded-full text-xs font-bold">Semua</button>
+        <button type="button" onclick="setTxFilter('Pengeluaran')" data-filter="Pengeluaran" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pengeluaran</button>
+        <button type="button" onclick="setTxFilter('Pemasukan')" data-filter="Pemasukan" class="tx-filter-btn bg-bgCard text-textGray px-3.5 py-1.5 rounded-full text-xs font-bold">Pemasukan</button>
       </div>
     </div>
 
     <div class="bottom-sheet">
       <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
       <div id="tx-list" class="space-y-2.5"></div>
-      <button onclick="clearAllTransactions()" class="w-full mt-8 bg-red-50 text-red-600 border border-red-100 py-3.5 rounded-2xl text-xs font-bold active:scale-95 transition-transform flex items-center justify-center gap-2">
+      <button type="button" onclick="clearAllTransactions()" class="w-full mt-8 bg-red-50 text-red-600 border border-red-100 py-3.5 rounded-2xl text-xs font-bold active:scale-95 transition-transform flex items-center justify-center gap-2">
         <i data-lucide="trash-2" class="w-4 h-4"></i> Bersihkan Semua Transaksi
       </button>
     </div>
@@ -483,7 +543,6 @@ tailwind.config = {
         <span id="analytics-month-badge" class="bg-bgCard text-lime text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/10">Bulan Ini</span>
       </div>
 
-      <!-- Aesthetic Chart Card -->
       <div class="bg-bgCard border border-white/5 rounded-3xl p-4">
         <div class="flex items-center justify-between mb-2">
           <p class="text-xs text-textGray font-semibold">Cashflow 6 Bulan Terakhir</p>
@@ -501,7 +560,6 @@ tailwind.config = {
     <div class="bottom-sheet">
       <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
 
-      <!-- Donut Breakdown Card -->
       <div id="donut-section" class="hidden bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-6">
         <h3 class="text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-3">Distribusi Pengeluaran</h3>
         <div class="flex items-center gap-4">
@@ -512,28 +570,26 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- Budget Management -->
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-extrabold text-black">Budget Bulanan</h3>
-        <button onclick="openBudgetDrawer()" class="bg-black text-lime text-xs font-bold px-3 py-1.5 rounded-full">+ Atur Budget</button>
+        <button type="button" onclick="openBudgetDrawer()" class="bg-black text-lime text-xs font-bold px-3 py-1.5 rounded-full">+ Atur Budget</button>
       </div>
       <div id="analytics-budgets" class="space-y-3 mb-6"></div>
 
-      <!-- Category Breakdown -->
       <h3 class="text-base font-extrabold text-black mb-3">Rincian Kategori</h3>
       <div id="analytics-categories" class="space-y-2.5"></div>
     </div>
   </section>
 
-  <!-- 5. NOTIFICATIONS & SETTINGS VIEW -->
+  <!-- 5. AUTOMATION & TOOLS VIEW -->
   <section id="view-notifications" class="view-section">
     <div class="top-dark">
       <div class="flex items-center justify-between">
-        <button onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
+        <button type="button" onclick="switchView('dashboard')" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </button>
         <h1 class="text-lg font-extrabold">Automation & Tools</h1>
-        <button onclick="openGoalDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90" title="Target Tabungan">
+        <button type="button" onclick="openGoalDrawer()" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90" title="Target Tabungan">
           <i data-lucide="target" class="w-5 h-5"></i>
         </button>
       </div>
@@ -542,14 +598,13 @@ tailwind.config = {
     <div class="bottom-sheet">
       <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
 
-      <!-- Quick Management Pills -->
       <div class="grid grid-cols-2 gap-2.5 mb-6">
-        <button onclick="openRecurringDrawer()" class="bg-black text-white p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
+        <button type="button" onclick="openRecurringDrawer()" class="bg-black text-white p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
           <i data-lucide="repeat" class="w-5 h-5 text-lime mb-1.5"></i>
           <p class="text-xs font-extrabold">Tagihan Rutin</p>
           <p class="text-[10px] text-gray-400">Auto-catat bulanan</p>
         </button>
-        <button onclick="openGoalDrawer()" class="bg-gray-100 text-black p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
+        <button type="button" onclick="openGoalDrawer()" class="bg-gray-100 text-black p-3.5 rounded-2xl text-left active:scale-95 transition-transform">
           <i data-lucide="target" class="w-5 h-5 text-black mb-1.5"></i>
           <p class="text-xs font-extrabold">Target Tabungan</p>
           <p class="text-[10px] text-gray-500">Goals & dana darurat</p>
@@ -559,27 +614,15 @@ tailwind.config = {
       <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Peringatan Anggaran</h3>
       <div id="notif-list" class="space-y-2.5 mb-6"></div>
 
-      <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Auto-Sync Email SeaBank</h3>
+      <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Auto-Sync Email Multi-Bank (1 Menit)</h3>
       <div class="bg-gray-100 rounded-2xl p-4 mb-6">
-        <p class="text-xs text-gray-600 mb-3 leading-relaxed">Memindai email notifikasi transaksi dari <b>SeaBank</b> secara otomatis setiap 15 menit menggunakan Gemini AI.</p>
-        <button id="btn-email-sync" onclick="enableEmailSync()" class="w-full bg-lime text-black text-xs px-4 py-3.5 rounded-xl font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-sm">
-          <i data-lucide="mail-check" class="w-4 h-4"></i> Sinkronkan & Aktifkan Trigger
+        <p class="text-xs text-gray-600 mb-3 leading-relaxed">Memindai email mutasi/transaksi dari <b>SeaBank, BCA, Mandiri, GoPay, DANA, & OVO</b> setiap 1 menit menggunakan Gemini AI.</p>
+        <button type="button" id="btn-email-sync" onclick="enableEmailSync()" class="w-full bg-lime text-black text-xs px-4 py-3.5 rounded-xl font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-sm">
+          <i data-lucide="mail-check" class="w-4 h-4"></i> Sinkronkan & Aktifkan Trigger 1 Menit
         </button>
       </div>
 
-      <h3 class="text-xs font-extrabold text-gray-400 mb-2.5 uppercase tracking-wider">Filter Notifikasi Android (Automate)</h3>
-      <div class="bg-gray-100 rounded-2xl p-4 mb-6">
-        <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-200">
-          <div>
-            <p class="text-xs font-bold text-black">Webhook Endpoint</p>
-            <p class="text-[11px] font-mono text-gray-500 truncate max-w-[190px]" id="webhook-token-display">••••••••••••</p>
-          </div>
-          <button onclick="copyWebhookInfo()" class="bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg active:scale-95">Salin URL</button>
-        </div>
-        <div id="app-list-container" class="space-y-3"></div>
-      </div>
-
-      <button onclick="doLogout()" class="w-full bg-red-50 text-red-600 py-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95">
+      <button type="button" onclick="doLogout()" class="w-full bg-red-50 text-red-600 py-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95">
         <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun
       </button>
     </div>
@@ -587,11 +630,11 @@ tailwind.config = {
 
   <!-- FLOATING BOTTOM NAVIGATION -->
   <div class="nav-container">
-    <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn active"><i data-lucide="home" class="w-5 h-5"></i></button>
-    <button onclick="switchView('transactions')" data-nav="transactions" class="nav-btn"><i data-lucide="receipt" class="w-5 h-5"></i></button>
-    <button onclick="switchView('add')" class="nav-plus"><i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i></button>
-    <button onclick="switchView('analytics')" data-nav="analytics" class="nav-btn"><i data-lucide="pie-chart" class="w-5 h-5"></i></button>
-    <button onclick="switchView('notifications')" data-nav="notifications" class="nav-btn"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn active"><i data-lucide="home" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('transactions')" data-nav="transactions" class="nav-btn"><i data-lucide="receipt" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('add')" class="nav-plus"><i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i></button>
+    <button type="button" onclick="switchView('analytics')" data-nav="analytics" class="nav-btn"><i data-lucide="pie-chart" class="w-5 h-5"></i></button>
+    <button type="button" onclick="switchView('notifications')" data-nav="notifications" class="nav-btn"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></button>
   </div>
 </div>
 
@@ -606,7 +649,7 @@ tailwind.config = {
 <div id="toast-container" class="fixed top-6 left-0 right-0 z-[100] px-4 space-y-2 pointer-events-none flex flex-col items-center"></div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyznB__Hzm3fvJ8K_tciX2TWT9DDB-yR7o6NMaHUXztLzZvCZCxAId38Ow68QI-YChb/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwpntIIcY7TH6n-DNkqsWIgU9uRWKhU3VShSNOCzsbTDJUpnFE1MHJtnun1vmBqWiAY/exec';
 
 const CAT_ICONS = {
   Makanan: '🍔', Transport: '🚗', Belanja: '🛍️', Tagihan: '⚡',
@@ -623,7 +666,6 @@ const state = {
   txFilter: 'ALL',
   dashboardData: null,
   analyticsData: null,
-  allowedApps: ['BCA', 'SeaBank', 'GoPay', 'OVO', 'DANA'],
   chartInstance: null,
   donutInstance: null,
   amountStr: '0',
@@ -902,7 +944,7 @@ function switchView(v) {
   if (v === 'dashboard') loadDashboard(false);
   if (v === 'transactions') loadTransactions();
   if (v === 'analytics') loadAnalytics();
-  if (v === 'notifications') { loadNotifications(); loadAllowedApps(); loadWebhookToken(); }
+  if (v === 'notifications') loadNotifications();
   if (v === 'add' && !state.editingId) { resetKeypad(); loadWalletsToDropdown(); }
 }
 
@@ -925,12 +967,17 @@ function changeMonth(delta) {
 async function loadDashboard(force = true) {
   try {
     const r = await api('webGetDashboard', state.token, force, state.selectedYm);
-    if (!r.success) return;
+    if (!r.success) {
+      if (r.message) showToast(r.message, 'error');
+      return;
+    }
     state.dashboardData = r;
     state.user.name = r.name || state.user.name;
     localStorage.setItem('dompetku_dash_cache', JSON.stringify(r));
     renderDashboard(r);
-  } catch (e) {}
+  } catch (e) {
+    showToast('Gagal memuat dashboard: ' + e.message, 'error');
+  }
 }
 
 function renderDashboard(r) {
@@ -947,7 +994,6 @@ function renderDashboard(r) {
   if (r.alerts && r.alerts.length > 0) badge.classList.remove('hidden');
   else badge.classList.add('hidden');
 
-  // Wallets Strip
   const wEl = document.getElementById('dash-wallets');
   const wallets = r.wallets || [];
   const bals = r.walletBalances || {};
@@ -958,7 +1004,6 @@ function renderDashboard(r) {
     </div>
   `).join('');
 
-  // Savings Goals
   const goals = r.goals || [];
   const gSec = document.getElementById('dash-goals-section');
   const gEl = document.getElementById('dash-goals');
@@ -986,7 +1031,6 @@ function renderDashboard(r) {
     gSec.classList.add('hidden');
   }
 
-  // Recurring Transactions Strip
   const recs = r.recurrings || [];
   const recSec = document.getElementById('dash-recurring-section');
   const recEl = document.getElementById('dash-recurrings');
@@ -1006,7 +1050,6 @@ function renderDashboard(r) {
     recSec.classList.add('hidden');
   }
 
-  // Recent Activity
   const rEl = document.getElementById('dash-recent');
   if (!r.recent || !r.recent.length) {
     rEl.innerHTML = '<div class="text-center py-8 text-gray-400 text-sm font-bold">Belum ada transaksi</div>';
@@ -1035,7 +1078,7 @@ function renderCategoryChips() {
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
   const container = document.getElementById('add-category-chips');
   container.innerHTML = cats.filter(c => c !== 'Transfer').map(c => `
-    <button class="chip px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 ${state.txCategory === c ? 'selected' : ''}" data-cat="${esc(c)}" onclick="selectCategory(this)">
+    <button type="button" class="chip px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 ${state.txCategory === c ? 'selected' : ''}" data-cat="${esc(c)}" onclick="selectCategory(this)">
       <span>${CAT_ICONS[c] || '📌'}</span> ${esc(c)}
     </button>
   `).join('');
@@ -1142,7 +1185,6 @@ async function saveTransaction(isAnother) {
     desc: document.getElementById('add-desc').value.trim() || state.txCategory
   };
 
-  // Jika sedang offline dan bukan mode edit, masukkan ke Offline Queue
   if (!navigator.onLine && !state.editingId) {
     const q = getOfflineQueue();
     q.push(payload);
@@ -1208,6 +1250,8 @@ async function loadTransactions() {
     if (r.success) {
       state.transactions = r.data || [];
       renderTransactions();
+    } else if (r.message) {
+      showToast(r.message, 'error');
     }
   } catch (e) {
     showToast(e.message, 'error');
@@ -1267,7 +1311,7 @@ async function deleteTx(id) {
       showToast('Transaksi dihapus', 'success');
       loadTransactions();
       loadDashboard(true);
-    }
+    } else showToast(r.message, 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1281,7 +1325,7 @@ async function clearAllTransactions() {
       state.transactions = [];
       renderTransactions();
       loadDashboard(true);
-    }
+    } else showToast(r.message, 'error');
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1291,13 +1335,18 @@ async function clearAllTransactions() {
 async function loadAnalytics() {
   try {
     const r = await api('webGetAnalytics', state.token, state.selectedYm);
-    if (!r.success) return;
+    if (!r.success) {
+      showToast(r.message || 'Gagal memuat analitik', 'error');
+      return;
+    }
     state.analyticsData = r;
     document.getElementById('analytics-month-badge').textContent = r.monthLabel || 'Bulan Ini';
     renderCashflowChart(r.trend);
     renderDonutChart(r.categories);
     renderAnalyticsDetails(r);
-  } catch (e) {}
+  } catch (e) {
+    showToast('Analitik error: ' + e.message, 'error');
+  }
 }
 
 function renderCashflowChart(trend) {
@@ -1480,14 +1529,17 @@ function openTxActionDrawer(id) {
       <p class="text-xs text-gray-500 mt-1">${shortDate(tx.date)} • ${esc(tx.category)} • ${esc(tx.wallet)}</p>
     </div>
     <div class="flex gap-3">
-      <button id="btn-edit-drawer-tx" class="flex-1 bg-black text-white py-3.5 rounded-2xl font-bold text-sm">Edit</button>
-      <button onclick="deleteTx('${esc(tx.id)}')" class="flex-1 bg-red-50 text-red-600 py-3.5 rounded-2xl font-bold text-sm">Hapus</button>
+      <button type="button" id="btn-edit-drawer-tx" class="flex-1 bg-black text-white py-3.5 rounded-2xl font-bold text-sm">Edit</button>
+      <button type="button" onclick="deleteTx('${esc(tx.id)}')" class="flex-1 bg-red-50 text-red-600 py-3.5 rounded-2xl font-bold text-sm">Hapus</button>
     </div>
   `);
-  document.getElementById('btn-edit-drawer-tx').onclick = () => {
-    closeDrawer();
-    startEditTx(tx);
-  };
+  const editBtn = document.getElementById('btn-edit-drawer-tx');
+  if (editBtn) {
+    editBtn.onclick = () => {
+      closeDrawer();
+      startEditTx(tx);
+    };
+  }
 }
 
 function openTransferDrawer() {
@@ -1516,7 +1568,7 @@ function openTransferDrawer() {
       </div>
     </div>
     <input id="tf-note" type="text" placeholder="Catatan transfer (opsional)" class="w-full mb-5 bg-gray-100 p-3.5 rounded-xl font-semibold text-sm outline-none">
-    <button onclick="submitTransfer()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Proses Transfer</button>
+    <button type="button" onclick="submitTransfer()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Proses Transfer</button>
   `);
   if (wallets.length > 1) document.getElementById('tf-to').value = wallets[1];
 }
@@ -1544,7 +1596,7 @@ function openQuickNLDrawer() {
     <h3 class="text-lg font-extrabold text-black mb-1">Smart AI Input</h3>
     <p class="text-xs text-gray-500 mb-4">Ketik transaksi sekaligus dalam bahasa sehari-hari. Contoh: <i>"Nasi padang 25rb BCA, bensin 30rb tunai"</i></p>
     <textarea id="nl-input" rows="3" placeholder="Tulis transaksi di sini..." class="w-full bg-gray-100 p-4 rounded-2xl text-sm font-semibold outline-none mb-4"></textarea>
-    <button onclick="submitQuickNL()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Ekstrak & Simpan</button>
+    <button type="button" onclick="submitQuickNL()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">Ekstrak & Simpan</button>
   `);
 }
 
@@ -1570,7 +1622,7 @@ function openAIDrawer() {
     <div id="ai-answer-box" class="hidden bg-gray-100 rounded-2xl p-4 text-xs text-gray-800 leading-relaxed mb-4 whitespace-pre-line font-medium"></div>
     <div class="flex gap-2">
       <input id="ai-question" type="text" placeholder="Misal: Pengeluaran terbesar bulan ini apa?" class="flex-1 bg-gray-100 px-4 py-3.5 rounded-2xl text-xs font-bold outline-none" onkeypress="if(event.key==='Enter')askAI()">
-      <button id="btn-ask-ai" onclick="askAI()" class="bg-lime text-black px-5 rounded-2xl font-extrabold text-xs active:scale-95">Tanya</button>
+      <button type="button" id="btn-ask-ai" onclick="askAI()" class="bg-lime text-black px-5 rounded-2xl font-extrabold text-xs active:scale-95">Tanya</button>
     </div>
   `);
 }
@@ -1599,13 +1651,13 @@ function openWalletDrawer() {
     <h3 class="text-lg font-extrabold text-black mb-3">Kelola Dompet</h3>
     <div class="flex gap-2 mb-4">
       <input id="new-wallet-name" type="text" placeholder="Nama dompet baru (misal: Mandiri)" class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
-      <button onclick="addWallet()" class="bg-lime text-black px-4 rounded-xl text-xs font-extrabold">Tambah</button>
+      <button type="button" onclick="addWallet()" class="bg-lime text-black px-4 rounded-xl text-xs font-extrabold">Tambah</button>
     </div>
     <div class="space-y-2">
       ${wallets.map(w => `
         <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl">
           <span class="text-xs font-extrabold text-black">${esc(w)}</span>
-          <button onclick="removeWallet('${esc(w)}')" class="text-xs text-red-500 font-bold">Hapus</button>
+          <button type="button" onclick="removeWallet('${esc(w)}')" class="text-xs text-red-500 font-bold">Hapus</button>
         </div>
       `).join('')}
     </div>
@@ -1614,19 +1666,24 @@ function openWalletDrawer() {
 
 async function addWallet() {
   const name = document.getElementById('new-wallet-name').value.trim();
-  if (!name) return;
+  if (!name) return showToast('Masukkan nama dompet', 'error');
   closeDrawer();
-  await api('webManageWallet', state.token, 'add', name);
-  showToast('Dompet ditambahkan', 'success');
-  loadDashboard(true);
+  showToast('Menambahkan dompet...', 'info');
+  try {
+    const r = await api('webManageWallet', state.token, 'add', name);
+    if (r.success) { showToast('Dompet ditambahkan', 'success'); loadDashboard(true); }
+    else showToast(r.message || 'Gagal menambah dompet', 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function removeWallet(name) {
   if (!confirm('Hapus dompet ' + name + '?')) return;
   closeDrawer();
-  await api('webManageWallet', state.token, 'remove', name);
-  showToast('Dompet dihapus', 'success');
-  loadDashboard(true);
+  try {
+    const r = await api('webManageWallet', state.token, 'remove', name);
+    if (r.success) { showToast('Dompet dihapus', 'success'); loadDashboard(true); }
+    else showToast(r.message || 'Gagal menghapus dompet', 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openBudgetDrawer() {
@@ -1637,7 +1694,7 @@ function openBudgetDrawer() {
       ${cats.filter(c => c !== 'Transfer' && c !== 'Gaji').map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
     </select>
     <input id="bg-amount" type="number" placeholder="Batas maksimal (Rp), isi 0 untuk hapus" class="w-full mb-4 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-    <button onclick="saveBudget()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Simpan Budget</button>
+    <button type="button" onclick="saveBudget()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Simpan Budget</button>
   `);
 }
 
@@ -1645,10 +1702,15 @@ async function saveBudget() {
   const cat = document.getElementById('bg-cat').value;
   const amt = Number(document.getElementById('bg-amount').value);
   closeDrawer();
-  await api('webManageBudget', state.token, amt > 0 ? 'set' : 'remove', cat, amt);
-  showToast('Budget diperbarui', 'success');
-  await loadDashboard(true);
-  loadAnalytics();
+  showToast('Menyimpan budget...', 'info');
+  try {
+    const r = await api('webManageBudget', state.token, amt > 0 ? 'set' : 'remove', cat, amt);
+    if (r.success) {
+      showToast('Budget diperbarui', 'success');
+      await loadDashboard(true);
+      loadAnalytics();
+    } else showToast(r.message || 'Gagal menyimpan budget', 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openGoalDrawer() {
@@ -1657,7 +1719,7 @@ function openGoalDrawer() {
     <input id="gl-name" type="text" placeholder="Nama target (misal: Dana Darurat, Laptop)" class="w-full mb-3 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
     <input id="gl-target" type="number" placeholder="Nominal target (Rp)" class="w-full mb-3 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
     <input id="gl-saved" type="number" placeholder="Saldo awal terkumpul (Rp)" value="0" class="w-full mb-4 bg-gray-100 p-3.5 rounded-xl text-xs font-bold outline-none">
-    <button onclick="saveGoal()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Buat Target</button>
+    <button type="button" onclick="saveGoal()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Buat Target</button>
   `);
 }
 
@@ -1667,9 +1729,12 @@ async function saveGoal() {
   const saved = Number(document.getElementById('gl-saved').value);
   if (!name || target <= 0) return showToast('Lengkapi nama & target', 'error');
   closeDrawer();
-  await api('webManageGoal', state.token, 'add', { name, target, saved, icon: '🎯' });
-  showToast('Target tabungan dibuat!', 'success');
-  loadDashboard(true);
+  showToast('Membuat target...', 'info');
+  try {
+    const r = await api('webManageGoal', state.token, 'add', { name, target, saved, icon: '🎯' });
+    if (r.success) { showToast('Target tabungan dibuat!', 'success'); loadDashboard(true); }
+    else showToast(r.message || 'Gagal membuat target', 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function openGoalDeposit(id, name) {
@@ -1678,27 +1743,31 @@ function openGoalDeposit(id, name) {
     <p class="text-xs text-gray-500 mb-4">Target: <b>${esc(name)}</b></p>
     <input id="gl-dep-amt" type="number" placeholder="Nominal setoran (Rp)" class="w-full mb-4 bg-gray-100 p-3.5 rounded-xl text-sm font-bold outline-none">
     <div class="flex gap-2">
-      <button onclick="depositGoal('${esc(id)}')" class="flex-1 bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Tambah Saldo</button>
-      <button onclick="deleteGoal('${esc(id)}')" class="bg-red-50 text-red-600 px-4 rounded-2xl text-xs font-bold">Hapus</button>
+      <button type="button" onclick="depositGoal('${esc(id)}')" class="flex-1 bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold">Tambah Saldo</button>
+      <button type="button" onclick="deleteGoal('${esc(id)}')" class="bg-red-50 text-red-600 px-4 rounded-2xl text-xs font-bold">Hapus</button>
     </div>
   `);
 }
 
 async function depositGoal(id) {
   const amount = Number(document.getElementById('gl-dep-amt').value);
-  if (amount <= 0) return;
+  if (amount <= 0) return showToast('Masukkan nominal setoran', 'error');
   closeDrawer();
-  await api('webManageGoal', state.token, 'deposit', { id, amount });
-  showToast('Tabungan bertambah!', 'success');
-  loadDashboard(true);
+  try {
+    const r = await api('webManageGoal', state.token, 'deposit', { id, amount });
+    if (r.success) { showToast('Tabungan bertambah!', 'success'); loadDashboard(true); }
+    else showToast(r.message, 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function deleteGoal(id) {
   if (!confirm('Hapus target tabungan ini?')) return;
   closeDrawer();
-  await api('webManageGoal', state.token, 'remove', { id });
-  showToast('Target dihapus', 'success');
-  loadDashboard(true);
+  try {
+    const r = await api('webManageGoal', state.token, 'remove', { id });
+    if (r.success) { showToast('Target dihapus', 'success'); loadDashboard(true); }
+    else showToast(r.message, 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // ==============================================================================
@@ -1730,7 +1799,7 @@ function openRecurringDrawer() {
           ${wallets.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('')}
         </select>
       </div>
-      <button onclick="saveRecurring()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold active:scale-95">Tambah Jadwal Rutin</button>
+      <button type="button" onclick="saveRecurring()" class="w-full bg-lime text-black py-3.5 rounded-2xl text-xs font-extrabold active:scale-95">Tambah Jadwal Rutin</button>
     </div>
     ${recs.length ? `
       <h4 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2">Daftar Aktif</h4>
@@ -1742,8 +1811,8 @@ function openRecurringDrawer() {
               <p class="text-[11px] font-bold text-gray-600">${rp(rc.amount)} • ${esc(rc.wallet)}</p>
             </div>
             <div class="flex gap-1.5">
-              <button onclick="runRecurringNow('${esc(rc.id)}')" class="bg-black text-lime text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Catat</button>
-              <button onclick="deleteRecurring('${esc(rc.id)}')" class="bg-red-50 text-red-600 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Hapus</button>
+              <button type="button" onclick="runRecurringNow('${esc(rc.id)}')" class="bg-black text-lime text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Catat</button>
+              <button type="button" onclick="deleteRecurring('${esc(rc.id)}')" class="bg-red-50 text-red-600 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Hapus</button>
             </div>
           </div>
         `).join('')}
@@ -1763,28 +1832,34 @@ async function saveRecurring() {
     return showToast('Isi nama, nominal, & tanggal (1-28)', 'error');
   }
   closeDrawer();
-  await api('webManageRecurring', state.token, 'add', { name, amount, dayOfMonth, type, category, wallet });
-  showToast('Jadwal rutin ditambahkan!', 'success');
-  loadDashboard(true);
+  try {
+    const r = await api('webManageRecurring', state.token, 'add', { name, amount, dayOfMonth, type, category, wallet });
+    if (r.success) { showToast('Jadwal rutin ditambahkan!', 'success'); loadDashboard(true); }
+    else showToast(r.message, 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function runRecurringNow(id) {
   closeDrawer();
-  const r = await api('webRunRecurringNow', state.token, id);
-  showToast(r.message, r.success ? 'success' : 'error');
-  if (r.success) loadDashboard(true);
+  try {
+    const r = await api('webRunRecurringNow', state.token, id);
+    showToast(r.message, r.success ? 'success' : 'error');
+    if (r.success) loadDashboard(true);
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function deleteRecurring(id) {
   if (!confirm('Hapus jadwal rutin ini?')) return;
   closeDrawer();
-  await api('webManageRecurring', state.token, 'remove', { id });
-  showToast('Jadwal rutin dihapus', 'success');
-  loadDashboard(true);
+  try {
+    const r = await api('webManageRecurring', state.token, 'remove', { id });
+    if (r.success) { showToast('Jadwal rutin dihapus', 'success'); loadDashboard(true); }
+    else showToast(r.message, 'error');
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // ==============================================================================
-// NOTIFICATIONS, EMAIL SYNC & AUTOMATE FILTER
+// NOTIFICATIONS & EMAIL SYNC
 // ==============================================================================
 async function loadNotifications() {
   try {
@@ -1804,7 +1879,9 @@ async function loadNotifications() {
       </div>
     `).join('');
     if (window.lucide) lucide.createIcons();
-  } catch (e) {}
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
 }
 
 async function enableEmailSync() {
@@ -1815,7 +1892,7 @@ async function enableEmailSync() {
   if (window.lucide) lucide.createIcons();
 
   try {
-    const [, scanRes] = await Promise.all([
+    const [trigRes, scanRes] = await Promise.all([
       api('webSetupTriggers', state.token),
       api('webScanEmails', state.token)
     ]);
@@ -1823,13 +1900,13 @@ async function enableEmailSync() {
     if (scanRes.success) {
       showToast(
         scanRes.count > 0
-          ? `✅ ${scanRes.count} transaksi SeaBank dicatat!`
-          : '✅ Sinkronisasi selesai. Belum ada transaksi baru.',
+          ? `✅ ${scanRes.count} transaksi email dicatat!`
+          : '✅ Trigger 1 menit aktif. Belum ada email transaksi baru.',
         'success'
       );
       if (scanRes.count > 0) loadDashboard(true);
     } else {
-      showToast(scanRes.message || 'Gagal memindai email', 'error');
+      showToast(scanRes.message || trigRes.message || 'Gagal memindai email', 'error');
     }
   } catch (e) {
     showToast(e.message, 'error');
@@ -1837,81 +1914,6 @@ async function enableEmailSync() {
     btn.disabled = false;
     btn.innerHTML = origHTML;
     if (window.lucide) lucide.createIcons();
-  }
-}
-
-let cachedWebhookUrl = '';
-async function loadWebhookToken() {
-  try {
-    const r = await api('webGetNotifToken', state.token);
-    if (r.success) {
-      document.getElementById('webhook-token-display').textContent = r.token;
-      cachedWebhookUrl = `${r.webhook}?action=notif&token=${r.token}`;
-    }
-  } catch (e) {}
-}
-
-function copyWebhookInfo() {
-  if (!cachedWebhookUrl) return;
-  navigator.clipboard.writeText(cachedWebhookUrl);
-  showToast('URL Webhook disalin!', 'success');
-}
-
-const AVAILABLE_APPS = [
-  { id: 'BCA', name: 'BCA Mobile', icon: '🏦' },
-  { id: 'SeaBank', name: 'SeaBank', icon: '🌊' },
-  { id: 'GoPay', name: 'GoPay', icon: '💸' },
-  { id: 'OVO', name: 'OVO', icon: '🟣' },
-  { id: 'DANA', name: 'DANA', icon: '🔵' }
-];
-
-async function loadAllowedApps() {
-  renderAppList(state.allowedApps);
-  try {
-    const r = await api('webGetAllowedApps', state.token);
-    if (r && r.success) {
-      state.allowedApps = r.apps || [];
-      renderAppList(state.allowedApps);
-    }
-  } catch (e) {
-    showToast('Gagal memuat filter aplikasi: ' + e.message, 'error');
-  }
-}
-
-function renderAppList(selected) {
-  const c = document.getElementById('app-list-container');
-  if (!c) return;
-  c.innerHTML = AVAILABLE_APPS.map(app => {
-    const chk = selected.includes(app.id);
-    return `
-      <label class="flex items-center justify-between py-1.5 cursor-pointer">
-        <div class="flex items-center gap-3">
-          <span class="text-lg">${app.icon}</span>
-          <span class="text-xs font-bold text-black">${app.name}</span>
-        </div>
-        <div class="relative">
-          <input type="checkbox" class="sr-only" onchange="toggleApp('${app.id}', this.checked)" ${chk ? 'checked' : ''}>
-          <div class="w-11 h-6 rounded-full transition-colors ${chk ? 'bg-black' : 'bg-gray-300'}"></div>
-          <div class="absolute left-1 top-1 w-4 h-4 rounded-full transition-transform ${chk ? 'translate-x-5 bg-lime' : 'bg-white'}"></div>
-        </div>
-      </label>
-    `;
-  }).join('');
-}
-
-async function toggleApp(id, chk) {
-  haptic(12);
-  if (chk) {
-    if (!state.allowedApps.includes(id)) state.allowedApps.push(id);
-  } else {
-    state.allowedApps = state.allowedApps.filter(a => a !== id);
-  }
-  renderAppList(state.allowedApps);
-  try {
-    await api('webUpdateAllowedApps', state.token, state.allowedApps);
-    showToast(`${id} ${chk ? 'Aktif' : 'Nonaktif'}`, 'success');
-  } catch (e) {
-    showToast(e.message, 'error');
   }
 }
 
