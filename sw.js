@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-v70';
+const CACHE_NAME = 'dompetku-v75';
 const STATIC_ASSETS = [
   './manifest.json'
 ];
@@ -22,33 +22,36 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  if (req.url.includes('script.google.com') || req.url.includes('script.googleusercontent.com')) {
+  const url = new URL(req.url);
+  // Abaikan semua request ke luar domain GitHub Pages (Google Docs, Sheets, Apps Script, CDN)
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+  if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req) || caches.match('./index.html'))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
   event.respondWith(
     caches.match(req).then(cached => {
-      const networkFetch = fetch(req).then(res => {
-        if (res && res.status === 200) {
+      return cached || fetch(req).then(res => {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }
         return res;
-      }).catch(() => cached);
-      return cached || networkFetch;
+      });
     })
   );
 });
