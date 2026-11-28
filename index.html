@@ -1,406 +1,245 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>DompetKu</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" id="pwa-favicon" type="image/png">
-<link rel="apple-touch-icon" id="pwa-apple-icon">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<script>
-tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
-      colors: {
-        bgDark: '#0a0a0a',
-        bgCard: '#18181b',
-        bgCardHover: '#222226',
-        lime: '#ccff00',
-        limeDark: '#b3e600',
-        textGray: '#8e8e93'
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DompetKu">
+  <title>DompetKu</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            bgDark: '#0a0a0a',
+            bgCard: '#161618',
+            lime: '#ccff00',
+            textGray: '#8e8e93'
+          }
+        }
       }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #0a0a0a; color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overscroll-behavior-y: none;
     }
-  }
-};
-</script>
-<script>
-(function setTabIcons() {
-  try {
-    const c = document.createElement('canvas');
-    c.width = 192; c.height = 192;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#ccff00';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(0, 0, 192, 192, 42);
-    else ctx.rect(0, 0, 192, 192);
-    ctx.fill();
-    ctx.save(); ctx.translate(46, 46); ctx.scale(4.16, 4.16);
-    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'));
-    ctx.stroke(new Path2D('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'));
-    ctx.restore();
-    const url = c.toDataURL('image/png');
-    document.getElementById('pwa-favicon').href = url;
-    document.getElementById('pwa-apple-icon').href = url;
-  } catch (e) {}
-})();
-</script>
-<title>DompetKu</title>
-<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-<script src="[https://cdn.jsdelivr.net/npm/chart.js@4.4.1](https://cdn.jsdelivr.net/npm/chart.js@4.4.1)"></script>
-<script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)"></script>
-<link href="[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)" rel="stylesheet">
-<script>
-tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
-      colors: {
-        bgDark: '#0a0a0a',
-        bgCard: '#18181b',
-        bgCardHover: '#222226',
-        lime: '#ccff00',
-        limeDark: '#b3e600',
-        textGray: '#8e8e93'
-      }
+
+    .view-section {
+      position: fixed; inset: 0; width: 100%; height: 100dvh;
+      display: none; flex-direction: column;
+      overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      background: #0a0a0a; z-index: 10;
     }
-  }
-}
-</script>
-<style>
-  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-  body {
-    background: #0a0a0a;
-    color: #ffffff;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    overflow: hidden;
-    user-select: none;
-  }
-  ::-webkit-scrollbar { display: none; }
+    .view-section.active { display: flex; z-index: 20; }
+    #view-add, #view-savvy, #view-transactions { z-index: 48; }
 
-  .view-section {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate3d(18px, 0, 0) scale(0.99);
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-    background: #0a0a0a;
-    z-index: 10;
-    will-change: transform, opacity;
-  }
-  .view-section.active {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate3d(0, 0, 0) scale(1);
-    z-index: 20;
-  }
+    .top-dark {
+      padding: max(16px, env(safe-area-inset-top)) 20px 24px 20px;
+      flex-shrink: 0; will-change: transform, opacity;
+    }
+    .bottom-sheet {
+      flex: 1; background: #ffffff; color: #0a0a0a;
+      border-top-left-radius: 32px; border-top-right-radius: 32px;
+      padding: 14px 20px 120px 20px; min-height: 55vh;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
+    }
+    .sheet-sticky-bar {
+      position: sticky; top: 0; background: #ffffff;
+      z-index: 15; padding-top: 2px; padding-bottom: 10px;
+    }
 
-  #view-add, #view-savvy, #view-transactions {
-    transform: translate3d(0, 100%, 0);
-    opacity: 1;
-    z-index: 48;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  #view-add.active, #view-savvy.active, #view-transactions.active {
-    transform: translate3d(0, 0, 0);
-  }
+    .snap-carousel {
+      display: flex; gap: 12px; overflow-x: auto;
+      scroll-snap-type: x mandatory; scrollbar-width: none;
+    }
+    .snap-carousel::-webkit-scrollbar { display: none; }
+    .snap-card { scroll-snap-align: start; flex-shrink: 0; }
 
-  .top-dark {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: #0a0a0a;
-    padding: max(14px, env(safe-area-inset-top)) 20px 28px 20px;
-    flex-shrink: 0;
-    transition: opacity 0.14s linear, transform 0.14s linear;
-    will-change: opacity, transform;
-  }
-  .bottom-sheet {
-    position: relative;
-    z-index: 20;
-    background: #ffffff;
-    color: #0a0a0a;
-    border-radius: 34px 34px 0 0;
-    min-height: calc(100dvh - 54px);
-    flex-shrink: 0;
-    padding: 14px 20px 140px 20px;
-    margin-top: -16px;
-    box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.55);
-  }
-  .sheet-sticky-bar {
-    position: sticky;
-    top: 0;
-    z-index: 25;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    padding-top: 4px;
-    padding-bottom: 10px;
-    margin-left: -20px;
-    margin-right: -20px;
-    padding-left: 20px;
-    padding-right: 20px;
-    border-radius: 34px 34px 0 0;
-  }
+    @keyframes tickerMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex; width: max-content;
+      animation: tickerMove 24s linear infinite;
+    }
 
-  .nav-container {
-    position: fixed;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: 92%;
-    max-width: 410px;
-    background: rgba(24, 24, 27, 0.94);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 7px 16px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
-    z-index: 40;
-  }
-  .nav-btn {
-    color: #8e8e93;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: color 0.2s, background-color 0.2s, transform 0.14s;
-  }
-  .nav-btn:active { transform: scale(0.88); }
-  .nav-btn.active {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
-  }
-  .nav-plus {
-    background: #ccff00;
-    color: #0a0a0a;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: 800;
-    box-shadow: 0 6px 20px rgba(204, 255, 0, 0.38);
-    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .nav-plus:active { transform: scale(0.88) rotate(90deg); }
+    .chip {
+      background: #161618; color: #d4d4d8;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap; transition: all 0.15s ease;
+    }
+    .chip.selected {
+      background: #ccff00; color: #0a0a0a;
+      border-color: #ccff00; font-weight: 800;
+    }
+    .num-key {
+      height: 52px; border-radius: 16px;
+      background: #f4f4f5; color: #0a0a0a;
+      font-size: 20px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none; transition: transform 0.08s ease, background 0.1s ease;
+    }
+    .num-key:active { transform: scale(0.94); background: #e4e4e7; }
+    .btn-save {
+      border-radius: 18px; background: #ccff00; color: #0a0a0a;
+      box-shadow: 0 6px 20px rgba(204, 255, 0, 0.35);
+      transition: transform 0.1s ease;
+    }
+    .btn-save:active { transform: scale(0.95); }
 
-  .num-key {
-    background: #f5f5f7;
-    color: #0a0a0a;
-    border-radius: 18px;
-    height: 54px;
-    font-size: 21px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.08s ease, background-color 0.12s ease;
-    touch-action: manipulation;
-  }
-  .num-key:active { background: #e2e2e7; transform: scale(0.92); }
-  .btn-save {
-    background: #ccff00;
-    color: #0a0a0a;
-    border-radius: 20px;
-    font-weight: 800;
-    box-shadow: 0 6px 18px rgba(204, 255, 0, 0.35);
-    transition: transform 0.1s ease, background-color 0.15s ease;
-  }
-  .btn-save:active { transform: scale(0.93); background: #b8e600; }
+    @keyframes blinkCursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .amount-cursor {
+      display: inline-block; width: 2.5px; height: 30px;
+      background: #ccff00; margin-left: 3px;
+      vertical-align: middle; animation: blinkCursor 1s infinite;
+    }
 
-  .chip {
-    background: #18181b;
-    color: #ffffff;
-    border: 1px solid rgba(255,255,255,0.08);
-    transition: all 0.18s ease;
-    white-space: nowrap;
-    min-height: 36px;
-  }
-  .chip.selected {
-    background: #ccff00;
-    color: #0a0a0a;
-    font-weight: 700;
-    border-color: #ccff00;
-    transform: scale(1.03);
-  }
+    .nav-container {
+      position: fixed; bottom: max(16px, env(safe-area-inset-bottom));
+      left: 16px; right: 16px; height: 68px;
+      background: rgba(22, 22, 24, 0.94);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9999px; display: flex;
+      align-items: center; justify-content: space-around;
+      padding: 0 10px; z-index: 40;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .nav-btn {
+      width: 44px; height: 44px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      color: #8e8e93; transition: all 0.2s ease;
+    }
+    .nav-btn.active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+    .nav-plus {
+      width: 54px; height: 54px; border-radius: 9999px;
+      background: #ccff00; color: #0a0a0a;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 22px rgba(204, 255, 0, 0.45);
+      transition: transform 0.15s ease;
+    }
+    .nav-plus:active { transform: scale(0.92); }
 
-  .drawer-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(4px);
-    z-index: 75;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.24s ease;
-  }
-  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-  .drawer-panel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: #ffffff;
-    color: #0a0a0a;
-    border-radius: 32px 32px 0 0;
-    padding: 14px 20px max(28px, env(safe-area-inset-bottom)) 20px;
-    z-index: 80;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-    max-height: 88dvh;
-    overflow-y: auto;
-  }
-  .drawer-panel.open { transform: translate3d(0, 0, 0); }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease; z-index: 60;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer-panel {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: #ffffff; color: #0a0a0a;
+      border-top-left-radius: 30px; border-top-right-radius: 30px;
+      padding: 14px 20px max(28px, env(safe-area-inset-bottom)) 20px;
+      max-height: 86dvh; overflow-y: auto;
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); z-index: 70;
+    }
+    .drawer-panel.open { transform: translateY(0); }
 
-  .snap-carousel {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    gap: 12px;
-    scroll-behavior: smooth;
-  }
-  .snap-card { scroll-snap-align: start; flex-shrink: 0; }
-
-  @keyframes tickerScroll {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-  .ticker-track {
-    display: flex;
-    width: max-content;
-    animation: tickerScroll 26s linear infinite;
-  }
-  @keyframes cursorBlink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-  .amount-cursor {
-    display: inline-block;
-    width: 2px;
-    height: 30px;
-    background: #ccff00;
-    vertical-align: middle;
-    margin-left: 2px;
-    animation: cursorBlink 1s infinite;
-  }
-  .skeleton {
-    background: linear-gradient(90deg, #f0f0f2 25%, #e4e4e7 50%, #f0f0f2 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.3s infinite;
-  }
-  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-</style>
+    @keyframes pulseSkel { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+    .skeleton { background: #e4e4e7; animation: pulseSkel 1.2s ease-in-out infinite; }
+  </style>
 </head>
-<body class="h-[100dvh] w-full relative">
+<body class="bg-bgDark text-white antialiased selection:bg-lime selection:text-black">
 
-<!-- SPLASH SCREEN (LOGO SVG INLINE INSTAN) -->
-<div id="loading-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-bgDark transition-opacity duration-300">
-  <div class="w-16 h-16 rounded-2xl bg-lime flex items-center justify-center shadow-[0_0_30px_rgba(204,255,0,0.4)] animate-bounce">
-    <svg class="w-8 h-8 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
-      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-    </svg>
-  </div>
-  <p class="text-xs font-extrabold tracking-widest text-white mt-4 uppercase">DompetKu</p>
+<!-- LOADING SCREEN -->
+<div id="loading-screen" class="fixed inset-0 bg-bgDark z-50 flex flex-col items-center justify-center transition-opacity duration-300">
+  <div class="w-16 h-16 rounded-3xl bg-lime text-black flex items-center justify-center text-3xl font-extrabold shadow-[0_0_30px_rgba(204,255,0,0.35)] mb-4">💸</div>
+  <h1 class="text-xl font-extrabold tracking-tight">DompetKu</h1>
+  <p class="text-xs text-textGray mt-1">Memuat ruang kerja keuangan...</p>
 </div>
 
 <!-- 1-TIME SETUP SCREEN -->
-<div id="setup-screen" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-bgDark overflow-y-auto">
-  <div class="p-8 pb-6">
-    <div class="w-14 h-14 rounded-2xl bg-lime flex items-center justify-center mb-5 shadow-lg">
-      <svg class="w-7 h-7 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
-        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-      </svg>
-    </div>
-    <h1 class="text-3xl font-extrabold text-white tracking-tight">DompetKu</h1>
-    <p class="text-textGray text-sm mt-1">Setup 1 kali · Data tersimpan di Spreadsheet Anda</p>
-  </div>
-  <div class="bg-white text-black rounded-t-[34px] p-6 pb-10 shadow-2xl">
-    <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Buat Password (Min. 6 Karakter)</label>
-    <input type="password" id="setup-pass" placeholder="Password baru" class="w-full mt-1.5 mb-3 bg-gray-100 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none focus:ring-2 focus:ring-black">
-    <input type="password" id="setup-pass2" placeholder="Ulangi password" class="w-full mb-4 bg-gray-100 rounded-2xl px-4 py-3.5 text-sm font-bold outline-none focus:ring-2 focus:ring-black">
+<div id="setup-screen" class="hidden fixed inset-0 bg-bgDark z-40 overflow-y-auto px-5 pt-[max(24px,env(safe-area-inset-top))] pb-10">
+  <div class="max-w-md mx-auto">
+    <div class="w-14 h-14 rounded-2xl bg-lime text-black flex items-center justify-center text-2xl font-extrabold mb-4">💸</div>
+    <h1 class="text-2xl font-extrabold tracking-tight mb-1">Selamat Datang di DompetKu</h1>
+    <p class="text-xs text-textGray mb-6 leading-relaxed">
+      Hubungkan Google Spreadsheet pribadi Anda sekali saja. Seluruh catatan keuangan tersimpan langsung di Google Drive Anda sendiri.
+    </p>
 
-    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Link Google Spreadsheet Anda</label>
-    <input type="url" id="setup-sheet" placeholder="[https://docs.google.com/spreadsheets/d/](https://docs.google.com/spreadsheets/d/)..." class="w-full mt-1.5 mb-2 bg-gray-100 rounded-2xl px-4 py-3.5 text-xs font-bold outline-none focus:ring-2 focus:ring-black">
-    <p class="text-[11px] text-gray-500 mb-5 leading-relaxed">Atur akses berbagi Spreadsheet ke <b>Anyone with the link → Editor</b> agar aplikasi dapat mencatat transaksi Anda.</p>
+    <div class="bg-white text-black rounded-3xl p-5 shadow-2xl space-y-3.5">
+      <div>
+        <label class="text-[11px] font-extrabold text-gray-500 uppercase">1. Buat Password Keamanan</label>
+        <input id="setup-pass" type="password" placeholder="Minimal 6 karakter" class="w-full mt-1 bg-gray-100 px-4 py-3.5 rounded-2xl text-xs font-bold outline-none">
+      </div>
+      <div>
+        <label class="text-[11px] font-extrabold text-gray-500 uppercase">2. Konfirmasi Password</label>
+        <input id="setup-pass2" type="password" placeholder="Ulangi password" class="w-full mt-1 bg-gray-100 px-4 py-3.5 rounded-2xl text-xs font-bold outline-none">
+      </div>
+      <div>
+        <label class="text-[11px] font-extrabold text-gray-500 uppercase">3. Link Google Spreadsheet</label>
+        <input id="setup-sheet" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full mt-1 bg-gray-100 px-4 py-3.5 rounded-2xl text-xs font-bold outline-none">
+      </div>
 
-    <button type="button" id="btn-setup" onclick="submitSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Mulai Sekarang</button>
-
-    <div class="grid grid-cols-2 gap-2 mt-3">
-      <a href="[https://docs.google.com/spreadsheets/create](https://docs.google.com/spreadsheets/create)" target="_blank" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold text-center flex items-center justify-center gap-1.5 active:scale-95">
-        📄 Buat Sheet Baru
+      <button type="button" id="btn-setup" onclick="submitSetup()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95 transition-transform shadow-md">
+        Mulai Sekarang
       </button>
-      <button type="button" onclick="openRestoreDrawer()" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 active:scale-95">
-        🔑 Pulihkan Akun Lama
-      </button>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="window.open('https://docs.google.com/spreadsheets/create', '_blank', 'noopener,noreferrer')" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold text-center flex items-center justify-center gap-1.5 active:scale-95">
+          📄 Buat Sheet Baru
+        </button>
+        <button type="button" onclick="openRestoreDrawer()" class="bg-gray-100 text-black py-3 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 active:scale-95">
+          🔑 Pulihkan Akun Lama
+        </button>
+      </div>
     </div>
   </div>
 </div>
 
 <!-- LOGIN SCREEN -->
-<div id="login-screen" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-bgDark">
-  <div class="p-8 pb-8">
-    <div class="w-14 h-14 rounded-2xl bg-lime flex items-center justify-center mb-5 shadow-lg">
-      <svg class="w-7 h-7 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
-        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-      </svg>
+<div id="login-screen" class="hidden fixed inset-0 bg-bgDark z-40 flex flex-col justify-center px-6">
+  <div class="max-w-sm mx-auto w-full">
+    <div class="w-14 h-14 rounded-2xl bg-lime text-black flex items-center justify-center text-2xl font-extrabold mb-4">🔒</div>
+    <h1 class="text-2xl font-extrabold mb-1">DompetKu Terkunci</h1>
+    <p class="text-xs text-textGray mb-6">Masukkan password Anda untuk membuka aplikasi.</p>
+
+    <div class="bg-white text-black rounded-3xl p-5 space-y-3 shadow-2xl">
+      <input id="login-pass" type="password" placeholder="Password Anda" class="w-full bg-gray-100 px-4 py-3.5 rounded-2xl text-sm font-bold outline-none" onkeypress="if(event.key==='Enter')submitLogin()">
+      <button type="button" id="btn-login" onclick="submitLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95">
+        Masuk
+      </button>
+      <button type="button" onclick="openRestoreDrawer()" class="w-full text-center text-xs font-bold text-gray-500 pt-1">
+        Pulihkan dengan Kode DK1
+      </button>
     </div>
-    <h1 class="text-3xl font-extrabold text-white tracking-tight">DompetKu</h1>
-    <p class="text-textGray text-sm mt-1">Masuk kembali ke akun pribadi Anda</p>
-  </div>
-  <div class="bg-white text-black rounded-t-[34px] p-6 pb-10 shadow-2xl">
-    <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-    <input type="password" id="login-pass" placeholder="Masukkan password Anda" class="w-full mb-4 bg-gray-100 rounded-2xl px-4 py-4 text-sm font-bold outline-none focus:ring-2 focus:ring-black" onkeypress="if(event.key==='Enter')submitLogin()">
-    <button type="button" id="btn-login" onclick="submitLogin()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-base active:scale-95 transition-transform shadow-md">Masuk</button>
-    <button type="button" onclick="openRestoreDrawer()" class="w-full mt-3 bg-gray-100 text-gray-700 py-3 rounded-xl text-xs font-extrabold">Pulihkan dari Kode Backup (DK1)</button>
   </div>
 </div>
 
-<!-- MAIN APP -->
-<div id="main-app" class="hidden w-full h-full relative overflow-hidden">
+<!-- MAIN APPLICATION -->
+<div id="main-app" class="hidden fixed inset-0 w-full h-[100dvh] bg-bgDark overflow-hidden">
 
-  <!-- 1. HOME / DASHBOARD VIEW -->
+  <!-- 1. DASHBOARD VIEW -->
   <section id="view-dashboard" class="view-section active">
-    <div class="top-dark !pb-6">
+    <div class="top-dark">
       <div class="flex items-center justify-between mb-3">
-        <button type="button" onclick="switchView('explore')" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black shadow-md active:scale-90 transition-transform" id="ui-avatar">U</button>
+        <button type="button" onclick="switchView('explore')" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black active:scale-90 transition-transform" id="ui-avatar">U</button>
 
         <div class="flex items-center gap-2">
-          <button type="button" id="offline-pill" onclick="flushOfflineQueue()" class="hidden bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold">
+          <button type="button" id="offline-pill" onclick="flushOfflineQueue()" class="hidden bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-full text-[10px] font-extrabold">
             <span id="offline-count">0</span> Pending
           </button>
 
@@ -531,7 +370,6 @@ tailwind.config = {
           </button>
         </div>
       </div>
-
       <div id="dash-recent" class="space-y-2.5 mt-1"></div>
     </div>
   </section>
@@ -553,7 +391,6 @@ tailwind.config = {
 
       <p class="text-textGray text-xs font-medium mb-1" id="wallets-subtitle">1 wallets · total balance</p>
       <h1 class="text-4xl font-extrabold tracking-tight mb-5" id="wallets-total-balance">IDR 0</h1>
-
       <div id="wallets-card-carousel" onscroll="onWalletCardScroll()" class="snap-carousel -mx-5 px-5 pb-1"></div>
     </div>
 
@@ -568,31 +405,22 @@ tailwind.config = {
 
       <div class="grid grid-cols-4 gap-2 my-4 text-center">
         <button type="button" onclick="openRecordView()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-          <div class="w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shadow-sm">
-            <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
-          </div>
+          <div class="w-12 h-12 rounded-full bg-lime text-black flex items-center justify-center shadow-sm"><i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i></div>
           <span class="text-[11px] font-bold text-black">Record</span>
         </button>
         <button type="button" onclick="openTransferDrawer()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
-            <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
-          </div>
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center"><i data-lucide="arrow-right-left" class="w-4 h-4"></i></div>
           <span class="text-[11px] font-bold text-black">Transfer</span>
         </button>
         <button type="button" onclick="openRecurringDrawer()" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
-            <i data-lucide="repeat" class="w-4 h-4"></i>
-          </div>
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center"><i data-lucide="repeat" class="w-4 h-4"></i></div>
           <span class="text-[11px] font-bold text-black">Recurring</span>
         </button>
         <button type="button" onclick="switchView('analytics')" class="flex flex-col items-center gap-1.5 active:scale-90 transition-transform">
-          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center">
-            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-          </div>
+          <div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center"><i data-lucide="bar-chart-2" class="w-4 h-4"></i></div>
           <span class="text-[11px] font-bold text-black">Analytics</span>
         </button>
       </div>
-
       <div id="wallet-tx-list" class="space-y-2.5"></div>
     </div>
   </section>
@@ -656,7 +484,6 @@ tailwind.config = {
           <span id="more-details-label">More details</span>
           <i id="more-details-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
         </button>
-
         <button type="button" id="btn-save-another" onclick="saveTransaction(true)" class="text-xs font-bold text-white bg-bgCard border border-white/10 px-4 py-2 rounded-full active:scale-95">Save &amp; another</button>
       </div>
 
@@ -770,9 +597,7 @@ tailwind.config = {
         </div>
         <p class="text-[11px] text-textGray font-medium">Net flow</p>
         <h2 class="text-3xl font-extrabold text-white mb-2" id="report-net-flow">IDR 0</h2>
-        <div class="h-32 w-full relative">
-          <canvas id="cashflowChart"></canvas>
-        </div>
+        <div class="h-32 w-full relative"><canvas id="cashflowChart"></canvas></div>
       </div>
 
       <div id="report-top-categories" class="hidden text-center py-2">
@@ -791,9 +616,7 @@ tailwind.config = {
 
       <div id="report-top-trends" class="hidden">
         <p class="text-xs font-bold text-textGray mb-2">12-month cashflow trends</p>
-        <div class="h-44 w-full relative">
-          <canvas id="trends12Chart"></canvas>
-        </div>
+        <div class="h-44 w-full relative"><canvas id="trends12Chart"></canvas></div>
       </div>
 
       <div id="report-top-budget" class="hidden">
@@ -816,9 +639,7 @@ tailwind.config = {
     </div>
 
     <div class="bottom-sheet">
-      <div class="sheet-sticky-bar">
-        <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-1"></div>
-      </div>
+      <div class="sheet-sticky-bar"><div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-1"></div></div>
       <div id="report-bottom-content" class="mt-2"></div>
     </div>
   </section>
@@ -848,15 +669,12 @@ tailwind.config = {
     </div>
 
     <div class="px-5 pt-5 pb-32 space-y-5">
-      <!-- BANNER INSTALL PWA -->
       <div id="pwa-install-banner" class="hidden bg-bgDark text-white rounded-3xl p-4 flex items-center justify-between shadow-md">
         <div>
           <p class="text-xs font-extrabold text-lime">Install Aplikasi DompetKu</p>
           <p class="text-[11px] text-gray-300 mt-0.5">Akses lebih cepat layar penuh dari Home Screen</p>
         </div>
-        <button type="button" onclick="triggerPwaInstall()" class="bg-lime text-black px-4 py-2.5 rounded-full text-xs font-extrabold active:scale-95">
-          Install
-        </button>
+        <button type="button" onclick="triggerPwaInstall()" class="bg-lime text-black px-4 py-2.5 rounded-full text-xs font-extrabold active:scale-95">Install</button>
       </div>
 
       <div>
@@ -934,9 +752,7 @@ tailwind.config = {
 
     <div class="bottom-sheet">
       <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-      <button type="button" onclick="shareSavvyReport()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95 shadow-md">
-        Share report
-      </button>
+      <button type="button" onclick="shareSavvyReport()" class="w-full bg-lime text-black py-4 rounded-2xl font-extrabold text-sm active:scale-95 shadow-md">Share report</button>
     </div>
   </section>
 
@@ -1000,9 +816,6 @@ const state = {
   editingId: null
 };
 
-// ==============================================================================
-// PWA SERVICE WORKER & INSTALL PROMPT
-// ==============================================================================
 let deferredInstallPrompt = null;
 
 if ('serviceWorker' in navigator && !window.location.href.includes('script.google.com')) {
@@ -1014,8 +827,7 @@ if ('serviceWorker' in navigator && !window.location.href.includes('script.googl
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  const banner = document.getElementById('pwa-install-banner');
-  if (banner) banner.classList.remove('hidden');
+  document.getElementById('pwa-install-banner')?.classList.remove('hidden');
 });
 
 async function triggerPwaInstall() {
@@ -1030,9 +842,6 @@ async function triggerPwaInstall() {
   deferredInstallPrompt = null;
 }
 
-// ==============================================================================
-// DEVICE UID, BACKUP RECOVERY CODE (DK1) & API HELPER
-// ==============================================================================
 function getApiUrl() {
   const urlParam = new URLSearchParams(window.location.search).get('api');
   if (urlParam && urlParam.startsWith('https://')) {
@@ -1084,9 +893,6 @@ function api(method, ...args) {
   }).then(r => r.json());
 }
 
-// ==============================================================================
-// HELPERS & SORTING
-// ==============================================================================
 function esc(str) {
   return String(str || '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1133,9 +939,6 @@ function showToast(msg, type = 'info') {
   }, 2600);
 }
 
-// ==============================================================================
-// OFFLINE QUEUE
-// ==============================================================================
 function getOfflineQueue() {
   try { return JSON.parse(localStorage.getItem('dompetku_offline_q') || '[]'); } catch (e) { return []; }
 }
@@ -1170,9 +973,6 @@ async function flushOfflineQueue() {
 }
 window.addEventListener('online', flushOfflineQueue);
 
-// ==============================================================================
-// BOOT, 1-TIME SETUP, RESTORE & AUTO-LOGIN
-// ==============================================================================
 async function boot() {
   updateOfflineBadge();
   if (window.lucide) lucide.createIcons();
@@ -1186,6 +986,7 @@ async function boot() {
     setTimeout(() => loader.classList.add('hidden'), 250);
     document.getElementById('main-app').classList.remove('hidden');
     initUI();
+    switchView('dashboard');
     await loadDashboard(true);
     flushOfflineQueue();
     return;
@@ -1228,6 +1029,7 @@ async function submitSetup() {
       document.getElementById('setup-screen').classList.add('hidden');
       document.getElementById('main-app').classList.remove('hidden');
       initUI();
+      switchView('dashboard');
       await loadDashboard(true);
       showToast('Berhasil terhubung! Simpan Kode Backup DK1 Anda.', 'success');
     } else {
@@ -1256,6 +1058,7 @@ async function submitLogin() {
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('main-app').classList.remove('hidden');
       initUI();
+      switchView('dashboard');
       await loadDashboard(true);
     } else {
       showToast(r.message || 'Password salah', 'error');
@@ -1299,6 +1102,7 @@ async function submitRestoreAccount() {
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('main-app').classList.remove('hidden');
       initUI();
+      switchView('dashboard');
       await loadDashboard(true);
       showToast(r.message || 'Akun berhasil dipulihkan!', 'success');
     } else {
@@ -1320,10 +1124,6 @@ function initUI() {
   syncAvatarLetters();
   renderCategoryChips();
   attachSmoothSheetParallax();
-  if (!document.querySelector('.view-section.active')) {
-    const dash = document.getElementById('view-dashboard');
-    if (dash) dash.classList.add('active');
-  }
 }
 
 function attachSmoothSheetParallax() {
@@ -1350,9 +1150,6 @@ function syncAvatarLetters() {
   });
 }
 
-// ==============================================================================
-// VIEW NAVIGATION
-// ==============================================================================
 function switchView(v) {
   haptic(12);
   state.currentView = v;
@@ -1416,9 +1213,6 @@ function changeMonth(delta) {
   else loadDashboard(false);
 }
 
-// ==============================================================================
-// DASHBOARD & CAROUSEL
-// ==============================================================================
 function updateCarouselDots() {
   const el = document.getElementById('home-carousel');
   const dots = document.querySelectorAll('#carousel-dots span');
@@ -1521,9 +1315,6 @@ function renderDashboard(r) {
   }
 }
 
-// ==============================================================================
-// WALLETS VIEW
-// ==============================================================================
 function renderWalletsView() {
   const r = state.dashboardData || { wallets: ['Tunai'], walletBalances: { Tunai: 0 }, walletMonthly: {}, totalBalance: 0, recent: [] };
   const wallets = r.wallets || ['Tunai'];
@@ -1612,9 +1403,6 @@ function renderWalletActivity(walletName) {
   `).join('');
 }
 
-// ==============================================================================
-// RECORD TRANSACTION MODAL
-// ==============================================================================
 function renderCategoryChips() {
   const cats = (state.dashboardData && state.dashboardData.categories) || Object.keys(CAT_ICONS);
   const container = document.getElementById('add-category-chips');
@@ -1891,9 +1679,6 @@ async function saveTransaction(isAnother) {
   }
 }
 
-// ==============================================================================
-// TRANSACTIONS LIST & FILTER DRAWER
-// ==============================================================================
 async function loadTransactions() {
   const list = document.getElementById('tx-list');
   if (!state.transactions.length) {
@@ -2023,9 +1808,6 @@ async function clearAllTransactions() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-// ==============================================================================
-// REPORTS / ANALYTICS VIEW
-// ==============================================================================
 function buildAnalyticsFromLocal(ym) {
   const rows = state.transactions || [];
   const monthly = {};
@@ -2438,9 +2220,6 @@ async function exportPdfReport() {
   } catch (e) { showToast('Error PDF: ' + e.message, 'error'); }
 }
 
-// ==============================================================================
-// EXPLORE VIEW & DRAWERS
-// ==============================================================================
 function renderExploreView() {
   syncAvatarLetters();
   document.getElementById('explore-username').textContent = state.user.name || 'Pengguna';
@@ -2567,7 +2346,7 @@ function openProfileDrawer() {
 
     <label class="text-[11px] font-bold text-gray-500 uppercase">Ganti Link Google Spreadsheet</label>
     <div class="flex gap-2 mt-1 mb-4">
-      <input id="prof-sheet-input" type="url" placeholder="[https://docs.google.com/spreadsheets/d/](https://docs.google.com/spreadsheets/d/)..." class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
+      <input id="prof-sheet-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="flex-1 bg-gray-100 px-4 py-3 rounded-xl text-xs font-bold outline-none">
       <button type="button" onclick="updateCustomSheetUrl()" class="bg-black text-white px-4 rounded-xl text-xs font-extrabold">Ganti</button>
     </div>
 
@@ -2577,7 +2356,7 @@ function openProfileDrawer() {
       <button type="button" onclick="saveUserGeminiKey()" class="bg-black text-lime px-4 rounded-xl text-xs font-extrabold">Set</button>
     </div>
 
-    ${sheetUrl ? `<a href="${esc(sheetUrl)}" target="_blank" class="block w-full text-center bg-gray-900 text-white py-3.5 rounded-2xl text-xs font-extrabold">Buka Spreadsheet di Google Drive</a>` : ''}
+    ${sheetUrl ? `<button type="button" onclick="window.open('${esc(sheetUrl)}', '_blank', 'noopener,noreferrer')" class="block w-full text-center bg-gray-900 text-white py-3.5 rounded-2xl text-xs font-extrabold">Buka Spreadsheet di Google Drive</button>` : ''}
   `);
 }
 
