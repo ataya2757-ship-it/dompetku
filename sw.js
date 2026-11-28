@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-savvr-v48';
+const CACHE_NAME = 'dompetku-savvr-v50';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
