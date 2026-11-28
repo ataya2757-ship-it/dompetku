@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-savvr-v40';
+const CACHE_NAME = 'dompetku-savvr-v45';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
@@ -20,12 +20,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Jangan pernah cache request API Google Apps Script
+  // Jangan cache request API Google Apps Script
   if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
     return;
   }
 
-  // Network-first untuk HTML agar pembaruan GitHub Pages langsung terasa, fallback ke cache saat offline
+  // Network-first untuk HTML agar pembaruan GitHub Pages langsung aktif
   if (event.request.mode === 'navigate' || url.pathname.endsWith('index.html')) {
     event.respondWith(
       fetch(event.request)
@@ -39,7 +39,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache-first untuk aset statis & CDN (Tailwind, Lucide, Chart.js)
+  // Cache-first untuk aset statis & CDN
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
       if (res.ok && event.request.method === 'GET') {
