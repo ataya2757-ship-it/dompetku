@@ -1320,6 +1320,10 @@ function initUI() {
   syncAvatarLetters();
   renderCategoryChips();
   attachSmoothSheetParallax();
+  if (!document.querySelector('.view-section.active')) {
+    const dash = document.getElementById('view-dashboard');
+    if (dash) dash.classList.add('active');
+  }
 }
 
 function attachSmoothSheetParallax() {
