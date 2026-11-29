@@ -1,20 +1,28 @@
 {
-  "id": "./index.html",
-  "name": "DompetKu",
+  "name": "DompetKu — Keuangan Pribadi & Molly AI",
   "short_name": "DompetKu",
-  "description": "Pencatat Keuangan Pribadi",
-  "start_url": "./index.html",
+  "description": "Aplikasi pencatat keuangan pribadi, dompet, analitik mendalam, dan asisten cerdas Molly AI berbasis Google Spreadsheet.",
+  "id": "./",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
+  "lang": "id-ID",
+  "categories": ["finance", "productivity", "utilities"],
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon-512.png",
@@ -29,20 +37,32 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [
+  "shortcuts": [
     {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "DompetKu Mobile"
+      "name": "Catat Transaksi",
+      "short_name": "Catat",
+      "description": "Catat pemasukan atau pengeluaran baru",
+      "url": "./?quick=add",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "DompetKu Desktop"
+      "name": "Tanya Molly AI",
+      "short_name": "Molly AI",
+      "description": "Konsultasi keuangan dan scan struk bersama Molly",
+      "url": "./?quick=molly",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
