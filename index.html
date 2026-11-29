@@ -1611,6 +1611,17 @@ function renderCurrentView() {
   }
   refreshIcons();
 }
+	  function syncAndroidNotificationBridge() {
+  if (window.DompetKuAndroid && typeof window.DompetKuAndroid.syncSession === 'function') {
+    const gasUrl = localStorage.getItem('dk_gas_url') || (typeof API_URL !== 'undefined' ? API_URL : '');
+    const uid = localStorage.getItem('dk_uid') || '';
+    const token = localStorage.getItem('dk_token') || '';
+	  syncAndroidNotificationBridge(); // <-- Tambahkan baris ini
+}
+    const workspace = localStorage.getItem('dk_workspace') || 'Personal';
+    window.DompetKuAndroid.syncSession(gasUrl, uid, token, workspace, '');
+  }
+}
 
 async function loadDashboard(fetchAll) {
   const res = await api('webGetDashboard', [Boolean(fetchAll), S.ym]);
