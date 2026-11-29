@@ -2615,7 +2615,7 @@ async function sendMollyMessage(presetQuestion) {
   refreshIcons();
 }
 
-// ============================ VIEW 7: MOLLY STREAK EVOLUSI & GIF ============================
+// ============================ VIEW 7: MOLLY STREAK WYVERN EVOLUTION & GIF ============================
 
 let streakAnimFrameId = null;
 
@@ -2624,10 +2624,10 @@ function getStreakStageInfo(streak) {
   if (s >= 30) {
     return {
       stage: 3,
-      key: 'king',
-      label: 'KING',
-      title: 'King Sovereign Griffin',
-      subtitle: 'Raja Penjaga Kekayaan (30+ Hari)',
+      key: 'sovereign',
+      label: 'SOVEREIGN',
+      title: 'Sovereign Gold Wyvern',
+      subtitle: 'Penguasa Tertinggi Kekayaan (30+ Hari)',
       nextTarget: null,
       accent: '#facc15'
     };
@@ -2637,8 +2637,8 @@ function getStreakStageInfo(streak) {
       stage: 2,
       key: 'adult',
       label: 'DEWASA',
-      title: 'Griffin Penjaga Harta',
-      subtitle: 'Sayap Emas Terbentang (14–29 Hari)',
+      title: 'Stormwing Wyvern',
+      subtitle: 'Sayap Naga Terbentang Penuh (14–29 Hari)',
       nextTarget: 30,
       accent: '#ccff00'
     };
@@ -2648,8 +2648,8 @@ function getStreakStageInfo(streak) {
       stage: 1,
       key: 'baby',
       label: 'BABY',
-      title: 'Baby Griffin',
-      subtitle: 'Tunas Sayap Rajawali (7–13 Hari)',
+      title: 'Hatchling Wyvern',
+      subtitle: 'Wyvern Muda Baru Menetas (7–13 Hari)',
       nextTarget: 14,
       accent: '#4ade80'
     };
@@ -2657,15 +2657,15 @@ function getStreakStageInfo(streak) {
   return {
     stage: 0,
     key: 'egg',
-    label: 'TELUR',
-    title: 'Telur Emas Griffin',
+    label: 'EGG',
+    title: 'Wyvern Ember Egg',
     subtitle: 'Menetas di Streak ke-7 (0–6 Hari)',
     nextTarget: 7,
     accent: '#ccff00'
   };
 }
 
-function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
+function drawWyvernEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
   const sc = scale || 1;
   const sin = Math.sin(phase * Math.PI * 2);
   const cos = Math.cos(phase * Math.PI * 2);
@@ -2674,12 +2674,12 @@ function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
   ctx.translate(cx, cy);
   ctx.scale(sc, sc);
 
-  // Ambient Radial Glow
-  const auraRadius = stage === 3 ? 115 + sin * 8 : (stage === 2 ? 102 + sin * 6 : 88 + sin * 5);
-  const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraRadius);
+  // Aura Radial
+  const auraR = stage === 3 ? 118 + sin * 8 : (stage === 2 ? 104 + sin * 6 : 88 + sin * 5);
+  const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, auraR);
   if (stage === 3) {
-    grad.addColorStop(0, 'rgba(250, 204, 21, 0.45)');
-    grad.addColorStop(0.55, 'rgba(204, 255, 0, 0.22)');
+    grad.addColorStop(0, 'rgba(250, 204, 21, 0.48)');
+    grad.addColorStop(0.55, 'rgba(204, 255, 0, 0.24)');
     grad.addColorStop(1, 'rgba(204, 255, 0, 0)');
   } else {
     grad.addColorStop(0, 'rgba(204, 255, 0, 0.38)');
@@ -2688,10 +2688,10 @@ function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
   }
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+  ctx.arc(0, 0, auraR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Orbiting Sparkles
+  // Partikel Energi Mengorbit
   const sparkCount = stage === 3 ? 8 : (stage === 2 ? 5 : 3);
   for (let i = 0; i < sparkCount; i++) {
     const ang = (phase * Math.PI * 2) + (i * ((Math.PI * 2) / sparkCount));
@@ -2699,49 +2699,53 @@ function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
     const ry = Math.sin(ang) * (54 + (i % 2) * 12);
     ctx.fillStyle = (stage === 3 && i % 2 === 0) ? '#facc15' : '#ccff00';
     ctx.beginPath();
-    ctx.arc(rx, ry, (i % 2 === 0 ? 3.5 : 2.2), 0, Math.PI * 2);
+    ctx.arc(rx, ry, i % 2 === 0 ? 3.5 : 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // ==================== STAGE 0: TELUR EMAS GRIFFIN ====================
+  // ==================== STAGE 0: WYVERN EGG ====================
   if (stage === 0) {
-    // Nest
-    ctx.fillStyle = '#3f2e1d';
+    // Sarang Batu Gelap
+    ctx.fillStyle = '#27272a';
     ctx.beginPath();
-    ctx.ellipse(0, 48, 46, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 48, 46, 12, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#785536';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Wobbling Egg
+    // Telur Wyvern Bergetar
     ctx.save();
     ctx.translate(0, 44);
     ctx.rotate(sin * 0.14);
     ctx.translate(0, -44 + Math.abs(sin) * -4);
 
-    const eggGrad = ctx.createLinearGradient(-28, -42, 28, 42);
-    eggGrad.addColorStop(0, '#fef08a');
-    eggGrad.addColorStop(0.45, '#ccff00');
-    eggGrad.addColorStop(1, '#65a30d');
+    const eggGrad = ctx.createLinearGradient(-28, -44, 28, 42);
+    eggGrad.addColorStop(0, '#3f3f46');
+    eggGrad.addColorStop(0.5, '#18181b');
+    eggGrad.addColorStop(1, '#09090b');
     ctx.fillStyle = eggGrad;
 
     ctx.beginPath();
-    ctx.moveTo(0, -44);
-    ctx.bezierCurveTo(32, -44, 38, 12, 26, 34);
+    ctx.moveTo(0, -45);
+    ctx.bezierCurveTo(32, -45, 38, 12, 26, 34);
     ctx.bezierCurveTo(16, 46, -16, 46, -26, 34);
-    ctx.bezierCurveTo(-38, 12, -32, -44, 0, -44);
+    ctx.bezierCurveTo(-38, 12, -32, -45, 0, -45);
     ctx.closePath();
     ctx.fill();
 
-    // Glowing Energy Cracks
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ccff00';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Retakan Cahaya Neon Lime
+    ctx.strokeStyle = '#ccff00';
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(-12, -8);
-    ctx.lineTo(-2, 2);
-    ctx.lineTo(8, -6);
-    ctx.lineTo(16, 5);
+    ctx.moveTo(-14, -6);
+    ctx.lineTo(-3, 4);
+    ctx.lineTo(7, -5);
+    ctx.lineTo(16, 6);
     ctx.stroke();
 
     ctx.restore();
@@ -2749,157 +2753,201 @@ function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
     return;
   }
 
-  // ==================== STAGE 1, 2, 3: BABY -> DEWASA -> KING GRIFFIN ====================
-  const bodyScale = stage === 1 ? 0.74 : (stage === 2 ? 0.94 : 1.08);
+  // ==================== STAGE 1, 2, 3: BABY -> DEWASA -> SOVEREIGN WYVERN ====================
+  const bodyScale = stage === 1 ? 0.76 : (stage === 2 ? 0.95 : 1.08);
   const floatY = sin * (stage === 3 ? 7 : 5);
-  const flapAngle = sin * (stage === 1 ? 0.36 : 0.28);
+  const flapAngle = sin * (stage === 1 ? 0.38 : 0.30);
+
+  const scaleDark = stage === 3 ? '#292524' : '#18181b';
+  const scaleMid = stage === 3 ? '#ca8a04' : '#365314';
+  const membraneCol = stage === 3 ? '#facc15' : '#ccff00';
+  const membraneInner = stage === 3 ? '#fef08a' : '#ecfccb';
 
   ctx.save();
   ctx.translate(0, floatY);
   ctx.scale(bodyScale, bodyScale);
 
-  // Royal Halo for King Stage
+  // Halo Kosmik Sovereign
   if (stage === 3) {
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
-    ctx.arc(0, -8, 68, 0, Math.PI * 2);
+    ctx.arc(0, -8, 70, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  // Left & Right Wings
-  const wingSpan = stage === 1 ? 46 : (stage === 2 ? 68 : 82);
-  const wingPrimary = stage === 3 ? '#facc15' : '#ccff00';
-  const wingSecondary = stage === 3 ? '#fef08a' : '#ecfccb';
-
+  // Sayap Kelelawar Wyvern (Kiri & Kanan dengan Cakar Ujung Sayap)
+  const wingSpan = stage === 1 ? 48 : (stage === 2 ? 72 : 86);
   [-1, 1].forEach(dir => {
     ctx.save();
-    ctx.translate(dir * 16, -2);
-    ctx.rotate(dir * (-0.25 + flapAngle));
+    ctx.translate(dir * 13, -4);
+    ctx.rotate(dir * (-0.22 + flapAngle));
 
-    ctx.fillStyle = wingPrimary;
+    // Membran Sayap Utama
+    ctx.fillStyle = membraneCol;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(dir * wingSpan * 0.65, -42, dir * wingSpan, -18);
-    ctx.quadraticCurveTo(dir * wingSpan * 0.85, 6, dir * wingSpan * 0.55, 14);
-    ctx.quadraticCurveTo(dir * wingSpan * 0.3, 22, 0, 14);
+    ctx.lineTo(dir * wingSpan * 0.55, -36);
+    ctx.lineTo(dir * wingSpan, -16);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.78, 2, dir * wingSpan * 0.68, 14);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.45, 8, dir * wingSpan * 0.36, 18);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.18, 10, 0, 14);
     ctx.closePath();
     ctx.fill();
 
-    // Inner Feather Highlight
-    ctx.fillStyle = wingSecondary;
+    // Tulang Sayap & Cakar Wyvern
+    ctx.strokeStyle = scaleDark;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(dir * 6, 2);
-    ctx.quadraticCurveTo(dir * wingSpan * 0.5, -24, dir * wingSpan * 0.72, -8);
-    ctx.quadraticCurveTo(dir * wingSpan * 0.45, 8, dir * 6, 10);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(dir * wingSpan * 0.55, -36);
+    ctx.lineTo(dir * wingSpan, -16);
+    ctx.stroke();
+
+    // Cakar Ujung Sendi Sayap
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(dir * wingSpan * 0.55, -36);
+    ctx.lineTo(dir * (wingSpan * 0.55 + 6), -45);
+    ctx.lineTo(dir * (wingSpan * 0.55 - 2), -38);
     ctx.closePath();
     ctx.fill();
+
+    // Highlight Sayap Dalam
+    ctx.fillStyle = membraneInner;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(dir * 6, 1);
+    ctx.lineTo(dir * wingSpan * 0.48, -24);
+    ctx.lineTo(dir * wingSpan * 0.72, -10);
+    ctx.lineTo(dir * 8, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
 
     ctx.restore();
   });
 
-  // Lion Tail
-  ctx.strokeStyle = '#eab308';
-  ctx.lineWidth = 5;
+  // Ekor Wyvern Berujung Tombak
+  ctx.strokeStyle = scaleDark;
+  ctx.lineWidth = 6;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(18, 28);
-  ctx.quadraticCurveTo(42 + cos * 6, 24, 46 + sin * 7, 4);
+  ctx.moveTo(14, 28);
+  ctx.quadraticCurveTo(42 + cos * 6, 30, 48 + sin * 8, 4);
   ctx.stroke();
-  ctx.fillStyle = wingPrimary;
+
+  ctx.strokeStyle = membraneCol;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Ujung Tombak Ekor
+  const tipX = 48 + sin * 8;
+  const tipY = 4;
+  ctx.fillStyle = membraneCol;
   ctx.beginPath();
-  ctx.arc(46 + sin * 7, 4, 6, 0, Math.PI * 2);
+  ctx.moveTo(tipX, tipY - 8);
+  ctx.lineTo(tipX + 9, tipY + 2);
+  ctx.lineTo(tipX - 5, tipY + 6);
+  ctx.closePath();
   ctx.fill();
 
-  // Griffin Torso (Golden Lion Body)
-  const torsoGrad = ctx.createLinearGradient(0, -10, 0, 44);
-  torsoGrad.addColorStop(0, '#fde047');
-  torsoGrad.addColorStop(1, '#ca8a04');
+  // Badan Wyvern (Ramping & Berotot)
+  const torsoGrad = ctx.createLinearGradient(0, -12, 0, 44);
+  torsoGrad.addColorStop(0, scaleMid);
+  torsoGrad.addColorStop(1, scaleDark);
   ctx.fillStyle = torsoGrad;
   ctx.beginPath();
-  ctx.ellipse(0, 20, 23, 27, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 18, 20, 26, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Chest Plume
-  ctx.fillStyle = '#fef9c3';
+  // Sisik Dada Berkilau
+  ctx.fillStyle = membraneCol;
   ctx.beginPath();
-  ctx.ellipse(0, 15, 14, 17, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 16, 11, 16, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Paws
-  ctx.fillStyle = '#eab308';
+  // Dua Kaki Bercakar Khas Wyvern
+  ctx.fillStyle = scaleDark;
   ctx.beginPath();
-  ctx.ellipse(-11, 44, 7, 5, 0, 0, Math.PI * 2);
-  ctx.ellipse(11, 44, 7, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Eagle Head
-  ctx.fillStyle = '#fef08a';
-  ctx.beginPath();
-  ctx.arc(0, -14, stage === 1 ? 21 : 19, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Eagle Ear Tufts
-  ctx.fillStyle = wingPrimary;
-  ctx.beginPath();
-  ctx.moveTo(-14, -26);
-  ctx.lineTo(-24, -40);
-  ctx.lineTo(-6, -31);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(14, -26);
-  ctx.lineTo(24, -40);
-  ctx.lineTo(6, -31);
-  ctx.closePath();
-  ctx.fill();
-
-  // Eyes
-  ctx.fillStyle = '#0a0a0a';
-  ctx.beginPath();
-  ctx.arc(-7, -15, 3.2, 0, Math.PI * 2);
-  ctx.arc(7, -15, 3.2, 0, Math.PI * 2);
+  ctx.ellipse(-11, 43, 8, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(11, 43, 8, 5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(-6, -16, 1.2, 0, Math.PI * 2);
-  ctx.arc(8, -16, 1.2, 0, Math.PI * 2);
-  ctx.fill();
+  [-14, -11, -8, 8, 11, 14].forEach(cxPos => {
+    ctx.beginPath();
+    ctx.arc(cxPos, 46, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
-  // Golden Eagle Beak
-  ctx.fillStyle = '#f59e0b';
+  // Kepala Naga Wyvern
+  ctx.fillStyle = scaleDark;
   ctx.beginPath();
-  ctx.moveTo(-5, -10);
-  ctx.lineTo(5, -10);
-  ctx.lineTo(0, -1);
+  ctx.ellipse(0, -15, stage === 1 ? 20 : 18, stage === 1 ? 18 : 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = membraneCol;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Tanduk Wyvern (Makin Panjang Tiap Evolusi)
+  const hornLen = stage === 1 ? 14 : (stage === 2 ? 22 : 27);
+  ctx.fillStyle = membraneCol;
+  ctx.beginPath();
+  ctx.moveTo(-11, -26);
+  ctx.lineTo(-18 - stage * 2, -26 - hornLen);
+  ctx.lineTo(-4, -29);
   ctx.closePath();
   ctx.fill();
 
-  // King Golden Crown (Stage 3 Only)
+  ctx.beginPath();
+  ctx.moveTo(11, -26);
+  ctx.lineTo(18 + stage * 2, -26 - hornLen);
+  ctx.lineTo(4, -29);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mata Menyala Tajam
+  ctx.fillStyle = membraneCol;
+  ctx.beginPath();
+  ctx.ellipse(-7, -15, 4, 2.8, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(7, -15, 4, 2.8, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#0a0a0a';
+  ctx.beginPath();
+  ctx.arc(-7, -15, 1.4, 0, Math.PI * 2);
+  ctx.arc(7, -15, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Moncong Wyvern
+  ctx.fillStyle = scaleMid;
+  ctx.beginPath();
+  ctx.ellipse(0, -8, 8, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mahkota Sovereign (Stage 3 Only)
   if (stage === 3) {
     ctx.fillStyle = '#facc15';
-    ctx.strokeStyle = '#854d0e';
+    ctx.strokeStyle = '#713f12';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(-13, -31);
-    ctx.lineTo(-15, -46);
+    ctx.lineTo(-16, -47);
     ctx.lineTo(-6, -38);
-    ctx.lineTo(0, -50);
+    ctx.lineTo(0, -52);
     ctx.lineTo(6, -38);
-    ctx.lineTo(15, -46);
+    ctx.lineTo(16, -47);
     ctx.lineTo(13, -31);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Crown Gems
     ctx.fillStyle = '#ccff00';
     ctx.beginPath();
-    ctx.arc(0, -37, 2.5, 0, Math.PI * 2);
+    ctx.arc(0, -38, 2.8, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -2926,7 +2974,7 @@ function startLiveStreakCanvas(streak) {
     const elapsed = (now - startTime) / 1800;
     const phase = elapsed - Math.floor(elapsed);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawGriffinEvolutionFrame(ctx, canvas.width / 2, canvas.height / 2 + 6, info.stage, phase, 1.15);
+    drawWyvernEvolutionFrame(ctx, canvas.width / 2, canvas.height / 2 + 6, info.stage, phase, 1.12);
     streakAnimFrameId = requestAnimationFrame(tick);
   }
   streakAnimFrameId = requestAnimationFrame(tick);
@@ -2939,7 +2987,7 @@ function renderStreak() {
   const streak = Number((S.dash && S.dash.streak) || 0);
   const info = getStreakStageInfo(streak);
   const stageAnimClass = info.stage === 0 ? 'streak-stage-egg' : 'streak-stage-alive';
-  const fmt = S.streakFormat || 'story'; // 'story' = 9:16 (1080x1920), 'feed' = 4:5 (1080x1350)
+  const fmt = S.streakFormat || 'story';
 
   const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const activeCount = Math.min(7, streak > 0 ? ((streak - 1) % 7) + 1 : 0);
@@ -2957,10 +3005,10 @@ function renderStreak() {
   }).join('');
 
   const stages = [
-    { icon: '🥚', stageTag: 'TELUR', name: 'Telur Emas Griffin', desc: '0 – 6 Hari Streak', unlocked: streak >= 0 },
-    { icon: '🐣', stageTag: 'BABY', name: 'Baby Griffin', desc: '7 – 13 Hari Streak', unlocked: streak >= 7 },
-    { icon: '🦅', stageTag: 'DEWASA', name: 'Griffin Penjaga Harta', desc: '14 – 29 Hari Streak', unlocked: streak >= 14 },
-    { icon: '👑', stageTag: 'KING', name: 'King Sovereign Griffin', desc: '30+ Hari Streak', unlocked: streak >= 30 }
+    { icon: '🥚', stageTag: 'EGG', name: 'Wyvern Ember Egg', desc: '0 – 6 Hari Streak', unlocked: streak >= 0 },
+    { icon: '🐉', stageTag: 'BABY', name: 'Hatchling Wyvern', desc: '7 – 13 Hari Streak', unlocked: streak >= 7 },
+    { icon: '🐲', stageTag: 'DEWASA', name: 'Stormwing Wyvern', desc: '14 – 29 Hari Streak', unlocked: streak >= 14 },
+    { icon: '👑', stageTag: 'SOVEREIGN', name: 'Sovereign Gold Wyvern', desc: '30+ Hari Streak', unlocked: streak >= 30 }
   ];
 
   const badgeGrid = stages.map((b, idx) => {
@@ -2982,7 +3030,7 @@ function renderStreak() {
 
   const nextHint = info.nextTarget
     ? '<p class="text-[11px] font-bold text-lime mt-1">' + (info.nextTarget - streak) + ' hari lagi menuju evolusi berikutnya!</p>'
-    : '<p class="text-[11px] font-bold text-amber-300 mt-1">Evolusi Maksimal Tercapai!</p>';
+    : '<p class="text-[11px] font-bold text-amber-300 mt-1">Evolusi Sovereign Tercapai!</p>';
 
   el.innerHTML =
     '<div class="px-5 pt-[max(16px,env(safe-area-inset-top))] pb-16">' +
@@ -2990,11 +3038,11 @@ function renderStreak() {
         '<button data-act="go" data-id="home" class="w-9 h-9 rounded-full bg-bgCard border border-white/10 text-white flex items-center justify-center">' +
           '<i data-lucide="arrow-left" class="w-4 h-4"></i>' +
         '</button>' +
-        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Streak Evolution</span>' +
+        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Wyvern Streak</span>' +
         '<div class="w-9"></div>' +
       '</div>' +
 
-      '<!-- Animated Evolution Hero Card -->' +
+      '<!-- Animated Wyvern Hero Card -->' +
       '<div class="bg-gradient-to-b from-bgCard to-black border border-lime/30 rounded-[32px] p-6 text-center mb-5">' +
         '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime/15 border border-lime/30 text-[10px] font-extrabold text-lime uppercase tracking-wider mb-3">' +
           '<span>TAHAP ' + info.label + '</span>' +
@@ -3009,17 +3057,17 @@ function renderStreak() {
 
         '<!-- Pemilih Rasio Instagram (Stories 9:16 vs Feed 4:5) -->' +
         '<div class="mt-6 text-left">' +
-          '<p class="text-[10px] font-extrabold uppercase tracking-wider text-textGray mb-2 text-center">Pilih Ukuran Canvas Instagram</p>' +
+          '<p class="text-[10px] font-extrabold uppercase tracking-wider text-textGray mb-2 text-center">Ukuran Canvas Instagram</p>' +
           '<div class="grid grid-cols-2 gap-2 bg-black/60 p-1.5 rounded-2xl border border-white/10">' +
             '<button data-act="set-streak-fmt" data-fmt="story" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
             (fmt === 'story' ? 'bg-lime text-black' : 'text-textGray') + '">' +
               '<span>IG Stories (9:16)</span>' +
-              '<span class="text-[9px] font-bold opacity-75">Rasio 1080 × 1920</span>' +
+              '<span class="text-[9px] font-bold opacity-75">1080 × 1920</span>' +
             '</button>' +
             '<button data-act="set-streak-fmt" data-fmt="feed" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
             (fmt === 'feed' ? 'bg-lime text-black' : 'text-textGray') + '">' +
               '<span>IG Feed (4:5)</span>' +
-              '<span class="text-[9px] font-bold opacity-75">Rasio 1080 × 1350</span>' +
+              '<span class="text-[9px] font-bold opacity-75">1080 × 1350</span>' +
             '</button>' +
           '</div>' +
         '</div>' +
@@ -3032,123 +3080,21 @@ function renderStreak() {
           '</button>' +
           '<button id="btn-export-gif" data-act="export-streak-gif" class="gray w-full flex items-center justify-center gap-2">' +
             '<i data-lucide="download" class="w-4 h-4"></i>' +
-            '<span>Unduh GIF (' + (fmt === 'story' ? '9:16' : '4:5') + ')</span>' +
+            '<span>Unduh GIF Wyvern (' + (fmt === 'story' ? '9:16' : '4:5') + ')</span>' +
           '</button>' +
         '</div>' +
       '</div>' +
 
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Tahap Evolusi Golden Griffin</h3>' +
+      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Evolusi Wyvern (Egg → Sovereign)</h3>' +
       '<div class="grid grid-cols-2 gap-2.5">' + badgeGrid + '</div>' +
     '</div>';
 
   startLiveStreakCanvas(streak);
 }
 
-function generateStreakGifAsset(format) {
-  const isStory = (format || S.streakFormat || 'story') === 'story';
-  // Rasio presisi Instagram:
-  // IG Stories = 9:16 (360 x 640 -> skala persis 1080 x 1920)
-  // IG Feed Portrait = 4:5 (400 x 500 -> skala persis 1080 x 1350)
-  const W = isStory ? 360 : 400;
-  const H = isStory ? 640 : 500;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-  const streak = Number((S.dash && S.dash.streak) || 0);
-  const info = getStreakStageInfo(streak);
-  const totalFrames = 16;
-  const framesRgba = [];
-  const accentColor = info.stage === 3 ? '#facc15' : '#ccff00';
-
-  for (let f = 0; f < totalFrames; f++) {
-    const phase = f / totalFrames;
-
-    // Background Gelap Solid
-    ctx.fillStyle = '#0a0a0a';
-    ctx.fillRect(0, 0, W, H);
-
-    // Garis Bingkai Neon
-    const pad = isStory ? 20 : 18;
-    ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
-    ctx.stroke();
-
-    // Header Brand (Safe-zone atas IG Stories bebas tertutup UI profil IG)
-    const topY = isStory ? 84 : 54;
-    ctx.fillStyle = '#ccff00';
-    ctx.font = '800 15px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('DOMPETKU × MOLLY', W / 2, topY);
-
-    // Pill Tahap Evolusi
-    ctx.fillStyle = '#161618';
-    ctx.beginPath();
-    ctx.roundRect(W / 2 - 74, topY + 14, 148, 24, 12);
-    ctx.fill();
-    ctx.fillStyle = accentColor;
-    ctx.font = '800 11px sans-serif';
-    ctx.fillText('TAHAP ' + info.label, W / 2, topY + 30);
-
-    // Karakter Golden Griffin Bergerak di Tengah
-    const creatureY = isStory ? 276 : 206;
-    const creatureScale = isStory ? 1.12 : 0.98;
-    drawGriffinEvolutionFrame(ctx, W / 2, creatureY, info.stage, phase, creatureScale);
-
-    // Angka Streak & Nama Evolusi
-    const textBaseY = isStory ? 426 : 332;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 34px sans-serif';
-    ctx.fillText(streak + ' HARI STREAK', W / 2, textBaseY);
-
-    ctx.fillStyle = accentColor;
-    ctx.font = '800 15px sans-serif';
-    ctx.fillText(info.title.toUpperCase(), W / 2, textBaseY + 28);
-
-    // Nama Pemilik & Tanggal
-    ctx.fillStyle = '#a1a1aa';
-    ctx.font = '600 12px sans-serif';
-    ctx.fillText((S.name || 'Pengguna') + ' · Workspace ' + S.workspace, W / 2, textBaseY + 60);
-    ctx.fillText(fmtDateId(getWibToday()), W / 2, textBaseY + 80);
-
-    // Footer Pill (Safe-zone bawah IG Stories bebas tertutup kolom balas pesan)
-    const footerY = isStory ? H - 96 : H - 64;
-    ctx.fillStyle = '#161618';
-    ctx.beginPath();
-    ctx.roundRect(42, footerY, W - 84, 34, 17);
-    ctx.fill();
-    ctx.fillStyle = '#ccff00';
-    ctx.font = '700 11px sans-serif';
-    ctx.fillText('Konsisten Mencatat, Bebas Finansial', W / 2, footerY + 21);
-
-    framesRgba.push(ctx.getImageData(0, 0, W, H).data);
-  }
-
-  const blob = buildAnimatedGifBlob(framesRgba, W, H, 9);
-  const ratioTag = isStory ? 'IG_Story_9x16' : 'IG_Feed_4x5';
-  const filename = 'DompetKu_Molly_' + info.key + '_' + ratioTag + '_' + getWibToday() + '.gif';
-  return { blob: blob, filename: filename, info: info, isStory: isStory };
-}
-
-function triggerDownloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2500);
-}
-
 // ==================== PURE-JS ANIMATED GIF89a ENCODER ====================
 
 function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
-  // Bangun Palet 256 Warna (216 Web-Safe + 40 Brand/Gold/Dark Shades) + Cache RGB555
   const palette = new Uint8Array(256 * 3);
   let pIdx = 0;
   for (let r = 0; r < 6; r++) {
@@ -3161,9 +3107,9 @@ function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
     }
   }
   const extraColors = [
-    [10, 10, 10], [22, 22, 24], [36, 36, 40], [204, 255, 0], [250, 204, 21],
-    [254, 240, 138], [234, 179, 8], [202, 138, 4], [245, 158, 11], [161, 161, 170],
-    [255, 255, 255], [101, 163, 13], [236, 252, 203], [120, 85, 54], [63, 46, 29]
+    [10, 10, 10], [22, 22, 24], [39, 39, 42], [63, 63, 70], [82, 82, 91],
+    [204, 255, 0], [250, 204, 21], [254, 240, 138], [202, 138, 4], [54, 83, 20],
+    [161, 161, 170], [255, 255, 255], [236, 252, 203], [113, 63, 18], [9, 9, 11]
   ];
   for (let i = 0; i < extraColors.length && pIdx < 768; i++) {
     palette[pIdx++] = extraColors[i][0];
@@ -3200,16 +3146,13 @@ function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
   const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
   const pushU16 = v => { out.push(v & 255, (v >> 8) & 255); };
 
-  // Header & Logical Screen Descriptor
   pushStr('GIF89a');
   pushU16(width);
   pushU16(height);
   out.push(0xF7, 0x00, 0x00);
 
-  // Global Color Table
   for (let i = 0; i < 768; i++) out.push(palette[i]);
 
-  // NETSCAPE2.0 Loop Extension (Infinite Loop)
   out.push(0x21, 0xFF, 0x0B);
   pushStr('NETSCAPE2.0');
   out.push(0x03, 0x01, 0x00, 0x00, 0x00);
@@ -3225,18 +3168,15 @@ function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
       indexed[p] = lut[k];
     }
 
-    // Graphic Control Extension
     out.push(0x21, 0xF9, 0x04, 0x00);
     pushU16(delayCs || 9);
     out.push(0x00, 0x00);
 
-    // Image Descriptor
     out.push(0x2C, 0x00, 0x00, 0x00, 0x00);
     pushU16(width);
     pushU16(height);
-    out.push(0x00, 0x08); // LZW min code size = 8
+    out.push(0x00, 0x08);
 
-    // LZW Compression
     const lzwBytes = [];
     let bitBuf = 0;
     let bitCnt = 0;
@@ -3286,7 +3226,6 @@ function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
     emitCode(eoiCode, codeSize);
     if (bitCnt > 0) lzwBytes.push(bitBuf & 255);
 
-    // Write LZW Sub-blocks (max 255 bytes each)
     for (let offset = 0; offset < lzwBytes.length; offset += 255) {
       const len = Math.min(255, lzwBytes.length - offset);
       out.push(len);
@@ -3295,21 +3234,112 @@ function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
     out.push(0x00);
   }
 
-  out.push(0x3B); // GIF Trailer
+  out.push(0x3B);
   return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+}
+
+function generateStreakGifAsset(format) {
+  const isStory = (format || S.streakFormat || 'story') === 'story';
+  // Rasio Instagram presisi: Stories 9:16 (360x640 -> 1080x1920), Feed 4:5 (400x500 -> 1080x1350)
+  const W = isStory ? 360 : 400;
+  const H = isStory ? 640 : 500;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  const streak = Number((S.dash && S.dash.streak) || 0);
+  const info = getStreakStageInfo(streak);
+  const totalFrames = 16;
+  const framesRgba = [];
+  const accentColor = info.stage === 3 ? '#facc15' : '#ccff00';
+
+  for (let f = 0; f < totalFrames; f++) {
+    const phase = f / totalFrames;
+
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = isStory ? 20 : 18;
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
+    ctx.stroke();
+
+    const topY = isStory ? 84 : 54;
+    ctx.fillStyle = '#ccff00';
+    ctx.font = '800 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DOMPETKU × MOLLY', W / 2, topY);
+
+    ctx.fillStyle = '#161618';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 76, topY + 14, 152, 24, 12);
+    ctx.fill();
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 11px sans-serif';
+    ctx.fillText('TAHAP ' + info.label, W / 2, topY + 30);
+
+    const creatureY = isStory ? 276 : 206;
+    const creatureScale = isStory ? 1.12 : 0.98;
+    drawWyvernEvolutionFrame(ctx, W / 2, creatureY, info.stage, phase, creatureScale);
+
+    const textBaseY = isStory ? 426 : 332;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 34px sans-serif';
+    ctx.fillText(streak + ' HARI STREAK', W / 2, textBaseY);
+
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 15px sans-serif';
+    ctx.fillText(info.title.toUpperCase(), W / 2, textBaseY + 28);
+
+    ctx.fillStyle = '#a1a1aa';
+    ctx.font = '600 12px sans-serif';
+    ctx.fillText((S.name || 'Pengguna') + ' · Workspace ' + S.workspace, W / 2, textBaseY + 60);
+    ctx.fillText(fmtDateId(getWibToday()), W / 2, textBaseY + 80);
+
+    const footerY = isStory ? H - 96 : H - 64;
+    ctx.fillStyle = '#161618';
+    ctx.beginPath();
+    ctx.roundRect(42, footerY, W - 84, 34, 17);
+    ctx.fill();
+    ctx.fillStyle = '#ccff00';
+    ctx.font = '700 11px sans-serif';
+    ctx.fillText('Konsisten Mencatat, Bebas Finansial', W / 2, footerY + 21);
+
+    framesRgba.push(ctx.getImageData(0, 0, W, H).data);
+  }
+
+  const blob = buildAnimatedGifBlob(framesRgba, W, H, 9);
+  const ratioTag = isStory ? 'IG_Story_9x16' : 'IG_Feed_4x5';
+  const filename = 'DompetKu_Wyvern_' + info.key + '_' + ratioTag + '_' + getWibToday() + '.gif';
+  return { blob: blob, filename: filename, info: info, isStory: isStory };
+}
+
+function triggerDownloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
 }
 
 function exportStreakCardGif() {
   const fmt = S.streakFormat || 'story';
   const btn = document.getElementById('btn-export-gif');
   if (btn) btn.disabled = true;
-  toast('Merender GIF ' + (fmt === 'story' ? 'IG Stories (9:16)' : 'IG Feed (4:5)') + '…');
+  toast('Merender GIF Wyvern ' + (fmt === 'story' ? 'IG Stories (9:16)' : 'IG Feed (4:5)') + '…');
 
   setTimeout(() => {
     try {
       const asset = generateStreakGifAsset(fmt);
       triggerDownloadBlob(asset.blob, asset.filename);
-      toast('GIF berhasil diunduh ke galeri!');
+      toast('GIF Wyvern berhasil diunduh!');
     } catch (err) {
       toast('Gagal membuat GIF: ' + (err && err.message ? err.message : err), 'error');
     } finally {
@@ -3322,7 +3352,7 @@ async function shareStreakToInstagram() {
   const fmt = S.streakFormat || 'story';
   const btn = document.getElementById('btn-share-ig');
   if (btn) btn.disabled = true;
-  toast('Menyiapkan kartu GIF untuk Instagram…');
+  toast('Menyiapkan GIF Wyvern untuk Instagram…');
 
   setTimeout(async () => {
     try {
@@ -3334,14 +3364,13 @@ async function shareStreakToInstagram() {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: 'Molly Streak Evolution',
+          title: 'Molly Wyvern Streak',
           text: shareText
         });
         toast('Berhasil dibagikan!');
       } else {
-        // Fallback jika browser tidak mendukung Web Share File langsung
         triggerDownloadBlob(asset.blob, asset.filename);
-        toast('GIF tersimpan! Membuka Instagram untuk diposting…');
+        toast('GIF tersimpan! Membuka Instagram…');
         setTimeout(() => {
           window.open(asset.isStory ? 'instagram://story-camera' : 'https://www.instagram.com/', '_blank');
         }, 700);
@@ -3355,7 +3384,7 @@ async function shareStreakToInstagram() {
     }
   }, 40);
 }
-		
+	  
 // ============================ VIEW 8: PENGATURAN (SETTINGS) ============================
 
 function renderSettings() {
