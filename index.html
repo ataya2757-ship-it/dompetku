@@ -31,24 +31,26 @@ tailwind.config = {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;background:#0a0a0a;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 ::-webkit-scrollbar{display:none}
 
-/* View shell */
+/* View shell - native smooth scroll without transform stacking glitches */
 .view{position:fixed;inset:0;width:100%;height:100dvh;display:none;flex-direction:column;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:#0a0a0a;z-index:10}
-.view.active{display:flex;z-index:20;animation:vin .28s cubic-bezier(.22,1,.36,1)}
+.view.active{display:flex;z-index:20;animation:vin .24s cubic-bezier(.22,1,.36,1)}
 #v-tx,#v-savvy{z-index:35}
-@keyframes vin{from{opacity:0;transform:translate3d(14px,0,0)}to{opacity:1;transform:none}}
+@keyframes vin{from{opacity:0;transform:translate3d(10px,0,0)}to{opacity:1;transform:none}}
 
-.top-dark{padding:max(16px,env(safe-area-inset-top)) 20px 24px 20px;flex-shrink:0;will-change:transform,opacity}
-.bottom-sheet{flex:1;background:#fff;color:#0a0a0a;border-top-left-radius:32px;border-top-right-radius:32px;padding:14px 20px 128px 20px;min-height:56vh;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
-.sheet-sticky-bar{position:sticky;top:0;background:#fff;z-index:15;padding-top:2px;padding-bottom:10px}
+.top-dark{position:relative;z-index:1;padding:max(16px,env(safe-area-inset-top)) 20px 24px 20px;flex-shrink:0}
+.bottom-sheet{position:relative;z-index:10;flex:1 0 auto;background:#fff;color:#0a0a0a;border-top-left-radius:32px;border-top-right-radius:32px;padding:12px 20px 132px 20px;min-height:54vh;box-shadow:0 -8px 28px rgba(0,0,0,.4)}
+.sheet-sticky-bar{position:sticky;top:0;background:#fff;z-index:15;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:10px;margin-top:-6px;border-top-left-radius:28px;border-top-right-radius:28px}
 
 /* Reports / Explore sheets */
-.top{padding:max(16px,env(safe-area-inset-top)) 20px 22px;flex-shrink:0;will-change:transform,opacity}
-.sheet{flex:1;background:#fff;color:#0a0a0a;border-radius:32px 32px 0 0;padding:18px 20px 140px;min-height:62vh;box-shadow:0 -14px 38px rgba(0,0,0,.5)}
+.top{position:relative;z-index:1;padding:max(16px,env(safe-area-inset-top)) 20px 22px;flex-shrink:0}
+.sheet{position:relative;z-index:10;flex:1 0 auto;background:#fff;color:#0a0a0a;border-radius:32px 32px 0 0;padding:18px 20px 140px;min-height:58vh;box-shadow:0 -12px 34px rgba(0,0,0,.45)}
 .card{background:#161618;border:1px solid rgba(255,255,255,.08);border-radius:22px}
 .pill{background:#161618;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;color:#fff;transition:transform .1s}
 .btn{background:#ccff00;color:#0a0a0a;font-weight:800;border-radius:18px;padding:14px;font-size:14px;transition:transform .1s;border:none;cursor:pointer}
@@ -63,9 +65,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#0a0a0a;color:#ff
 .hidden{display:none!important}
 
 /* Carousel + ticker */
-.snap-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.snap-carousel{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none}
 .snap-carousel::-webkit-scrollbar{display:none}
-.snap-card{scroll-snap-align:start;flex-shrink:0}
+.snap-card{scroll-snap-align:start;scroll-snap-stop:normal;flex-shrink:0}
 @keyframes tickerMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 .ticker-track{display:flex;width:max-content;animation:tickerMove 24s linear infinite;gap:24px}
 
@@ -74,12 +76,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#0a0a0a;color:#ff
 .chip.selected{background:#ccff00;color:#0a0a0a;border-color:#ccff00;font-weight:800}
 
 /* Number pad */
-.num-key{height:52px;border-radius:16px;background:#f4f4f5;color:#0a0a0a;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;user-select:none;transition:transform .08s ease,background .1s ease;touch-action:manipulation;border:none;cursor:pointer}
+.num-key{height:50px;border-radius:16px;background:#f4f4f5;color:#0a0a0a;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;user-select:none;transition:transform .08s ease,background .1s ease;touch-action:manipulation;border:none;cursor:pointer}
 .num-key:active{transform:scale(.94);background:#e4e4e7}
 .btn-save{border-radius:18px;background:#ccff00;color:#0a0a0a;box-shadow:0 6px 20px rgba(204,255,0,.35);transition:transform .1s ease;border:none;cursor:pointer}
 .btn-save:active{transform:scale(.95)}
 @keyframes blinkCursor{0%,49%{opacity:1}50%,100%{opacity:0}}
 .amount-cursor{display:inline-block;width:2.5px;height:30px;background:#ccff00;margin-left:3px;vertical-align:middle;animation:blinkCursor 1s infinite}
+
+/* Pulse ring for voice input */
+@keyframes pulseRing{0%{transform:scale(.9);opacity:.75}70%{transform:scale(1.35);opacity:0}100%{transform:scale(1.35);opacity:0}}
+.voice-ring{animation:pulseRing 1.5s cubic-bezier(.24,0,.38,1) infinite}
 
 /* Nav */
 .nav{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:16px;right:16px;height:68px;background:rgba(22,22,24,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:999px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;z-index:40;box-shadow:0 12px 32px rgba(0,0,0,.65)}
@@ -133,6 +139,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#0a0a0a;color:#ff
 </div>
 
 <div id="add"></div>
+<input type="file" id="receipt-cam-inp" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="receipt-gal-inp" accept="image/*" class="hidden">
 <div id="bk" data-act="close"></div>
 <div id="dw"></div>
 <div id="toasts"></div>
@@ -152,6 +160,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const pad = n => String(n).padStart(2, '0');
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const normW = s => String(s ?? '').trim().toLowerCase();
 const rp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
 const rpShort = n => {
   const v = Math.abs(+n || 0);
@@ -177,6 +186,10 @@ const sortTxByDateDesc = list => (list || []).slice().sort((a, b) => {
   const cmp = String(b.date || '').localeCompare(String(a.date || ''));
   return cmp !== 0 ? cmp : String(b.id || '').localeCompare(String(a.id || ''));
 });
+const sortTxByDateAsc = list => (list || []).slice().sort((a, b) => {
+  const cmp = String(a.date || '').localeCompare(String(b.date || ''));
+  return cmp !== 0 ? cmp : String(a.id || '').localeCompare(String(b.id || ''));
+});
 const ICON = {
   Makanan: '🍔', Transport: '🚗', Belanja: '🛍️', Tagihan: '📄',
   Kesehatan: '💊', Hiburan: '🎬', Pendidikan: '📚', Gaji: '💰',
@@ -199,9 +212,77 @@ function toast(msg, type = 'info') {
   el.className = 'toast ' + type;
   el.textContent = msg;
   $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 2700);
 }
 function refreshIcons() { try { if (window.lucide) lucide.createIcons(); } catch {} }
+
+// ============================ WALLET RECONCILIATION ============================
+// Menyinkronkan nama dompet case-insensitive (mis. "Seabank" vs "SeaBank") & menghitung saldo/mutasi akurat
+function getReconciledWallets() {
+  const d = S.d || { wallets: ['Tunai'], walletBalances: {}, walletMonthly: {}, totalBalance: 0 };
+  const wallets = (d.wallets && d.wallets.length) ? d.wallets : ['Tunai'];
+  const rawBals = d.walletBalances || {};
+  const rawMonthly = d.walletMonthly || {};
+  const txs = allTx();
+  const curYm = S.ym || ymd().slice(0, 7);
+
+  // Map case-insensitive dari backend walletBalances & walletMonthly
+  const balByNorm = {};
+  Object.keys(rawBals).forEach(k => {
+    const nk = normW(k);
+    balByNorm[nk] = (balByNorm[nk] || 0) + (+rawBals[k] || 0);
+  });
+
+  const monthByNorm = {};
+  Object.keys(rawMonthly).forEach(k => {
+    const nk = normW(k);
+    if (!monthByNorm[nk]) monthByNorm[nk] = { in: 0, out: 0 };
+    monthByNorm[nk].in += +(rawMonthly[k]?.in) || 0;
+    monthByNorm[nk].out += +(rawMonthly[k]?.out) || 0;
+  });
+
+  // Hitung dari transaksi lokal sebagai sinkronisasi & fallback akurat
+  const calcBalByNorm = {};
+  const calcMonthByNorm = {};
+  txs.forEach(t => {
+    const nk = normW(t.wallet || wallets[0]);
+    const amt = +t.amount || 0;
+    const isIn = t.type === 'Pemasukan';
+    calcBalByNorm[nk] = (calcBalByNorm[nk] || 0) + (isIn ? amt : -amt);
+    if (String(t.date || '').startsWith(curYm) && t.category !== 'Transfer') {
+      if (!calcMonthByNorm[nk]) calcMonthByNorm[nk] = { in: 0, out: 0 };
+      if (isIn) calcMonthByNorm[nk].in += amt;
+      else calcMonthByNorm[nk].out += amt;
+    }
+  });
+
+  const balances = {};
+  const monthly = {};
+  let sumMatched = 0;
+
+  wallets.forEach(w => {
+    const nk = normW(w);
+    const hasBackendBal = Object.prototype.hasOwnProperty.call(balByNorm, nk) && balByNorm[nk] !== 0;
+    const val = hasBackendBal ? balByNorm[nk] : (calcBalByNorm[nk] ?? balByNorm[nk] ?? 0);
+    balances[w] = val;
+    sumMatched += val;
+
+    const bm = monthByNorm[nk];
+    const cm = calcMonthByNorm[nk];
+    if (bm && (bm.in > 0 || bm.out > 0)) monthly[w] = bm;
+    else if (cm) monthly[w] = cm;
+    else monthly[w] = { in: 0, out: 0 };
+  });
+
+  // Jika totalBalance > 0 tetapi semua dompet 0 (karena perbedaan penamaan lama), distribusikan ke dompet pertama yang cocok atau dompet utama
+  const totalBal = (+d.totalBalance || 0) !== 0 ? (+d.totalBalance || 0) : sumMatched;
+  if (sumMatched === 0 && totalBal !== 0 && wallets.length > 0) {
+    const fallbackW = wallets.find(w => normW(w) !== 'tunai') || wallets[0];
+    balances[fallbackW] = totalBal;
+  }
+
+  return { wallets, balances, monthly, totalBalance: totalBal };
+}
 
 // ============================ API BRIDGE ============================
 const READ_RE = /^(webGet|webCheck)/;
@@ -256,7 +337,8 @@ const S = {
   catType: 'Pengeluaran',
   cal: ymd(),
   A: null,
-  pwa: null
+  pwa: null,
+  recog: null
 };
 let seq = 0;
 
@@ -340,7 +422,6 @@ function enterApp() {
   $('#auth').classList.add('hidden');
   $('#boot').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  attachSmoothParallax();
   go('home');
   loadDash(true);
   flushQ();
@@ -383,12 +464,13 @@ async function loadDash(fetchAll = false) {
     }
     S.d = r;
     paint();
-    if (fetchAll && !S.tx.length) {
+    if (fetchAll || !S.tx.length) {
       api('webGetAllTransactions', 500, 0).then(txRes => {
         if (txRes && txRes.success) {
           S.tx = sortTxByDateDesc(txRes.data || []);
           S.txTotal = txRes.total ?? S.tx.length;
           S.txMore = !!txRes.hasMore;
+          if (['wallets', 'savvy', 'reports', 'tx'].includes(S.view)) paint();
         }
       }).catch(() => {});
     }
@@ -404,7 +486,7 @@ async function loadTx(more = false) {
     S.tx = more ? sortTxByDateDesc(S.tx.concat(incoming)) : incoming;
     S.txTotal = r.total ?? S.tx.length;
     S.txMore = !!r.hasMore;
-    if (['tx', 'reports', 'wallets'].includes(S.view)) paint();
+    if (['tx', 'reports', 'wallets', 'savvy'].includes(S.view)) paint();
   } catch (e) { toast(e.message, 'error'); }
 }
 
@@ -483,23 +565,6 @@ async function loadAna(instantOnly = false) {
 const allTx = () => sortTxByDateDesc(S.tx.length ? S.tx : (S.d ? S.d.recent : []));
 const findTx = id => allTx().find(t => t.id === id) || (S.d && S.d.recent.find(t => t.id === id));
 
-// ============================ PARALLAX ============================
-function attachSmoothParallax() {
-  ['v-home', 'v-wallets', 'v-reports'].forEach(id => {
-    const sec = $('#' + id);
-    if (!sec || sec.dataset.parallaxBound) return;
-    sec.dataset.parallaxBound = '1';
-    sec.addEventListener('scroll', () => {
-      const topEl = sec.querySelector('.top-dark, .top');
-      if (!topEl) return;
-      const y = sec.scrollTop;
-      const p = Math.min(1, y / 220);
-      topEl.style.opacity = String(Math.max(0.15, 1 - p * 0.85));
-      topEl.style.transform = `translate3d(0, ${-y * 0.22}px, 0) scale(${1 - p * 0.03})`;
-    }, { passive: true });
-  });
-}
-
 // ============================ VIEWS ============================
 const skel = () => '<div class="bottom-sheet mt-24">' + '<div class="sk"></div>'.repeat(5) + '</div>';
 const avatar = () => esc(((S.d && S.d.name) || 'U')[0].toUpperCase());
@@ -535,7 +600,7 @@ function getFilteredTxList() {
   return base.filter(t => {
     const tp = S.filterState.type;
     const matchType = tp === 'ALL' || (tp === 'Transfer' ? t.category === 'Transfer' : t.type === tp);
-    const matchWallet = S.filterState.wallet === 'ALL' || t.wallet === S.filterState.wallet;
+    const matchWallet = S.filterState.wallet === 'ALL' || normW(t.wallet) === normW(S.filterState.wallet);
     const matchCat = S.filterState.category === 'ALL' || t.category === S.filterState.category;
     const matchQ = !q || (t.desc + ' ' + t.category + ' ' + t.wallet).toLowerCase().includes(q);
     return matchType && matchWallet && matchCat && matchQ;
@@ -545,6 +610,7 @@ function getFilteredTxList() {
 const V = {
   home() {
     const d = S.d; if (!d) return skel();
+    const wInfo = getReconciledWallets();
     const pend = getQ().length;
     const goals = d.goals || [];
     const goalsSaved = goals.reduce((a, g) => a + (+g.saved || 0), 0);
@@ -552,7 +618,7 @@ const V = {
     const assetsTotal = assets.reduce((a, x) => a + (+x.value || 0), 0);
     const debts = d.debts || [];
     const debtsTotal = debts.filter(x => x.kind === 'debt').reduce((a, x) => a + (+x.amount || 0), 0);
-    const netWorth = (+d.totalBalance || 0) + assetsTotal - debtsTotal;
+    const netWorth = wInfo.totalBalance + assetsTotal - debtsTotal;
     const recent = sortTxByDateDesc(d.recent || []).slice(0, 25);
     const monthOnly = (d.monthLabel || 'Bulan Ini').split(' ')[0];
     const bKeys = Object.keys(d.budgets || {});
@@ -589,7 +655,7 @@ const V = {
         <div class="ticker-track">${ticker}</div>
       </div>
       <p class="text-textGray text-xs font-medium mb-0.5">Total balance</p>
-      <h1 class="text-4xl font-extrabold tracking-tight mb-4">${rp(d.totalBalance)}</h1>
+      <h1 class="text-4xl font-extrabold tracking-tight mb-4">${rp(wInfo.totalBalance)}</h1>
       <div class="flex gap-3 mb-4">
         <button data-act="add" class="bg-lime text-black px-6 py-3.5 rounded-full font-extrabold text-sm flex items-center gap-2 active:scale-95 transition-transform shadow-[0_4px_16px_rgba(204,255,0,0.28)]">
           <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i> Record
@@ -601,7 +667,7 @@ const V = {
           <i data-lucide="sparkles" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="home-carousel" onscroll="updateCarouselDots()" class="snap-carousel -mx-5 px-5 pb-2">
+      <div id="home-carousel" onscroll="updateCarouselDots()" class="snap-carousel -mx-5 px-5 pb-2 pr-12">
         ${card('go', 'reports', `${esc(monthOnly)} Spending`, rp(d.monthOut), bKeys.length ? `${bKeys.length} budget aktif →` : 'Set budget limits →', 'chev')}
         <div data-act="profile" class="snap-card w-[76%] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-[0.98] transition-transform">
           <div class="flex items-center justify-between mb-1">
@@ -615,7 +681,7 @@ const V = {
             <span class="text-white font-bold">🔒 Auto-Login &amp; Backup</span>
           </div>
         </div>
-        ${card('go', 'wallets', 'Spendable', rp(d.totalBalance), 'Saldo seluruh dompet aktif', 'chev')}
+        ${card('go', 'wallets', 'Spendable', rp(wInfo.totalBalance), 'Saldo seluruh dompet aktif', 'chev')}
         ${card('col', 'goals', 'Savings &amp; Goals', rp(goalsSaved), `${goals.length} goals · ${(d.recurrings || []).length} recurring`, 'target')}
         ${card('col', 'assets', 'Fixed Assets', rp(assetsTotal), `${assets.length} assets`, 'chev')}
         ${card('col', 'debts', 'Liabilities', rp(debtsTotal), debtsTotal ? `${debts.length} active records` : 'No liabilities — you owe nothing', 'chev')}
@@ -639,17 +705,19 @@ const V = {
 
   wallets() {
     const d = S.d; if (!d) return skel();
-    const wallets = d.wallets || ['Tunai'];
+    const wInfo = getReconciledWallets();
+    const wallets = wInfo.wallets;
     if (S.walletIdx >= wallets.length) S.walletIdx = 0;
-    const w = wallets[S.walletIdx] || wallets[0];
-    const list = allTx().filter(t => t.wallet === w).slice(0, 20);
+    const activeW = wallets[S.walletIdx] || wallets[0];
+    const list = allTx().filter(t => normW(t.wallet) === normW(activeW)).slice(0, 25);
     const grads = [
       'from-blue-600 to-blue-700',
       'from-zinc-800 to-zinc-900',
       'from-emerald-600 to-teal-700',
-      'from-indigo-600 to-purple-700'
+      'from-indigo-600 to-purple-700',
+      'from-amber-600 to-orange-700'
     ];
-    return `<div class="top-dark !pb-7">
+    return `<div class="top-dark !pb-6">
       <div class="flex items-center justify-between mb-4">
         <button data-act="go" data-id="explore" class="w-11 h-11 rounded-2xl bg-lime flex items-center justify-center text-lg font-extrabold text-black active:scale-90">${avatar()}</button>
         <div class="flex items-center gap-2">
@@ -658,20 +726,25 @@ const V = {
         </div>
       </div>
       <p class="text-textGray text-xs font-medium mb-1">${wallets.length} wallets · total balance</p>
-      <h1 class="text-4xl font-extrabold tracking-tight mb-5">${rp(d.totalBalance)}</h1>
-      <div id="wallets-card-carousel" onscroll="onWalletScroll()" class="snap-carousel -mx-5 px-5 pb-1">
+      <h1 class="text-4xl font-extrabold tracking-tight mb-4">${rp(wInfo.totalBalance)}</h1>
+
+      <div id="wallet-pills-bar" class="flex gap-2 overflow-x-auto pb-2 mb-3">
+        ${wallets.map((x, i) => `<button data-act="wsel" data-id="${i}" class="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all ${i === S.walletIdx ? 'bg-lime text-black font-extrabold' : 'bg-bgCard text-textGray border border-white/10 font-bold'}">${esc(x)}</button>`).join('')}
+      </div>
+
+      <div id="wallets-card-carousel" onscroll="onWalletScroll()" class="snap-carousel -mx-5 px-5 pb-1 pr-14">
         ${wallets.map((x, i) => {
-          const bal = (d.walletBalances || {})[x] || 0;
-          const m = (d.walletMonthly || {})[x] || { in: 0, out: 0 };
+          const bal = wInfo.balances[x] || 0;
+          const m = wInfo.monthly[x] || { in: 0, out: 0 };
           const sel = i === S.walletIdx;
           const grad = grads[i % grads.length];
-          return `<div data-act="wsel" data-id="${i}" class="snap-card w-[86%] bg-gradient-to-br ${grad} text-white rounded-3xl p-5 shadow-xl relative cursor-pointer transition-all ${sel ? 'ring-2 ring-lime' : 'opacity-85'}">
+          return `<div data-act="wsel" data-id="${i}" class="snap-card w-[85%] bg-gradient-to-br ${grad} text-white rounded-3xl p-5 shadow-xl relative cursor-pointer transition-all ${sel ? 'ring-2 ring-lime' : 'opacity-80'}">
             <div class="flex items-center justify-between mb-3">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs">💳</span>
                 <span class="font-extrabold text-sm">${esc(x)}</span>
               </div>
-              <span class="text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">${sel ? 'Active' : 'Wallet'}</span>
+              <span class="wallet-badge text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">${sel ? 'Active' : 'Wallet'}</span>
             </div>
             <h2 class="text-3xl font-extrabold tracking-tight mb-6">${rp(bal)}</h2>
             <div class="flex items-center justify-between text-xs pt-3 border-t border-white/15">
@@ -695,7 +768,7 @@ const V = {
       <div class="sheet-sticky-bar">
         <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-3.5"></div>
         <div class="flex items-center justify-between">
-          <h3 id="wallet-activity-title" class="text-base font-extrabold text-black">${esc(w)} activity</h3>
+          <h3 id="wallet-activity-title" class="text-base font-extrabold text-black">${esc(activeW)} activity</h3>
           <button data-act="go" data-id="tx" class="text-xs font-bold text-gray-500">See all</button>
         </div>
       </div>
@@ -705,23 +778,23 @@ const V = {
         <button data-act="col" data-id="recurring" class="flex flex-col items-center gap-1.5 active:scale-90"><div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center"><i data-lucide="repeat" class="w-4 h-4"></i></div><span class="text-[11px] font-bold text-black">Recurring</span></button>
         <button data-act="go" data-id="reports" class="flex flex-col items-center gap-1.5 active:scale-90"><div class="w-12 h-12 rounded-full bg-gray-100 text-black flex items-center justify-center"><i data-lucide="bar-chart-2" class="w-4 h-4"></i></div><span class="text-[11px] font-bold text-black">Analytics</span></button>
       </div>
-      <div id="wallet-tx-list" class="space-y-1.5">${list.length ? list.map(txRowWhite).join('') : '<div class="text-center py-8"><p class="text-sm font-extrabold text-black">No activity yet</p><p class="text-xs text-gray-400">Transaksi pada dompet ini akan tampil di sini</p></div>'}</div>
+      <div id="wallet-tx-list" class="space-y-1.5">${list.length ? list.map(txRowWhite).join('') : `<div class="text-center py-8"><p class="text-sm font-extrabold text-black">No activity yet</p><p class="text-xs text-gray-400">Transaksi pada dompet ${esc(activeW)} akan tampil di sini</p></div>`}</div>
     </div>`;
   },
 
   tx() {
     const list = getFilteredTxList();
-    const bal = (S.d && S.d.totalBalance) || 0;
+    const wInfo = getReconciledWallets();
     const tp = S.filterState.type;
     return `<div class="bg-bgDark text-white px-5 pt-[max(14px,env(safe-area-inset-top))] pb-4 flex items-center justify-between flex-shrink-0">
       <button data-act="go" data-id="home" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
       <div class="text-center">
         <p class="text-[10px] text-textGray font-bold uppercase">Total balance</p>
-        <p class="text-sm font-extrabold">${rp(bal)}</p>
+        <p class="text-sm font-extrabold">${rp(wInfo.totalBalance)}</p>
       </div>
       <button data-act="add" class="bg-lime text-black px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-1 active:scale-95"><i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i> Record</button>
     </div>
-    <div class="flex-1 overflow-y-auto px-5 pt-4 pb-32 bg-white text-black">
+    <div class="flex-1 overflow-y-auto overscroll-y-contain px-5 pt-4 pb-32 bg-white text-black">
       <div class="flex items-center justify-between mb-3">
         <button data-act="openfilter" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-black active:scale-90"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
         <div class="text-center">
@@ -826,7 +899,7 @@ const V = {
         ${dr.map(r => `<div class="p-3 bg-sky-50 border border-sky-100 rounded-2xl mb-2 text-xs font-extrabold text-black">🔁 ${esc(r.name)} <span class="float-right">${rp(r.amount)}</span></div>`).join('')}
         ${dayTx.length ? txRows(dayTx) : `<div class="text-center py-8"><p class="text-sm font-extrabold text-black mb-3">Tidak ada transaksi di tanggal ini</p><button class="btn !py-3 !px-5 !rounded-full !text-xs" data-act="addfor" data-id="${selD}">+ Catat di ${shortDate(selD)}</button></div>`}`;
     }
-    return `<div class="top">${head}${top}</div><div class="sheet">${bot}</div>`;
+    return `<div class="top">${head}${top}</div><div class="sheet"><div class="sheet-sticky-bar"><div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-1"></div></div>${bot}</div>`;
   },
 
   explore() {
@@ -849,7 +922,7 @@ const V = {
         <button data-act="profile" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 active:scale-90"><i data-lucide="settings" class="w-4 h-4"></i></button>
       </div>
     </div>
-    <div class="px-5 pt-5 pb-32 space-y-5 bg-white text-black">
+    <div class="px-5 pt-5 pb-36 space-y-5 bg-white text-black flex-1">
       ${S.pwa ? `<div class="bg-bgDark text-white rounded-3xl p-4 flex items-center justify-between shadow-md">
         <div>
           <p class="text-xs font-extrabold text-lime">Install Aplikasi DompetKu</p>
@@ -933,24 +1006,110 @@ const V = {
   },
 
   savvy() {
-    const streak = (S.d && S.d.streak) || 0;
+    const txs = allTx();
+    const dateSet = new Set(txs.map(t => String(t.date || '').slice(0, 10)).filter(Boolean));
+    const todayStr = ymd();
+    const loggedToday = dateSet.has(todayStr);
+
+    // Hitung streak aktual jika backend 0 tapi ada transaksi beruntun
+    let streak = (S.d && +S.d.streak) || 0;
+    if (streak === 0 && dateSet.size > 0) {
+      let dCursor = new Date();
+      if (!dateSet.has(ymd(dCursor))) dCursor.setDate(dCursor.getDate() - 1);
+      while (dateSet.has(ymd(dCursor))) {
+        streak++;
+        dCursor.setDate(dCursor.getDate() - 1);
+      }
+    }
+
+    // Minggu ini (Senin - Minggu)
+    const now = new Date();
+    const dayOfWeek = (now.getDay() + 6) % 7; // 0 = Sen, 6 = Min
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - dayOfWeek);
+    const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const weekDays = dayLabels.map((lbl, idx) => {
+      const dt = new Date(monday);
+      dt.setDate(monday.getDate() + idx);
+      const ds = ymd(dt);
+      const active = dateSet.has(ds);
+      const isToday = ds === todayStr;
+      return `<div class="flex flex-col items-center gap-1.5">
+        <span class="text-[10px] font-bold ${isToday ? 'text-black' : 'text-gray-400'}">${lbl}</span>
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold ${active ? 'bg-lime text-black shadow-sm' : isToday ? 'border-2 border-black text-black' : 'bg-gray-100 text-gray-400'}">
+          ${active ? '✓' : dt.getDate()}
+        </div>
+      </div>`;
+    }).join('');
+
+    const companionMsg = streak >= 7
+      ? `Luar biasa! Kamu sudah mencatat keuangan ${streak} hari berturut-turut. Pertahankan kebiasaan hebat ini! 🔥`
+      : streak >= 1
+      ? `Mantap! Streak ${streak} hari aktif. ${loggedToday ? 'Catatan hari ini sudah aman!' : 'Catat 1 transaksi hari ini agar streak tidak terputus!'}`
+      : `Halo ${esc((S.d && S.d.name) || 'Sobat')}! Mulai catat transaksimu hari ini untuk menyalakan Day Streak pertamamu! 🦖`;
+
+    const milestones = [
+      { days: 3, title: 'Starter Habit', desc: 'Catat 3 hari berturut-turut', ic: '🌱' },
+      { days: 7, title: 'Weekly Warrior', desc: 'Konsisten selama 1 minggu penuh', ic: '🔥' },
+      { days: 14, title: 'Finance Discipline', desc: '2 minggu kontrol arus kas', ic: '⚡' },
+      { days: 30, title: 'DompetKu Master', desc: '30 hari penuh kesadaran finansial', ic: '👑' }
+    ];
+
     return `<div class="top-dark !pb-6">
       <div class="flex items-center justify-between mb-4">
         <button data-act="go" data-id="home" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
         <span class="text-base font-extrabold text-white">DompetKu Streak</span>
-        <div class="w-10"></div>
+        <span class="bg-bgCard border border-white/10 px-3 py-1 rounded-full text-[11px] font-extrabold text-lime">${dateSet.size} Hari Aktif</span>
       </div>
-      <div class="flex items-baseline gap-2 mb-3">
-        <h1 class="text-5xl font-extrabold text-white">${streak}</h1>
-        <span class="bg-lime/20 text-lime text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase">Day Streak</span>
+
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="flex items-baseline gap-2.5">
+            <h1 class="text-6xl font-extrabold text-white tracking-tight">${streak}</h1>
+            <span class="bg-lime text-black text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase">Day Streak</span>
+          </div>
+          <p class="text-xs text-textGray mt-1">${loggedToday ? '✅ Sudah mencatat hari ini' : '⏳ Belum ada catatan hari ini'}</p>
+        </div>
+        <div class="w-20 h-20 rounded-3xl bg-bgCard border border-white/10 flex items-center justify-center text-5xl shadow-xl">🦖</div>
       </div>
-      <div class="bg-white text-black rounded-2xl p-3.5 text-xs font-semibold mb-4 shadow-lg">
-        Catat transaksi setiap hari di DompetKu untuk menjaga streak tetap menyala! 🔥
+
+      <div class="bg-white text-black rounded-2xl p-3.5 text-xs font-semibold shadow-lg relative">
+        ${companionMsg}
       </div>
     </div>
+
     <div class="bottom-sheet">
-      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-      <button data-act="sharestreak" class="btn w-full shadow-md">Share report</button>
+      <div class="w-11 h-1.5 bg-gray-200 rounded-full mx-auto mb-4"></div>
+
+      <div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-extrabold text-black uppercase tracking-wider">Aktivitas Minggu Ini</h3>
+          <span class="text-[11px] font-bold text-gray-500">${dayLabels.filter((_, idx) => { const dt = new Date(monday); dt.setDate(monday.getDate() + idx); return dateSet.has(ymd(dt)); }).length}/7 hari</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center">${weekDays}</div>
+      </div>
+
+      <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider mb-2.5">Streak Milestones</h3>
+      <div class="space-y-2.5 mb-6">
+        ${milestones.map(m => {
+          const unlocked = streak >= m.days;
+          return `<div class="flex items-center justify-between p-3.5 rounded-2xl border ${unlocked ? 'bg-lime/15 border-lime' : 'bg-gray-50 border-gray-100'}">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${unlocked ? 'bg-lime text-black' : 'bg-white text-gray-400'} flex items-center justify-center text-lg shadow-sm">${m.ic}</div>
+              <div>
+                <p class="text-xs font-extrabold text-black">${m.title}</p>
+                <p class="text-[11px] text-gray-500">${m.desc}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${unlocked ? 'bg-black text-lime' : 'bg-gray-200 text-gray-500'}">${unlocked ? 'Tercapai' : `${streak}/${m.days}h`}</span>
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div class="grid ${loggedToday ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5">
+        ${loggedToday ? '' : '<button data-act="add" class="btn !bg-black !text-lime shadow-md">+ Catat Hari Ini</button>'}
+        <button data-act="sharestreak" class="btn shadow-md">Share Report</button>
+      </div>
     </div>`;
   }
 };
@@ -971,14 +1130,10 @@ function go(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('active', e.id === 'v-' + v));
   document.querySelectorAll('[data-nav]').forEach(e => e.classList.toggle('on', e.dataset.nav === v));
   const target = $('#v-' + v);
-  if (target) {
-    target.scrollTop = 0;
-    const topEl = target.querySelector('.top-dark, .top');
-    if (topEl) { topEl.style.opacity = '1'; topEl.style.transform = 'translate3d(0,0,0) scale(1)'; }
-  }
+  if (target) target.scrollTop = 0;
   paint();
   if (v === 'home' || v === 'wallets') loadDash(false);
-  if (v === 'wallets' && !S.tx.length) loadTx();
+  if ((v === 'wallets' || v === 'savvy') && !S.tx.length) loadTx();
   if (v === 'tx') loadTx();
   if (v === 'reports') { loadAna(); if (!S.tx.length) loadTx(); }
 }
@@ -1004,7 +1159,7 @@ function drawChart() {
   }
 }
 
-// ============================ CAROUSEL SYNC ============================
+// ============================ CAROUSEL SYNC (SMOOTH WITHOUT RE-RENDER) ============================
 function updateCarouselDots() {
   const c = $('#home-carousel'); if (!c) return;
   const dots = document.querySelectorAll('#carousel-dots span'); if (!dots.length) return;
@@ -1015,30 +1170,65 @@ function updateCarouselDots() {
   });
 }
 
-function onWalletScroll() {
-  const el = $('#wallets-card-carousel');
-  if (!el || !S.d) return;
-  const wallets = S.d.wallets || ['Tunai'];
-  const cardW = (el.querySelector('.snap-card')?.offsetWidth || 0) + 12 || 1;
-  const idx = Math.min(wallets.length - 1, Math.max(0, Math.round(el.scrollLeft / cardW)));
-  if (idx !== S.walletIdx) {
-    S.walletIdx = idx;
-    const w = wallets[idx];
-    const titleEl = $('#wallet-activity-title');
-    if (titleEl) titleEl.textContent = `${w} activity`;
-    const listEl = $('#wallet-tx-list');
-    if (listEl) {
-      const list = allTx().filter(t => t.wallet === w).slice(0, 20);
-      listEl.innerHTML = list.length ? list.map(txRowWhite).join('') : '<div class="text-center py-8"><p class="text-sm font-extrabold text-black">No activity yet</p><p class="text-xs text-gray-400">Transaksi pada dompet ini akan tampil di sini</p></div>';
-    }
-    el.querySelectorAll('.snap-card').forEach((card, i) => {
+function syncWalletSelectionUI(idx) {
+  const wInfo = getReconciledWallets();
+  const wallets = wInfo.wallets;
+  if (idx < 0 || idx >= wallets.length) return;
+  S.walletIdx = idx;
+  const w = wallets[idx];
+
+  // Update pill tabs
+  const pillsBar = $('#wallet-pills-bar');
+  if (pillsBar) {
+    pillsBar.querySelectorAll('button').forEach((btn, i) => {
+      btn.className = i === idx
+        ? 'px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all bg-lime text-black font-extrabold'
+        : 'px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all bg-bgCard text-textGray border border-white/10 font-bold';
+    });
+    const activePill = pillsBar.querySelectorAll('button')[idx];
+    if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }
+
+  // Update card highlight without destroying DOM
+  const carousel = $('#wallets-card-carousel');
+  if (carousel) {
+    carousel.querySelectorAll('.snap-card').forEach((card, i) => {
       card.classList.toggle('ring-2', i === idx);
       card.classList.toggle('ring-lime', i === idx);
-      card.classList.toggle('opacity-85', i !== idx);
-      const badge = card.querySelector('span.rounded-full');
+      card.classList.toggle('opacity-80', i !== idx);
+      const badge = card.querySelector('.wallet-badge');
       if (badge) badge.textContent = i === idx ? 'Active' : 'Wallet';
     });
   }
+
+  // Update bottom sheet title & activity list
+  const titleEl = $('#wallet-activity-title');
+  if (titleEl) titleEl.textContent = `${w} activity`;
+  const listEl = $('#wallet-tx-list');
+  if (listEl) {
+    const list = allTx().filter(t => normW(t.wallet) === normW(w)).slice(0, 25);
+    listEl.innerHTML = list.length
+      ? list.map(txRowWhite).join('')
+      : `<div class="text-center py-8"><p class="text-sm font-extrabold text-black">No activity yet</p><p class="text-xs text-gray-400">Transaksi pada dompet ${esc(w)} akan tampil di sini</p></div>`;
+  }
+}
+
+let walletScrollRaf = 0;
+function onWalletScroll() {
+  if (walletScrollRaf) return;
+  walletScrollRaf = requestAnimationFrame(() => {
+    walletScrollRaf = 0;
+    const el = $('#wallets-card-carousel');
+    if (!el || !S.d) return;
+    const wallets = getReconciledWallets().wallets;
+    const cardEl = el.querySelector('.snap-card');
+    const cardW = (cardEl?.offsetWidth || 0) + 12 || 1;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    let idx = Math.round(el.scrollLeft / cardW);
+    if (maxScroll > 0 && el.scrollLeft >= maxScroll - 16) idx = wallets.length - 1;
+    idx = Math.min(wallets.length - 1, Math.max(0, idx));
+    if (idx !== S.walletIdx) syncWalletSelectionUI(idx);
+  });
 }
 
 // ============================ DRAWER ============================
@@ -1049,7 +1239,11 @@ function openDrawer(html) {
   $('#dw').classList.add('open');
   refreshIcons();
 }
-function closeDrawer() { $('#bk').classList.remove('open'); $('#dw').classList.remove('open'); }
+function closeDrawer() {
+  if (S.recog) { try { S.recog.stop(); } catch {} S.recog = null; }
+  $('#bk').classList.remove('open');
+  $('#dw').classList.remove('open');
+}
 (() => {
   const p = $('#dw'); let y0 = 0, dy = 0, on = false;
   p.addEventListener('touchstart', e => { if (p.scrollTop > 0) return; y0 = e.touches[0].clientY; on = true; p.style.transition = 'none'; }, { passive: true });
@@ -1058,7 +1252,7 @@ function closeDrawer() { $('#bk').classList.remove('open'); $('#dw').classList.r
 })();
 const opts = a => a.map(o => Array.isArray(o) ? o : [o, o]);
 const inp = (id, ph, t = 'text', v = '') => `<input id="${id}" type="${t}" placeholder="${esc(ph)}" value="${esc(v)}" class="inp">`;
-const sel = (id, a, v) => `<select id="${id}" class="inp">${opts(a).map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+const sel = (id, a, v) => `<select id="${id}" class="inp">${opts(a).map(([k, l]) => `<option value="${esc(k)}" ${normW(k) === normW(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const val = id => ($('#' + id) || {}).value || '';
 
 // ============================ RECORD / EDIT OVERLAY ============================
@@ -1081,8 +1275,9 @@ function dateLabelText() {
 }
 
 function openAdd(tx) {
-  const d = S.d || { wallets: ['Tunai'], categories: Object.keys(ICON), recent: [] };
-  const activeWallet = (d.wallets && d.wallets[S.walletIdx]) || d.wallets[0] || 'Tunai';
+  const wInfo = getReconciledWallets();
+  const d = S.d || { categories: Object.keys(ICON), recent: [] };
+  const activeWallet = wInfo.wallets[S.walletIdx] || wInfo.wallets[0] || 'Tunai';
   S.A = tx
     ? { id: tx.id, type: tx.type, cat: tx.category, wallet: tx.wallet, date: tx.date, time: nowTime(), amt: String(tx.amount), desc: tx.desc }
     : { id: null, type: 'Pengeluaran', cat: 'Makanan', wallet: activeWallet, date: ymd(), time: nowTime(), amt: '0', desc: '' };
@@ -1091,40 +1286,41 @@ function openAdd(tx) {
   const K = n => `<button class="num-key" data-act="key" data-id="${n}">${n}</button>`;
   $('#add').innerHTML = `
     <div class="flex flex-col h-full">
-      <div class="flex justify-between items-center mb-3">
+      <div class="flex justify-between items-center mb-2.5">
         <button data-act="addclose" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-white active:scale-90"><i data-lucide="x" class="w-5 h-5"></i></button>
         <span class="font-extrabold text-sm text-white">${tx ? 'Edit transaction' : 'Record transaction'}</span>
-        <button data-act="nl" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90" title="Smart AI Input"><i data-lucide="sparkles" class="w-4 h-4"></i></button>
+        <button data-act="nl" class="w-10 h-10 rounded-full bg-bgCard flex items-center justify-center text-lime active:scale-90" title="Smart AI Text"><i data-lucide="sparkles" class="w-4 h-4"></i></button>
       </div>
-      <div class="bg-bgCard rounded-full p-1 flex mb-2.5">
+      <div class="bg-bgCard rounded-full p-1 flex mb-2">
         <button id="btn-type-out" class="flex-1 py-2 rounded-full font-extrabold text-xs" data-act="type" data-id="Pengeluaran">Out</button>
         <button id="btn-type-in" class="flex-1 py-2 rounded-full font-extrabold text-xs" data-act="type" data-id="Pemasukan">In</button>
       </div>
-      <div class="text-center my-1.5">
+      <div class="text-center my-1">
         <span class="inline-block bg-bgCard border border-white/10 text-textGray text-[10px] font-bold px-3 py-0.5 rounded-full mb-1.5">${txsToday} today</span>
-        <div class="flex items-center justify-center gap-2 mb-0.5">
-          <span class="text-textGray text-xs font-medium">Amount</span>
-          <button data-act="paste" class="bg-bgCard border border-white/10 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 active:scale-90"><i data-lucide="clipboard" class="w-3 h-3 text-lime"></i> Paste</button>
+        <div class="flex items-center justify-center gap-1.5 mb-1">
+          <button data-act="scanmenu" class="bg-lime/15 border border-lime/40 text-lime text-[10px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 active:scale-90"><i data-lucide="camera" class="w-3 h-3"></i> Scan Struk</button>
+          <button data-act="voice" class="bg-bgCard border border-white/15 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 active:scale-90"><i data-lucide="mic" class="w-3 h-3 text-lime"></i> Suara</button>
+          <button data-act="paste" class="bg-bgCard border border-white/10 text-textGray text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 active:scale-90"><i data-lucide="clipboard" class="w-3 h-3"></i> Paste</button>
         </div>
         <h1 class="text-4xl font-extrabold text-white tracking-tight transition-transform"><span id="add-display">${rp(A.amt)}</span><span class="amount-cursor"></span></h1>
       </div>
-      <div id="add-category-chips" class="flex gap-2 overflow-x-auto py-1.5 mb-2">${d.categories.filter(c => c !== 'Transfer').map(c => `<button class="chip ${c === A.cat ? 'selected' : ''}" data-act="cat" data-id="${esc(c)}"><span>${ICON[c] || '📌'}</span> ${esc(c)}</button>`).join('')}</div>
+      <div id="add-category-chips" class="flex gap-2 overflow-x-auto py-1.5 mb-2">${(d.categories || Object.keys(ICON)).filter(c => c !== 'Transfer').map(c => `<button class="chip ${c === A.cat ? 'selected' : ''}" data-act="cat" data-id="${esc(c)}"><span>${ICON[c] || '📌'}</span> ${esc(c)}</button>`).join('')}</div>
       <div class="grid grid-cols-2 gap-2 mb-2">
-        <button data-act="walletpick" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-3 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
+        <button data-act="walletpick" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-2.5 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
           <span class="flex items-center gap-2 truncate"><i data-lucide="wallet" class="w-4 h-4 text-lime flex-shrink-0"></i><span id="picked-wallet-label" class="truncate">${esc(A.wallet)}</span></span>
           <i data-lucide="chevron-down" class="w-4 h-4 text-textGray flex-shrink-0"></i>
         </button>
-        <button data-act="datepick" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-3 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
+        <button data-act="datepick" class="bg-bgCard text-white text-xs rounded-2xl px-3.5 py-2.5 border border-white/10 font-bold flex items-center justify-between active:scale-[0.98]">
           <span class="flex items-center gap-2 truncate"><i data-lucide="calendar" class="w-4 h-4 text-textGray flex-shrink-0"></i><span id="picked-date-label" class="truncate">${dateLabelText()}</span></span>
         </button>
       </div>
-      <div class="mb-2"><input type="text" id="a-n" placeholder="Note (optional)" value="${esc(A.desc)}" class="w-full bg-bgCard text-white placeholder-textGray text-xs rounded-2xl px-4 py-3 border border-white/10 outline-none font-medium"></div>
-      <div class="flex items-center justify-between mb-2">
-        <button data-act="moredetails" class="text-xs font-bold text-textGray flex items-center gap-1 py-1.5"><span id="more-details-label">More details</span><i id="more-details-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i></button>
-        ${tx ? '' : '<button id="btn-save-another" data-act="save" data-id="1" class="text-xs font-bold text-white bg-bgCard border border-white/10 px-4 py-2 rounded-full active:scale-95">Save &amp; another</button>'}
+      <div class="mb-1.5"><input type="text" id="a-n" placeholder="Note (optional)" value="${esc(A.desc)}" class="w-full bg-bgCard text-white placeholder-textGray text-xs rounded-2xl px-4 py-2.5 border border-white/10 outline-none font-medium"></div>
+      <div class="flex items-center justify-between mb-1.5">
+        <button data-act="moredetails" class="text-xs font-bold text-textGray flex items-center gap-1 py-1"><span id="more-details-label">More details</span><i id="more-details-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i></button>
+        ${tx ? '' : '<button id="btn-save-another" data-act="save" data-id="1" class="text-xs font-bold text-white bg-bgCard border border-white/10 px-4 py-1.5 rounded-full active:scale-95">Save &amp; another</button>'}
       </div>
-      <div id="more-details-panel" class="hidden bg-bgCard border border-white/10 rounded-2xl p-3 mb-2 overflow-y-auto max-h-36">
-        <textarea id="a-extra" rows="2" placeholder="Write an optional note..." class="w-full bg-bgDark text-white placeholder-textGray text-xs rounded-xl p-2.5 border border-white/10 outline-none"></textarea>
+      <div id="more-details-panel" class="hidden bg-bgCard border border-white/10 rounded-2xl p-2.5 mb-1.5 overflow-y-auto max-h-28">
+        <textarea id="a-extra" rows="2" placeholder="Write an optional note..." class="w-full bg-bgDark text-white placeholder-textGray text-xs rounded-xl p-2 border border-white/10 outline-none"></textarea>
       </div>
       <div class="flex-1"></div>
       <div class="bg-white rounded-t-[32px] p-3.5 -mx-5 shadow-[0_-10px_35px_rgba(0,0,0,0.65)]" style="padding-bottom:max(18px,env(safe-area-inset-bottom))">
@@ -1169,8 +1365,8 @@ async function save(another) {
       if (n) n.value = '';
       if (ex) ex.value = '';
     } else $('#add').classList.remove('open');
-    loadDash(true);
     S.tx = [];
+    loadDash(true);
   };
   try {
     const r = A.id ? await api('webEditTransaction', A.id, p) : await api('webSaveStructuredTransaction', p);
@@ -1185,12 +1381,411 @@ async function save(another) {
   } finally { btns.forEach(b => b.disabled = false); }
 }
 
+// ============================ SCAN STRUK & INPUT SUARA ============================
+function openScanMenuDrawer() {
+  openDrawer(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-extrabold text-black">📷 Scan Struk &amp; Bukti Bayar</h3>
+      <button data-act="close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <p class="text-xs text-gray-500 mb-4 leading-relaxed">Foto struk belanja atau pilih screenshot QRIS / transfer. AI akan membaca nominal, kategori, dan nama merchant otomatis.</p>
+    <div class="grid grid-cols-2 gap-3">
+      <button data-act="scancam" class="bg-black text-lime py-4 px-3 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-2 active:scale-95">
+        <i data-lucide="camera" class="w-6 h-6"></i>
+        <span>Ambil Foto Struk</span>
+      </button>
+      <button data-act="scangal" class="bg-gray-100 text-black py-4 px-3 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-2 active:scale-95">
+        <i data-lucide="image" class="w-6 h-6"></i>
+        <span>Pilih dari Galeri</span>
+      </button>
+    </div>
+  `);
+}
+
+function compressReceiptImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca gambar'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Format gambar tidak didukung'));
+      img.onload = () => {
+        const maxW = 1024;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function processReceiptFile(file) {
+  if (!file) return;
+  try {
+    const imgData = await compressReceiptImage(file);
+    openDrawer(`
+      <h3 class="text-lg font-extrabold text-black mb-2">Memindai Struk dengan AI…</h3>
+      <div class="relative rounded-2xl overflow-hidden bg-gray-100 mb-3 max-h-56 flex items-center justify-center">
+        <img src="${imgData.dataUrl}" class="max-h-56 object-contain">
+        <div class="absolute inset-0 bg-black/45 flex flex-col items-center justify-center text-white">
+          <div class="w-10 h-10 rounded-full border-4 border-lime border-t-transparent animate-spin mb-2"></div>
+          <p class="text-xs font-extrabold text-lime">Mengekstrak item &amp; nominal…</p>
+        </div>
+      </div>
+    `);
+
+    let r;
+    try {
+      r = await api('webScanReceipt', imgData.base64, imgData.mimeType);
+    } catch {
+      r = null;
+    }
+    if (!r || (!r.success && /Endpoint tidak dikenal|Unknown action/i.test(r.message || ''))) {
+      try {
+        r = await api('webAnalyzeReceipt', { base64: imgData.base64, mimeType: imgData.mimeType });
+      } catch (e2) {
+        r = { success: false, message: e2.message };
+      }
+    }
+
+    if (r && r.success) {
+      // Jika backend langsung menyimpan items
+      if (Array.isArray(r.items) && r.items.length > 0 && r.saved) {
+        closeDrawer();
+        $('#add').classList.remove('open');
+        toast(`✅ ${r.items.length} transaksi dari struk tersimpan!`, 'success');
+        S.tx = [];
+        loadDash(true);
+        return;
+      }
+
+      // Isi form Record Transaction dengan hasil ekstraksi struk
+      const item = (Array.isArray(r.items) && r.items[0]) ? r.items[0] : (r.data || r);
+      const extAmt = Math.floor(+(item.amount || item.total || 0));
+      const extDesc = String(item.desc || item.merchant || item.description || '').trim();
+      const extCat = item.category || S.A.cat;
+      const extType = item.type === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran';
+      const extDate = item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : S.A.date;
+      const wInfo = getReconciledWallets();
+      const matchedWallet = item.wallet
+        ? (wInfo.wallets.find(w => normW(w) === normW(item.wallet)) || S.A.wallet)
+        : S.A.wallet;
+
+      if (extAmt > 0) S.A.amt = String(extAmt).slice(0, 12);
+      S.A.type = extType;
+      S.A.cat = extCat;
+      S.A.wallet = matchedWallet;
+      S.A.date = extDate;
+      if (extDesc) S.A.desc = extDesc;
+
+      closeDrawer();
+      amtUI();
+      typeUI();
+      const noteEl = $('#a-n');
+      if (noteEl && extDesc) noteEl.value = extDesc;
+      const wLbl = $('#picked-wallet-label');
+      if (wLbl) wLbl.textContent = S.A.wallet;
+      const dLbl = $('#picked-date-label');
+      if (dLbl) dLbl.textContent = dateLabelText();
+      document.querySelectorAll('#add-category-chips .chip').forEach(c => c.classList.toggle('selected', c.dataset.id === S.A.cat));
+      toast(extAmt > 0 ? 'Struk terbaca! Periksa lalu ketuk Save.' : 'Struk diproses, lengkapi nominal.', 'success');
+    } else {
+      closeDrawer();
+      toast((r && r.message) || 'Gagal membaca struk. Pastikan API Key AI aktif.', 'error');
+    }
+  } catch (e) {
+    closeDrawer();
+    toast(e.message || 'Gagal memproses gambar', 'error');
+  }
+}
+
+function openVoiceDrawer() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  openDrawer(`
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="text-lg font-extrabold text-black">🎤 Input Transaksi via Suara</h3>
+      <button data-act="close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <p class="text-xs text-gray-500 mb-4">Sebutkan transaksi Anda, contoh: <i>"Beli kopi 25 ribu pakai GoPay, isi bensin 30 ribu tunai"</i></p>
+
+    <div class="flex flex-col items-center justify-center py-4 mb-3">
+      <button id="voice-mic-btn" data-act="voicetoggle" class="relative w-20 h-20 rounded-full bg-black text-lime flex items-center justify-center shadow-xl active:scale-95">
+        <span id="voice-pulse" class="hidden absolute inset-0 rounded-full bg-lime/40 voice-ring"></span>
+        <i data-lucide="mic" class="w-8 h-8 relative z-10"></i>
+      </button>
+      <p id="voice-status" class="text-xs font-extrabold text-gray-600 mt-3">${SpeechRec ? 'Mendengarkan… Silakan bicara' : 'Browser tidak mendukung mic otomatis, ketik di bawah:'}</p>
+    </div>
+
+    <textarea id="voice-text" rows="3" placeholder="Hasil suara akan muncul di sini…" class="inp mb-3"></textarea>
+    <button id="voice-submit-btn" data-act="voicesave" class="btn w-full">Ekstrak &amp; Simpan Transaksi</button>
+  `);
+
+  if (SpeechRec) startVoiceRecognition();
+}
+
+function startVoiceRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return;
+  if (S.recog) { try { S.recog.stop(); } catch {} }
+
+  const rec = new SpeechRec();
+  rec.lang = 'id-ID';
+  rec.interimResults = true;
+  rec.continuous = false;
+  S.recog = rec;
+
+  const pulse = $('#voice-pulse');
+  const status = $('#voice-status');
+  const box = $('#voice-text');
+
+  rec.onstart = () => {
+    if (pulse) pulse.classList.remove('hidden');
+    if (status) status.textContent = 'Mendengarkan… Silakan bicara';
+  };
+  rec.onresult = ev => {
+    let transcript = '';
+    for (let i = 0; i < ev.results.length; i++) transcript += ev.results[i][0].transcript;
+    if (box) box.value = transcript;
+  };
+  rec.onerror = ev => {
+    if (pulse) pulse.classList.add('hidden');
+    if (status) status.textContent = ev.error === 'not-allowed' ? 'Izin mikrofon ditolak browser' : 'Ketuk ikon mic untuk bicara lagi';
+  };
+  rec.onend = () => {
+    if (pulse) pulse.classList.add('hidden');
+    if (status) status.textContent = box && box.value.trim() ? 'Selesai! Periksa teks lalu simpan.' : 'Ketuk ikon mic untuk mulai bicara';
+    S.recog = null;
+  };
+
+  try { rec.start(); } catch {}
+}
+
+// ============================ PDF GENERATOR (EXACT DOMPETKU FORMAT) ============================
+function formatWibTimestamp(d = new Date()) {
+  const utc = d.getTime() + d.getTimezoneOffset() * 60000;
+  const wib = new Date(utc + 7 * 3600000);
+  return `${pad(wib.getDate())}/${pad(wib.getMonth() + 1)}/${wib.getFullYear()} ${pad(wib.getHours())}:${pad(wib.getMinutes())} WIB`;
+}
+
+async function generateDompetKuPdf() {
+  toast('Menyiapkan laporan PDF DompetKu…', 'info');
+  // Pastikan seluruh transaksi bulan tersebut tersedia
+  if (!S.tx.length) {
+    try {
+      const txRes = await api('webGetAllTransactions', 500, 0);
+      if (txRes && txRes.success) S.tx = sortTxByDateDesc(txRes.data || []);
+    } catch {}
+  }
+
+  const JsPDF = window.jspdf && window.jspdf.jsPDF;
+  if (!JsPDF) {
+    // Fallback ke server jika CDN jsPDF tidak tersedia
+    return exportCall('webExportPdf', S.ym, 'base64', 'application/pdf', true);
+  }
+
+  try {
+    const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 14;
+
+    const monthTxs = sortTxByDateAsc(allTx().filter(t => String(t.date || '').startsWith(S.ym)));
+    let totalIn = 0, totalOut = 0;
+    monthTxs.forEach(t => {
+      if (t.category === 'Transfer') return;
+      const amt = +t.amount || 0;
+      if (t.type === 'Pemasukan') totalIn += amt;
+      else totalOut += amt;
+    });
+    const netBalance = totalIn - totalOut;
+    const monthTitle = formatMonthLabel(S.ym);
+    const ownerName = (S.d && S.d.name) || 'Pengguna';
+    const printedAt = formatWibTimestamp();
+
+    // Header: Logo D + DompetKu + Laporan Keuangan Pribadi
+    doc.setFillColor(10, 10, 10);
+    doc.roundedRect(margin, 14, 12, 12, 3, 3, 'F');
+    doc.setTextColor(204, 255, 0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('D', margin + 6, 22, { align: 'center' });
+
+    doc.setTextColor(10, 10, 10);
+    doc.setFontSize(16);
+    doc.text('DompetKu', margin + 15, 19.5);
+    doc.setTextColor(110, 110, 115);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text('Laporan Keuangan Pribadi', margin + 15, 24.5);
+
+    // Kanan atas: Periode & jumlah transaksi
+    doc.setTextColor(10, 10, 10);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(monthTitle, pageW - margin, 19.5, { align: 'right' });
+    doc.setTextColor(110, 110, 115);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text(`${monthTxs.length} transaksi tercatat`, pageW - margin, 24.5, { align: 'right' });
+
+    // Garis pemisah tipis
+    doc.setDrawColor(230, 230, 235);
+    doc.line(margin, 30, pageW - margin, 30);
+
+    // 3 Kartu Ringkasan: TOTAL PEMASUKAN | TOTAL PENGELUARAN | SALDO BERSIH
+    const gap = 4;
+    const boxW = (pageW - margin * 2 - gap * 2) / 3;
+    const boxY = 34;
+    const boxH = 19;
+
+    const cards = [
+      { label: 'TOTAL PEMASUKAN', val: rp(totalIn), bg: [244, 252, 247], border: [209, 250, 229], color: [5, 150, 105] },
+      { label: 'TOTAL PENGELUARAN', val: rp(totalOut), bg: [254, 245, 245], border: [254, 226, 226], color: [220, 38, 38] },
+      { label: 'SALDO BERSIH', val: (netBalance < 0 ? '-' : '') + rp(Math.abs(netBalance)), bg: [248, 249, 250], border: [228, 228, 231], color: [10, 10, 10] }
+    ];
+
+    cards.forEach((c, idx) => {
+      const bx = margin + idx * (boxW + gap);
+      doc.setFillColor(...c.bg);
+      doc.setDrawColor(...c.border);
+      doc.roundedRect(bx, boxY, boxW, boxH, 3, 3, 'FD');
+      doc.setTextColor(113, 113, 122);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.text(c.label, bx + 4, boxY + 6.5);
+      doc.setTextColor(...c.color);
+      doc.setFontSize(11);
+      doc.text(c.val, bx + 4, boxY + 14.5);
+    });
+
+    // Judul Rincian Transaksi
+    doc.setTextColor(10, 10, 10);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('Rincian Transaksi', margin, 61);
+
+    const bodyRows = monthTxs.length
+      ? monthTxs.map(t => {
+          const isIn = t.type === 'Pemasukan';
+          return [
+            String(t.date || ''),
+            String(t.category || '-'),
+            String(t.desc || '-'),
+            String(t.wallet || '-'),
+            `${isIn ? '+' : '-'}${rp(t.amount)}`
+          ];
+        })
+      : [['-', '-', 'Tidak ada transaksi pada periode ini', '-', 'Rp 0']];
+
+    doc.autoTable({
+      startY: 64,
+      margin: { left: margin, right: margin, bottom: 20 },
+      head: [['TANGGAL', 'KATEGORI', 'DESKRIPSI', 'DOMPET', 'NOMINAL']],
+      body: bodyRows,
+      showHead: 'everyPage',
+      theme: 'grid',
+      headStyles: {
+        fillColor: [10, 10, 10],
+        textColor: [204, 255, 0],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'left',
+        cellPadding: 3
+      },
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.5,
+        textColor: [24, 24, 27],
+        lineColor: [235, 235, 240],
+        lineWidth: 0.2,
+        cellPadding: 2.8,
+        valign: 'middle'
+      },
+      alternateRowStyles: { fillColor: [250, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 25 },
+        1: { cellWidth: 26 },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 25 },
+        4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' }
+      },
+      didParseCell(data) {
+        if (data.section === 'body' && data.column.index === 4) {
+          const txt = String(data.cell.raw || '');
+          if (txt.startsWith('+')) data.cell.styles.textColor = [5, 150, 105];
+          else if (txt.startsWith('-')) data.cell.styles.textColor = [220, 38, 38];
+        }
+      },
+      didDrawPage(data) {
+        // Footer di bagian bawah halaman terakhir / setiap halaman
+        const yFoot = pageH - 10;
+        doc.setDrawColor(235, 235, 240);
+        doc.line(margin, yFoot - 4, pageW - margin, yFoot - 4);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(113, 113, 122);
+        doc.text(`Pemilik Akun: ${ownerName}`, margin, yFoot);
+        doc.text(`DompetKu Dicetak pada ${printedAt}`, pageW - margin, yFoot, { align: 'right' });
+      }
+    });
+
+    doc.save(`DompetKu_Laporan_${S.ym}.pdf`);
+    toast('Laporan PDF berhasil diunduh!', 'success');
+  } catch (e) {
+    toast('Gagal membuat PDF: ' + e.message, 'error');
+  }
+}
+
+// ============================ BACKUP & RESTORE JSON (CLIENT-SIDE RELIABLE) ============================
+async function runBackupJson() {
+  toast('Menyiapkan Backup JSON…', 'info');
+  try {
+    if (!S.tx.length) {
+      const txRes = await api('webGetAllTransactions', 2000, 0);
+      if (txRes && txRes.success) S.tx = sortTxByDateDesc(txRes.data || []);
+    }
+    const wInfo = getReconciledWallets();
+    const payload = {
+      app: 'DompetKu',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      uid: uid(),
+      sheetUrl: LS.get('dompetku_sheet') || '',
+      profile: {
+        name: (S.d && S.d.name) || 'Pengguna',
+        streak: (S.d && S.d.streak) || 0
+      },
+      wallets: wInfo.wallets,
+      walletBalances: wInfo.balances,
+      categories: (S.d && S.d.categories) || Object.keys(ICON),
+      budgets: (S.d && S.d.budgets) || {},
+      goals: (S.d && S.d.goals) || [],
+      debts: (S.d && S.d.debts) || [],
+      assets: (S.d && S.d.assets) || [],
+      recurrings: (S.d && S.d.recurrings) || [],
+      transactions: allTx()
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
+    download(`DompetKu_Backup_${ymd()}.json`, 'application/json', jsonStr, false);
+    toast('Backup JSON berhasil diunduh!', 'success');
+  } catch (e) {
+    toast('Gagal membuat backup: ' + e.message, 'error');
+  }
+}
+
 // ============================ COLLECTION & FEATURE DRAWERS ============================
 const COL = {
   goals: { t: 'Target Tabungan (Goals)', fn: 'webManageGoal', key: 'goals', f: () => [['name', 'Nama target'], ['target', 'Target (Rp)', 'number'], ['saved', 'Terkumpul (Rp)', 'number']], row: g => `${esc(g.name)}<br><small class="text-gray-500">${rp(g.saved)} / ${rp(g.target)}</small>`, dep: 1 },
   assets: { t: 'Fixed Assets', fn: 'webManageAsset', key: 'assets', f: () => [['name', 'Nama aset'], ['value', 'Nilai (Rp)', 'number']], row: a => `${esc(a.name)}<br><small class="text-gray-500">${rp(a.value)}</small>` },
   debts: { t: 'Debts &amp; Receivables', fn: 'webManageDebt', key: 'debts', f: () => [['kind', '', [['debt', '🔴 Hutang'], ['receivable', '🟢 Piutang']]], ['name', 'Nama'], ['amount', 'Nominal (Rp)', 'number'], ['dueDate', 'Jatuh tempo', 'date']], row: d => `${d.kind === 'debt' ? '🔴' : '🟢'} ${esc(d.name)}<br><small class="text-gray-500">${rp(d.amount)}${d.dueDate ? ' · jatuh tempo ' + esc(d.dueDate) : ''}</small>` },
-  recurring: { t: 'Tagihan &amp; Transaksi Rutin', fn: 'webManageRecurring', key: 'recurrings', f: () => [['name', 'Nama (WiFi, Gaji)'], ['type', '', ['Pengeluaran', 'Pemasukan']], ['dayOfMonth', 'Tanggal (1-28)', 'number'], ['category', '', (S.d?.categories || Object.keys(ICON)).filter(c => c !== 'Transfer')], ['wallet', '', S.d?.wallets || ['Tunai']], ['amount', 'Nominal (Rp)', 'number']], row: r => `${esc(r.name)}<br><small class="text-gray-500">Tgl ${r.dayOfMonth} • ${rp(r.amount)} • otomatis tercatat</small>` }
+  recurring: { t: 'Tagihan &amp; Transaksi Rutin', fn: 'webManageRecurring', key: 'recurrings', f: () => [['name', 'Nama (WiFi, Gaji)'], ['type', '', ['Pengeluaran', 'Pemasukan']], ['dayOfMonth', 'Tanggal (1-28)', 'number'], ['category', '', (S.d?.categories || Object.keys(ICON)).filter(c => c !== 'Transfer')], ['wallet', '', getReconciledWallets().wallets], ['amount', 'Nominal (Rp)', 'number']], row: r => `${esc(r.name)}<br><small class="text-gray-500">Tgl ${r.dayOfMonth} • ${rp(r.amount)} • otomatis tercatat</small>` }
 };
 
 function colDrawer(k) {
@@ -1202,7 +1797,7 @@ function colDrawer(k) {
 async function mut(fn, ...a) {
   try {
     const r = await api(fn, ...a);
-    if (r.success) { await loadDash(true); return true; }
+    if (r.success) { S.tx = []; await loadDash(true); return true; }
     toast(r.message || 'Gagal', 'error');
   } catch (e) { toast(e.message, 'error'); }
   return false;
@@ -1210,7 +1805,7 @@ async function mut(fn, ...a) {
 
 function openFilterDrawer() {
   if (!S.tx.length && S.d && S.d.recent) S.tx = sortTxByDateDesc(S.d.recent);
-  const wallets = (S.d && S.d.wallets) || ['Tunai', 'BCA', 'SeaBank'];
+  const wallets = getReconciledWallets().wallets;
   const cats = (S.d && S.d.categories) || Object.keys(ICON);
   const count = getFilteredTxList().length;
   openDrawer(`
@@ -1228,7 +1823,7 @@ function openFilterDrawer() {
     <p class="text-xs font-bold text-gray-500 mb-2">Wallet</p>
     <div class="flex flex-wrap gap-2 mb-4">
       <button data-act="fchip" data-k="wallet" data-id="ALL" class="px-4 py-2 rounded-full text-xs font-extrabold ${S.filterState.wallet === 'ALL' ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">All</button>
-      ${wallets.map(w => `<button data-act="fchip" data-k="wallet" data-id="${esc(w)}" class="px-4 py-2 rounded-full text-xs font-extrabold ${S.filterState.wallet === w ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">${esc(w)}</button>`).join('')}
+      ${wallets.map(w => `<button data-act="fchip" data-k="wallet" data-id="${esc(w)}" class="px-4 py-2 rounded-full text-xs font-extrabold ${normW(S.filterState.wallet) === normW(w) ? 'bg-black text-white' : 'bg-gray-100 text-gray-700'}">${esc(w)}</button>`).join('')}
     </div>
     <p class="text-xs font-bold text-gray-500 mb-2">Category</p>
     <div class="flex flex-wrap gap-2 mb-5">
@@ -1243,7 +1838,7 @@ function openFilterDrawer() {
 }
 
 function transferDrawer() {
-  const w = S.d.wallets;
+  const w = getReconciledWallets().wallets;
   openDrawer(`<h3 class="text-lg font-extrabold mb-3">Transfer Antar Dompet</h3>
     <div class="grid grid-cols-2 gap-2">${sel('tf-f', w, w[0])}${sel('tf-t', w, w[1] || w[0])}</div>
     ${inp('tf-a', 'Nominal (Rp)', 'number')}
@@ -1281,9 +1876,10 @@ function profileDrawer() {
 }
 
 function walletDrawer() {
+  const wInfo = getReconciledWallets();
   openDrawer(`<h3 class="text-lg font-extrabold mb-3">Kelola Dompet</h3>
     <div class="flex gap-2">${inp('w-n', 'Nama dompet baru')}<button class="btn !py-3 mb-2" data-act="walletadd">Tambah</button></div>
-    ${S.d.wallets.map(w => `<div class="flex justify-between items-center bg-gray-50 rounded-xl p-3 mb-2 text-xs font-extrabold"><span>${esc(w)} · <small class="text-gray-500">${rp((S.d.walletBalances || {})[w] || 0)}</small></span><button class="gray !text-red-600" data-act="walletdel" data-id="${esc(w)}">Hapus</button></div>`).join('')}`);
+    ${wInfo.wallets.map(w => `<div class="flex justify-between items-center bg-gray-50 rounded-xl p-3 mb-2 text-xs font-extrabold"><span>${esc(w)} · <small class="text-gray-500">${rp(wInfo.balances[w] || 0)}</small></span><button class="gray !text-red-600" data-act="walletdel" data-id="${esc(w)}">Hapus</button></div>`).join('')}`);
 }
 function budgetDrawer(c) {
   openDrawer(`<h3 class="text-lg font-extrabold mb-3">Atur Budget Bulanan</h3>${sel('b-c', S.d.categories.filter(x => !['Transfer', 'Gaji'].includes(x)), c)}${inp('b-a', 'Batas (Rp) — 0 untuk hapus', 'number')}<button class="btn w-full" data-act="savebudget">Simpan</button>`);
@@ -1295,16 +1891,16 @@ function aiDrawer() {
     <div class="flex gap-2">${inp('ai-q', 'Pengeluaran terbesar bulan ini?')}<button class="btn !py-3 mb-2" id="ai-b" data-act="askai">Tanya</button></div>`);
 }
 function walletPickDrawer() {
-  const w = S.d.wallets || ['Tunai'], bals = S.d.walletBalances || {};
+  const wInfo = getReconciledWallets();
   openDrawer(`<div class="flex items-center justify-between mb-4"><h3 class="text-lg font-extrabold text-black">Pay from</h3><button data-act="close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-    <div class="space-y-2">${w.map(x => {
-      const active = x === S.A.wallet;
+    <div class="space-y-2">${wInfo.wallets.map(x => {
+      const active = normW(x) === normW(S.A.wallet);
       return `<button data-act="pickw" data-id="${esc(x)}" class="w-full flex items-center justify-between p-4 rounded-2xl ${active ? 'bg-black text-white' : 'bg-gray-100 text-black'} active:scale-[0.98] transition-transform">
         <div class="flex items-center gap-3">
           <span class="w-9 h-9 rounded-xl ${active ? 'bg-lime text-black' : 'bg-white text-black'} flex items-center justify-center font-extrabold text-xs">💳</span>
           <div class="text-left">
             <p class="text-sm font-extrabold">${esc(x)}</p>
-            <p class="text-[11px] opacity-70">${rp(bals[x] || 0)}</p>
+            <p class="text-[11px] opacity-70">${rp(wInfo.balances[x] || 0)}</p>
           </div>
         </div>
         ${active ? '<i data-lucide="check" class="w-5 h-5 text-lime"></i>' : ''}
@@ -1398,6 +1994,30 @@ const ACT = {
       else toast('Tidak ada angka di clipboard', 'error');
     } catch { toast('Tidak bisa akses clipboard', 'error'); }
   },
+  scanmenu: () => openScanMenuDrawer(),
+  scancam: () => { closeDrawer(); $('#receipt-cam-inp')?.click(); },
+  scangal: () => { closeDrawer(); $('#receipt-gal-inp')?.click(); },
+  voice: () => openVoiceDrawer(),
+  voicetoggle: () => {
+    if (S.recog) { try { S.recog.stop(); } catch {} S.recog = null; }
+    else startVoiceRecognition();
+  },
+  voicesave: async e => {
+    const t = val('voice-text').trim();
+    if (!t) return toast('Ucapkan atau ketik transaksi terlebih dahulu', 'error');
+    e.disabled = true;
+    try {
+      const r = await api('webSaveTransaction', t);
+      if (r.success) {
+        closeDrawer();
+        $('#add').classList.remove('open');
+        toast(`✅ ${r.items.length} transaksi suara disimpan!`, 'success');
+        S.tx = [];
+        loadDash(true);
+      } else toast(r.message, 'error');
+    } catch (x) { toast(x.message, 'error'); }
+    e.disabled = false;
+  },
   moredetails: () => {
     const p = $('#more-details-panel'), lbl = $('#more-details-label'), chev = $('#more-details-chevron');
     if (!p) return;
@@ -1414,7 +2034,7 @@ const ACT = {
     e.disabled = true;
     try {
       const r = await api('webSaveTransaction', t);
-      if (r.success) { closeDrawer(); $('#add').classList.remove('open'); toast(`✅ ${r.items.length} transaksi disimpan`, 'success'); loadDash(true); S.tx = []; }
+      if (r.success) { closeDrawer(); $('#add').classList.remove('open'); toast(`✅ ${r.items.length} transaksi disimpan`, 'success'); S.tx = []; loadDash(true); }
       else toast(r.message, 'error');
     } catch (x) { toast(x.message, 'error'); }
     e.disabled = false;
@@ -1428,11 +2048,14 @@ const ACT = {
   togglesearch: () => { S.searchOpen = !S.searchOpen; paint(); if (S.searchOpen) $('#q')?.focus(); },
   openseedsearch: () => { S.searchOpen = true; go('tx'); setTimeout(() => $('#q')?.focus(), 60); },
   wsel: e => {
-    S.walletIdx = +e.dataset.id;
-    paint();
+    const idx = +e.dataset.id;
+    syncWalletSelectionUI(idx);
     const el = $('#wallets-card-carousel');
-    const card = el && el.querySelectorAll('.snap-card')[S.walletIdx];
-    if (card) card.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    const card = el && el.querySelectorAll('.snap-card')[idx];
+    if (card && el) {
+      const targetLeft = card.offsetLeft - 20;
+      el.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
   },
   month: e => {
     S.ym = shiftYm(S.ym, +e.dataset.id);
@@ -1446,7 +2069,7 @@ const ACT = {
   alerts: () => openDrawer(`<div class="flex items-center justify-between mb-3"><h3 class="text-lg font-extrabold text-black">Notifications</h3><button data-act="close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button></div>${(S.d.alerts || []).length ? S.d.alerts.map(a => `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-2.5"><p class="text-xs font-extrabold text-black">${esc(a.title)}</p><p class="text-[11px] text-gray-600">${esc(a.message)}</p></div>`).join('') : '<p class="text-center text-xs text-gray-500 py-8">Tidak ada peringatan budget.</p>'}`),
   sharestreak: () => {
     const streak = (S.d && S.d.streak) || 0;
-    const bal = rp((S.d && S.d.totalBalance) || 0);
+    const bal = rp(getReconciledWallets().totalBalance);
     const t = `DompetKu Streak: ${streak} days! Saldo tercatat: ${bal}`;
     navigator.share ? navigator.share({ title: 'DompetKu', text: t }).catch(() => {}) : (navigator.clipboard && navigator.clipboard.writeText(t), toast('Laporan disalin ke clipboard!', 'success'));
   },
@@ -1474,10 +2097,10 @@ const ACT = {
   dotransfer: async e => {
     const f = val('tf-f'), t = val('tf-t'), a = +val('tf-a');
     if (!(a > 0)) return toast('Nominal tidak valid', 'error');
-    if (f === t) return toast('Dompet sama', 'error');
+    if (normW(f) === normW(t)) return toast('Dompet sama', 'error');
     e.disabled = true;
     closeDrawer();
-    if (await mut('webTransferWallet', f, t, a, +val('tf-fee') || 0, ymd(), val('tf-n'))) { toast('Transfer berhasil', 'success'); S.tx = []; }
+    if (await mut('webTransferWallet', f, t, a, +val('tf-fee') || 0, ymd(), val('tf-n'))) { toast('Transfer berhasil', 'success'); }
   },
   col: e => colDrawer(e.dataset.id),
   coladd: async e => {
@@ -1514,9 +2137,9 @@ const ACT = {
     catch (x) { b.textContent = x.message; }
     e.disabled = false;
   },
-  pdf: () => exportCall('webExportPdf', S.ym, 'base64', 'application/pdf', true),
+  pdf: () => generateDompetKuPdf(),
   csv: () => exportCall('webExportCsv', '', 'csv', 'text/csv;charset=utf-8'),
-  backup: () => exportCall('webBackupJson', undefined, 'json', 'application/json'),
+  backup: () => runBackupJson(),
   restorefile: () => $('#rf').click(),
   reccode: () => { navigator.clipboard && navigator.clipboard.writeText(recoveryCode()); toast('Kode DK1 disalin. Simpan di tempat aman (butuh password untuk memakainya).', 'success'); },
   apikey: () => openDrawer(`<h3 class="text-lg font-extrabold mb-1">Gemini API Key Pribadi</h3><p class="text-xs text-gray-500 mb-3">Opsional. Dikosongkan = pakai kuota bersama.</p>${inp('gk', S.d.hasCustomGeminiKey ? '•••••• (aktif)' : 'AIzaSy…', 'password')}<button class="btn w-full" data-act="savekey">Simpan</button>`),
@@ -1527,12 +2150,38 @@ const ACT = {
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el); });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; paint(); } });
 document.addEventListener('change', e => {
+  if (e.target.id === 'receipt-cam-inp' || e.target.id === 'receipt-gal-inp') {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) processReceiptFile(file);
+    return;
+  }
   if (e.target.id !== 'rf' || !e.target.files[0]) return;
   const fr = new FileReader();
   fr.onload = async () => {
-    toast('Memulihkan…');
+    toast('Memulihkan backup…');
     try {
-      const r = await api('webRestoreBackup', fr.result);
+      const raw = fr.result;
+      let r = await api('webRestoreBackup', raw);
+      // Fallback jika endpoint webRestoreBackup belum tersedia di GAS
+      if (!r.success && /Endpoint tidak dikenal|Unknown action/i.test(r.message || '')) {
+        const parsed = JSON.parse(raw);
+        const txs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+        let okCount = 0;
+        for (const t of txs) {
+          const res = await api('webSaveStructuredTransaction', {
+            amount: +t.amount || 0,
+            type: t.type || 'Pengeluaran',
+            category: t.category || 'Lainnya',
+            wallet: t.wallet || 'Tunai',
+            date: t.date || ymd(),
+            desc: t.desc || t.category || 'Restore',
+            cid: t.id || newCid()
+          });
+          if (res && res.success) okCount++;
+        }
+        r = { success: true, message: `Berhasil memulihkan ${okCount} transaksi!` };
+      }
       toast(r.message, r.success ? 'success' : 'error');
       if (r.success) { S.tx = []; loadDash(true); }
     } catch (x) { toast(x.message, 'error'); }
