@@ -86,6 +86,7 @@ html, body {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   background: #0a0a0a;
@@ -104,24 +105,22 @@ html, body {
   to { opacity: 1; transform: none; }
 }
 
-/* ==================== TWO-TONE NOMINAL TYPOGRAPHY ==================== */
-.amt-dim {
-  color: #71717a;
-  font-weight: 700;
-}
-.amt-dim-light {
-  color: #a1a1aa;
-  font-weight: 700;
-}
-
-/* ==================== LAYOUT SURFACES & THEMES ==================== */
-.top-dark {
-  position: relative;
+/* ==================== STICKY HERO & SMOOTH COVER SHEET ==================== */
+.top-dark,
+.top {
+  position: sticky;
+  top: 0;
   z-index: 1;
-  padding: max(16px, env(safe-area-inset-top)) 20px 24px 20px;
+  padding: max(16px, env(safe-area-inset-top)) 20px 26px 20px;
   flex-shrink: 0;
+  transform-origin: top center;
+  transform: scale(var(--hero-scale, 1)) translate3d(0, var(--hero-y, 0px), 0);
+  opacity: var(--hero-opacity, 1);
+  will-change: transform, opacity;
+  transition: opacity 0.08s linear;
 }
-.bottom-sheet {
+.bottom-sheet,
+.sheet {
   position: relative;
   z-index: 10;
   flex: 1 0 auto;
@@ -129,9 +128,10 @@ html, body {
   color: #0a0a0a;
   border-top-left-radius: 32px;
   border-top-right-radius: 32px;
-  padding: 12px 20px 136px 20px;
-  min-height: 54vh;
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.4);
+  padding: 14px 20px 140px 20px;
+  min-height: calc(100dvh - 72px);
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.52);
+  will-change: transform;
 }
 .sheet-sticky-bar {
   position: sticky;
@@ -143,23 +143,6 @@ html, body {
   margin-top: -6px;
   border-top-left-radius: 28px;
   border-top-right-radius: 28px;
-}
-.top {
-  position: relative;
-  z-index: 1;
-  padding: max(16px, env(safe-area-inset-top)) 20px 22px;
-  flex-shrink: 0;
-}
-.sheet {
-  position: relative;
-  z-index: 10;
-  flex: 1 0 auto;
-  background: #ffffff;
-  color: #0a0a0a;
-  border-radius: 32px 32px 0 0;
-  padding: 18px 20px 140px;
-  min-height: 58vh;
-  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.45);
 }
 
 /* Dark Theme Overrides */
@@ -215,10 +198,32 @@ body.theme-light .top .text-white {
 }
 body.theme-light .bottom-sheet,
 body.theme-light .sheet {
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.09);
 }
 
-/* ==================== BUTTONS & INPUTS ==================== */
+/* ==================== STREAK CREATURE ANIMATIONS ==================== */
+@keyframes creatureFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-8px) scale(1.03); }
+}
+@keyframes eggWobble {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  20% { transform: rotate(-6deg) translateY(-3px); }
+  40% { transform: rotate(6deg) translateY(-4px); }
+  60% { transform: rotate(-4deg) translateY(-2px); }
+  80% { transform: rotate(4deg) translateY(-2px); }
+}
+@keyframes auraPulse {
+  0%, 100% { box-shadow: 0 0 24px rgba(204, 255, 0, 0.35), 0 0 48px rgba(204, 255, 0, 0.15); }
+  50% { box-shadow: 0 0 38px rgba(204, 255, 0, 0.65), 0 0 72px rgba(204, 255, 0, 0.28); }
+}
+.streak-stage-egg {
+  animation: eggWobble 2.2s ease-in-out infinite, auraPulse 2.8s ease-in-out infinite;
+}
+.streak-stage-alive {
+  animation: creatureFloat 2.6s ease-in-out infinite, auraPulse 2.8s ease-in-out infinite;
+}
+  /* ==================== BUTTONS & INPUTS ==================== */
 .btn {
   background: #ccff00;
   color: #0a0a0a;
@@ -853,22 +858,34 @@ function fmtRp(amount) {
   return sign + 'Rp ' + str;
 }
 
-function fmtRp2Tone(amount, lightSheet) {
+function fmtRpDisplay(amount) {
   if (S.prefs.hideBalance) {
     return 'Rp •••••••';
   }
-  const num = Math.round(Number(amount) || 0);
-  const sign = num < 0 ? '-' : '';
-  const abs = Math.abs(num);
-  const full = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const dimCls = lightSheet ? 'amt-dim-light' : 'amt-dim';
-  if (full.length > 4 && full.indexOf('.') !== -1) {
-    const lastDot = full.lastIndexOf('.');
-    const head = full.slice(0, lastDot);
-    const tail = full.slice(lastDot);
-    return sign + 'Rp ' + head + '<span class="' + dimCls + '">' + tail + '</span>';
-  }
-  return sign + 'Rp ' + full;
+  return fmtRp(amount);
+}
+
+// Alias kompatibilitas tanpa pemisahan warna 3 digit belakang titik
+function fmtRp2Tone(amount) {
+  return fmtRpDisplay(amount);
+}
+
+function bindHeroScrollCover(viewEl) {
+  if (!viewEl) return;
+  const hero = viewEl.querySelector('.top-dark, .top');
+  if (!hero) return;
+
+  const updateHero = () => {
+    const st = viewEl.scrollTop || 0;
+    const maxDist = Math.max(180, hero.offsetHeight * 0.85);
+    const progress = Math.min(1, Math.max(0, st / maxDist));
+    hero.style.setProperty('--hero-scale', (1 - progress * 0.045).toFixed(4));
+    hero.style.setProperty('--hero-y', (-progress * 26).toFixed(1) + 'px');
+    hero.style.setProperty('--hero-opacity', (1 - progress * 0.78).toFixed(3));
+  };
+
+  viewEl.onscroll = updateHero;
+  updateHero();
 }
 
 function fmtCompactRp(amount) {
@@ -1276,6 +1293,10 @@ function renderAuth() {
           '<label class="block text-[11px] font-bold text-textGray uppercase mb-1.5">3. Buat Password (Min. 8 Karakter)</label>' +
           '<input id="auth-setup-pwd" type="password" placeholder="Minimal 8 karakter" class="w-full bg-bgCard text-white border border-white/10 rounded-2xl px-4 py-3.5 text-sm font-semibold outline-none focus:border-lime">' +
         '</div>' +
+        '<div>' +
+          '<label class="block text-[11px] font-bold text-textGray uppercase mb-1.5">4. Dompet Awal (Opsional, Pisahkan Koma)</label>' +
+          '<input id="auth-setup-wallets" type="text" placeholder="Contoh: Tunai, BCA, SeaBank (kosongkan = hanya Tunai)" class="w-full bg-bgCard text-white border border-white/10 rounded-2xl px-4 py-3.5 text-xs font-semibold outline-none focus:border-lime">' +
+        '</div>' +
         '<button id="btn-auth-submit" data-act="submit-setup" class="btn w-full mt-2">Hubungkan & Mulai</button>' +
       '</div>';
   } else {
@@ -1363,15 +1384,21 @@ async function submitSetup() {
   captureAuthApiUrl();
   const sheetUrl = (document.getElementById('auth-sheet-url') || {}).value || '';
   const pwd = (document.getElementById('auth-setup-pwd') || {}).value || '';
+  const rawWallets = (document.getElementById('auth-setup-wallets') || {}).value || '';
 
   if (!S.apiUrl) return toast('Masukkan URL Web App GAS', 'error');
   if (!sheetUrl) return toast('Masukkan link Google Spreadsheet', 'error');
   if (pwd.length < 8) return toast('Password minimal 8 karakter', 'error');
 
+  const initialWallets = rawWallets
+    .split(',')
+    .map(w => w.trim())
+    .filter(Boolean);
+
   const btn = document.getElementById('btn-auth-submit');
   if (btn) { btn.disabled = true; btn.textContent = 'Menghubungkan…'; }
 
-  const res = await api('webSetup', [pwd, sheetUrl]);
+  const res = await api('webSetup', [pwd, sheetUrl, initialWallets]);
   if (btn) { btn.disabled = false; btn.textContent = 'Hubungkan & Mulai'; }
 
   if (!res.success) {
@@ -1618,7 +1645,7 @@ function renderHome() {
     monthIn: 0,
     monthOut: 0,
     streak: 0,
-    wallets: ['Tunai', 'BCA', 'SeaBank', 'GoPay', 'Kartu e-money'],
+    wallets: ['Tunai'],
     walletBalances: {},
     walletIcons: {},
     categoryIcons: {},
@@ -1638,7 +1665,7 @@ function renderHome() {
     const icon = (d.walletIcons && d.walletIcons[wName]) || '💳';
     const isCardE = wName.toLowerCase().indexOf('money') !== -1;
     return (
-      '<div data-act="open-wallet-idx" data-idx="' + idx + '" class="snap-card w-[156px] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-95 transition">' +
+      '<div data-act="open-wallet-idx" data-idx="' + idx + '" class="snap-card w-[164px] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-95 transition">' +
         '<div class="flex items-center justify-between mb-3">' +
           '<span class="w-9 h-9 rounded-2xl bg-white/10 flex items-center justify-center text-lg">' + esc(icon) + '</span>' +
           (isCardE
@@ -1646,12 +1673,12 @@ function renderHome() {
             : '<i data-lucide="arrow-up-right" class="w-4 h-4 text-textGray"></i>') +
         '</div>' +
         '<p class="text-[11px] font-bold text-textGray truncate">' + esc(wName) + '</p>' +
-        '<p class="text-sm font-extrabold text-white mt-0.5 truncate">' + fmtRp2Tone(bal, false) + '</p>' +
+        '<p class="text-sm font-extrabold text-white mt-0.5 truncate">' + fmtRpDisplay(bal) + '</p>' +
       '</div>'
     );
   }).join('');
 
-  // Market Ticker Items (Duplicated for seamless loop)
+  // Market Ticker Items
   const marketItems = [
     { sym: 'IHSG', val: '7.342,18', chg: '+0,64%', up: true },
     { sym: 'USD/IDR', val: 'Rp 15.840', chg: '-0,18%', up: false },
@@ -1679,7 +1706,7 @@ function renderHome() {
         '<div class="bg-gray-50 border border-gray-100 rounded-2xl p-3">' +
           '<div class="flex items-center justify-between text-xs font-extrabold mb-1.5">' +
             '<span>' + esc(cat) + '</span>' +
-            '<span>' + pct + '% <span class="text-gray-400 font-semibold">(' + fmtCompactRp(b.spent) + '/' + fmtCompactRp(b.limit) + ')</span></span>' +
+            '<span>' + pct + '% <span class="text-gray-400 font-semibold">(' + fmtRp(b.spent) + ' / ' + fmtRp(b.limit) + ')</span></span>' +
           '</div>' +
           '<div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">' +
             '<div class="h-full ' + barColor + ' rounded-full transition-all" style="width:' + pct + '%"></div>' +
@@ -1716,7 +1743,7 @@ function renderHome() {
 
   el.innerHTML =
     '<div class="top-dark">' +
-      '<!-- Header Bar (Tanpa ikon notifikasi sesuai spesifikasi) -->' +
+      '<!-- Header Bar -->' +
       '<div class="flex items-center justify-between gap-2 mb-4">' +
         '<div>' +
           '<p class="text-[11px] font-bold text-textGray">Halo, ' + esc(d.name || S.name) + ' 👋</p>' +
@@ -1735,7 +1762,7 @@ function renderHome() {
         '</div>' +
       '</div>' +
 
-      '<!-- Main Balance Hero Card -->' +
+      '<!-- Main Balance Hero Card (Penulisan Angka Utuh) -->' +
       '<div class="bg-bgCard border border-white/10 rounded-[28px] p-5 mb-4">' +
         '<div class="flex items-center justify-between">' +
           '<span class="text-xs font-bold text-textGray">Total Saldo (' + esc(S.workspace) + ')</span>' +
@@ -1744,7 +1771,7 @@ function renderHome() {
           '</button>' +
         '</div>' +
         '<div class="text-[30px] font-extrabold tracking-tight text-white mt-1 mb-4">' +
-          fmtRp2Tone(d.totalBalance, false) +
+          fmtRpDisplay(d.totalBalance) +
         '</div>' +
         '<div class="grid grid-cols-2 gap-2.5">' +
           '<div class="bg-white/5 rounded-2xl p-3 flex items-center gap-2.5">' +
@@ -1753,7 +1780,7 @@ function renderHome() {
             '</div>' +
             '<div class="min-w-0">' +
               '<p class="text-[10px] font-bold text-textGray">Pemasukan</p>' +
-              '<p class="text-xs font-extrabold text-emerald-400 truncate">' + fmtCompactRp(d.monthIn) + '</p>' +
+              '<p class="text-xs font-extrabold text-emerald-400 truncate">' + fmtRpDisplay(d.monthIn) + '</p>' +
             '</div>' +
           '</div>' +
           '<div class="bg-white/5 rounded-2xl p-3 flex items-center gap-2.5">' +
@@ -1762,7 +1789,7 @@ function renderHome() {
             '</div>' +
             '<div class="min-w-0">' +
               '<p class="text-[10px] font-bold text-textGray">Pengeluaran</p>' +
-              '<p class="text-xs font-extrabold text-rose-400 truncate">' + fmtCompactRp(d.monthOut) + '</p>' +
+              '<p class="text-xs font-extrabold text-rose-400 truncate">' + fmtRpDisplay(d.monthOut) + '</p>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1803,7 +1830,7 @@ function renderHome() {
       '</div>' +
     '</div>' +
 
-    '<!-- White Bottom Sheet -->' +
+    '<!-- White Bottom Sheet (Meluncur menutupi dashboard saat di-scroll) -->' +
     '<div class="bottom-sheet">' +
       '<div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>' +
       budgetHtml +
@@ -1816,6 +1843,8 @@ function renderHome() {
       '</div>' +
       '<div class="space-y-2.5">' + txListHtml + '</div>' +
     '</div>';
+
+  bindHeroScrollCover(el);
 }
 
 function renderTxRowItem(t, categoryIcons) {
@@ -1842,7 +1871,7 @@ function renderTxRowItem(t, categoryIcons) {
         '</div>' +
       '</div>' +
       '<div class="text-right shrink-0">' +
-        '<p class="text-xs font-extrabold ' + amtCls + '">' + prefix + fmtRp2Tone(t.amount, true) + '</p>' +
+        '<p class="text-xs font-extrabold ' + amtCls + '">' + prefix + fmtRpDisplay(t.amount) + '</p>' +
       '</div>' +
     '</div>'
   );
@@ -1868,7 +1897,6 @@ function renderWallets() {
   const wallets = d.wallets || ['Tunai'];
   if (S.activeWalletIdx >= wallets.length) S.activeWalletIdx = 0;
   const activeWallet = wallets[S.activeWalletIdx] || wallets[0];
-  const activeBal = Number((d.walletBalances && d.walletBalances[activeWallet]) || 0);
   const activeMon = (d.walletMonthly && d.walletMonthly[activeWallet]) || { in: 0, out: 0 };
 
   const totalAssets = (d.assets || []).reduce((acc, a) => acc + (Number(a.value) || 0), 0);
@@ -1894,7 +1922,7 @@ function renderWallets() {
           (isSel ? '<span class="px-2 py-0.5 rounded-full bg-black text-lime text-[9px] font-extrabold">AKTIF</span>' : '') +
         '</div>' +
         '<p class="text-[10px] font-bold uppercase ' + (isSel ? 'text-black/60' : 'text-textGray') + '">Saldo Tersedia</p>' +
-        '<p class="text-xl font-extrabold mt-0.5">' + fmtRp2Tone(bal, isSel) + '</p>' +
+        '<p class="text-xl font-extrabold mt-0.5">' + fmtRpDisplay(bal) + '</p>' +
       '</div>'
     );
   }).join('');
@@ -1909,7 +1937,7 @@ function renderWallets() {
       '<div class="flex items-center justify-between mb-4">' +
         '<div>' +
           '<h1 class="text-xl font-extrabold tracking-tight">Dompet & Kekayaan</h1>' +
-          '<p class="text-xs text-textGray">Kekayaan Bersih: <span class="text-lime font-extrabold">' + fmtRp(netWorth) + '</span></p>' +
+          '<p class="text-xs text-textGray">Kekayaan Bersih: <span class="text-lime font-extrabold">' + fmtRpDisplay(netWorth) + '</span></p>' +
         '</div>' +
         '<button data-act="drawer-wallet-add" class="h-9 px-3.5 rounded-full bg-lime text-black text-xs font-extrabold flex items-center gap-1.5">' +
           '<i data-lucide="plus" class="w-4 h-4"></i><span>Dompet</span>' +
@@ -1937,7 +1965,7 @@ function renderWallets() {
       '<div class="flex items-center justify-between mb-3">' +
         '<div>' +
           '<h3 class="text-base font-extrabold text-black">Mutasi ' + esc(activeWallet) + '</h3>' +
-          '<p class="text-[11px] text-gray-500">Masuk: <span class="text-emerald-600 font-bold">' + fmtCompactRp(activeMon.in) + '</span> · Keluar: <span class="text-rose-600 font-bold">' + fmtCompactRp(activeMon.out) + '</span></p>' +
+          '<p class="text-[11px] text-gray-500">Masuk: <span class="text-emerald-600 font-bold">' + fmtRpDisplay(activeMon.in) + '</span> · Keluar: <span class="text-rose-600 font-bold">' + fmtRpDisplay(activeMon.out) + '</span></p>' +
         '</div>' +
         (wallets.length > 1
           ? '<button data-act="remove-wallet" data-wallet="' + esc(activeWallet) + '" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-extrabold">Hapus Dompet</button>'
@@ -1945,6 +1973,8 @@ function renderWallets() {
       '</div>' +
       '<div class="space-y-2.5">' + txHtml + '</div>' +
     '</div>';
+
+  bindHeroScrollCover(el);
 }
 
 // ============================ VIEW 3: SEMUA TRANSAKSI (HISTORY) ============================
@@ -2306,13 +2336,15 @@ function renderReportCharts() {
     }
   });
 }
-    // ============================ VIEW 5: JELAJAH (EXPLORE) ============================
+// ============================ VIEW 5: JELAJAH (EXPLORE) ============================
 
 function renderExplore() {
   const el = document.getElementById('v-explore');
   if (!el) return;
 
   const d = S.dash || {
+    totalBalance: 0,
+    walletBalances: {},
     budgets: {},
     goals: [],
     assets: [],
@@ -2320,16 +2352,23 @@ function renderExplore() {
     recurrings: []
   };
 
+  // Hitung ulang total saldo dari seluruh dompet agar 100% match dengan Dashboard Utama
+  const walletVals = Object.values(d.walletBalances || {});
+  const totalWalletBalance = walletVals.length > 0
+    ? walletVals.reduce((s, v) => s + (Number(v) || 0), 0)
+    : (Number(d.totalBalance) || 0);
+
   const totalAssets = (d.assets || []).reduce((s, a) => s + (Number(a.value) || 0), 0);
   const totalGoalSaved = (d.goals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
   const totalDebt = (d.debts || []).filter(x => x.kind === 'debt').reduce((s, x) => s + (Number(x.amount) || 0), 0);
   const totalRecv = (d.debts || []).filter(x => x.kind === 'receivable').reduce((s, x) => s + (Number(x.amount) || 0), 0);
+  const netWorth = totalWalletBalance + totalAssets + totalGoalSaved - totalDebt;
 
   const tools = [
     { act: 'drawer-budgets', icon: 'target', color: 'bg-amber-100 text-amber-700', title: 'Anggaran', sub: Object.keys(d.budgets || {}).length + ' kategori aktif' },
     { act: 'drawer-categories', icon: 'tags', color: 'bg-purple-100 text-purple-700', title: 'Kategori', sub: 'Kebutuhan & Keinginan' },
     { act: 'drawer-goals', icon: 'flag', color: 'bg-emerald-100 text-emerald-700', title: 'Target Tabungan', sub: (d.goals || []).length + ' impian aktif' },
-    { act: 'drawer-assets', icon: 'landmark', color: 'bg-sky-100 text-sky-700', title: 'Aset & Kekayaan', sub: fmtCompactRp(totalAssets) },
+    { act: 'drawer-assets', icon: 'landmark', color: 'bg-sky-100 text-sky-700', title: 'Aset & Kekayaan', sub: fmtRp(totalAssets) },
     { act: 'drawer-debts', icon: 'hand-coins', color: 'bg-rose-100 text-rose-700', title: 'Hutang & Piutang', sub: (d.debts || []).length + ' catatan' },
     { act: 'drawer-recurring', icon: 'repeat', color: 'bg-indigo-100 text-indigo-700', title: 'Jadwal Rutin', sub: (d.recurrings || []).length + ' otomatisasi' },
     { act: 'quick-scan', icon: 'scan-line', color: 'bg-lime text-black', title: 'Scan Struk AI', sub: 'Foto / galeri struk' },
@@ -2360,19 +2399,31 @@ function renderExplore() {
         '</button>' +
       '</div>' +
 
-      '<!-- Wealth & Obligations Mini Overview -->' +
-      '<div class="bg-bgDark text-white rounded-[28px] p-4 mb-5 grid grid-cols-3 gap-2">' +
-        '<div class="bg-white/5 rounded-2xl p-3">' +
-          '<p class="text-[10px] font-bold text-textGray">Total Aset</p>' +
-          '<p class="text-xs font-extrabold text-lime mt-1 truncate">' + fmtCompactRp(totalAssets) + '</p>' +
+      '<!-- Synchronized Balance & Wealth Overview Card -->' +
+      '<div class="bg-bgDark text-white rounded-[28px] p-4 mb-5">' +
+        '<div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">' +
+          '<div>' +
+            '<p class="text-[10px] font-bold uppercase tracking-wider text-textGray">Total Saldo (' + esc(S.workspace) + ')</p>' +
+            '<p class="text-xl font-extrabold text-lime mt-0.5">' + fmtRpDisplay(totalWalletBalance) + '</p>' +
+          '</div>' +
+          '<div class="text-right">' +
+            '<p class="text-[10px] font-bold uppercase tracking-wider text-textGray">Kekayaan Bersih</p>' +
+            '<p class="text-sm font-extrabold text-white mt-0.5">' + fmtRpDisplay(netWorth) + '</p>' +
+          '</div>' +
         '</div>' +
-        '<div class="bg-white/5 rounded-2xl p-3">' +
-          '<p class="text-[10px] font-bold text-textGray">Terkumpul</p>' +
-          '<p class="text-xs font-extrabold text-emerald-400 mt-1 truncate">' + fmtCompactRp(totalGoalSaved) + '</p>' +
-        '</div>' +
-        '<div class="bg-white/5 rounded-2xl p-3">' +
-          '<p class="text-[10px] font-bold text-textGray">Hutang / Piutang</p>' +
-          '<p class="text-xs font-extrabold text-rose-400 mt-1 truncate">' + fmtCompactRp(totalDebt) + ' / ' + fmtCompactRp(totalRecv) + '</p>' +
+        '<div class="grid grid-cols-3 gap-2">' +
+          '<div class="bg-white/5 rounded-2xl p-2.5">' +
+            '<p class="text-[10px] font-bold text-textGray">Total Aset</p>' +
+            '<p class="text-xs font-extrabold text-sky-400 mt-1">' + fmtRpDisplay(totalAssets) + '</p>' +
+          '</div>' +
+          '<div class="bg-white/5 rounded-2xl p-2.5">' +
+            '<p class="text-[10px] font-bold text-textGray">Tabungan</p>' +
+            '<p class="text-xs font-extrabold text-emerald-400 mt-1">' + fmtRpDisplay(totalGoalSaved) + '</p>' +
+          '</div>' +
+          '<div class="bg-white/5 rounded-2xl p-2.5">' +
+            '<p class="text-[10px] font-bold text-textGray">Hutang / Piutang</p>' +
+            '<p class="text-[11px] font-extrabold text-rose-400 mt-1">' + fmtRp(totalDebt) + ' / ' + fmtRp(totalRecv) + '</p>' +
+          '</div>' +
         '</div>' +
       '</div>' +
 
@@ -2402,7 +2453,7 @@ function renderExplore() {
       '</div>' +
     '</div>';
 }
-
+		
 // ============================ VIEW 6: MOLLY AI CHAT ============================
 
 function formatMollyText(raw) {
@@ -2564,14 +2615,331 @@ async function sendMollyMessage(presetQuestion) {
   refreshIcons();
 }
 
-// ============================ VIEW 7: MOLLY STREAK & PNG CARD ============================
+// ============================ VIEW 7: MOLLY STREAK EVOLUSI & GIF ============================
+
+let streakAnimFrameId = null;
+
+function getStreakStageInfo(streak) {
+  const s = Number(streak) || 0;
+  if (s >= 30) {
+    return {
+      stage: 3,
+      key: 'king',
+      label: 'KING',
+      title: 'King Sovereign Griffin',
+      subtitle: 'Raja Penjaga Kekayaan (30+ Hari)',
+      nextTarget: null,
+      accent: '#facc15'
+    };
+  }
+  if (s >= 14) {
+    return {
+      stage: 2,
+      key: 'adult',
+      label: 'DEWASA',
+      title: 'Griffin Penjaga Harta',
+      subtitle: 'Sayap Emas Terbentang (14–29 Hari)',
+      nextTarget: 30,
+      accent: '#ccff00'
+    };
+  }
+  if (s >= 7) {
+    return {
+      stage: 1,
+      key: 'baby',
+      label: 'BABY',
+      title: 'Baby Griffin',
+      subtitle: 'Tunas Sayap Rajawali (7–13 Hari)',
+      nextTarget: 14,
+      accent: '#4ade80'
+    };
+  }
+  return {
+    stage: 0,
+    key: 'egg',
+    label: 'TELUR',
+    title: 'Telur Emas Griffin',
+    subtitle: 'Menetas di Streak ke-7 (0–6 Hari)',
+    nextTarget: 7,
+    accent: '#ccff00'
+  };
+}
+
+function drawGriffinEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
+  const sc = scale || 1;
+  const sin = Math.sin(phase * Math.PI * 2);
+  const cos = Math.cos(phase * Math.PI * 2);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(sc, sc);
+
+  // Ambient Radial Glow
+  const auraRadius = stage === 3 ? 115 + sin * 8 : (stage === 2 ? 102 + sin * 6 : 88 + sin * 5);
+  const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, auraRadius);
+  if (stage === 3) {
+    grad.addColorStop(0, 'rgba(250, 204, 21, 0.45)');
+    grad.addColorStop(0.55, 'rgba(204, 255, 0, 0.22)');
+    grad.addColorStop(1, 'rgba(204, 255, 0, 0)');
+  } else {
+    grad.addColorStop(0, 'rgba(204, 255, 0, 0.38)');
+    grad.addColorStop(0.65, 'rgba(204, 255, 0, 0.12)');
+    grad.addColorStop(1, 'rgba(204, 255, 0, 0)');
+  }
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Orbiting Sparkles
+  const sparkCount = stage === 3 ? 8 : (stage === 2 ? 5 : 3);
+  for (let i = 0; i < sparkCount; i++) {
+    const ang = (phase * Math.PI * 2) + (i * ((Math.PI * 2) / sparkCount));
+    const rx = Math.cos(ang) * (66 + (i % 2) * 16);
+    const ry = Math.sin(ang) * (54 + (i % 2) * 12);
+    ctx.fillStyle = (stage === 3 && i % 2 === 0) ? '#facc15' : '#ccff00';
+    ctx.beginPath();
+    ctx.arc(rx, ry, (i % 2 === 0 ? 3.5 : 2.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ==================== STAGE 0: TELUR EMAS GRIFFIN ====================
+  if (stage === 0) {
+    // Nest
+    ctx.fillStyle = '#3f2e1d';
+    ctx.beginPath();
+    ctx.ellipse(0, 48, 46, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#785536';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Wobbling Egg
+    ctx.save();
+    ctx.translate(0, 44);
+    ctx.rotate(sin * 0.14);
+    ctx.translate(0, -44 + Math.abs(sin) * -4);
+
+    const eggGrad = ctx.createLinearGradient(-28, -42, 28, 42);
+    eggGrad.addColorStop(0, '#fef08a');
+    eggGrad.addColorStop(0.45, '#ccff00');
+    eggGrad.addColorStop(1, '#65a30d');
+    ctx.fillStyle = eggGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -44);
+    ctx.bezierCurveTo(32, -44, 38, 12, 26, 34);
+    ctx.bezierCurveTo(16, 46, -16, 46, -26, 34);
+    ctx.bezierCurveTo(-38, 12, -32, -44, 0, -44);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing Energy Cracks
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-12, -8);
+    ctx.lineTo(-2, 2);
+    ctx.lineTo(8, -6);
+    ctx.lineTo(16, 5);
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  // ==================== STAGE 1, 2, 3: BABY -> DEWASA -> KING GRIFFIN ====================
+  const bodyScale = stage === 1 ? 0.74 : (stage === 2 ? 0.94 : 1.08);
+  const floatY = sin * (stage === 3 ? 7 : 5);
+  const flapAngle = sin * (stage === 1 ? 0.36 : 0.28);
+
+  ctx.save();
+  ctx.translate(0, floatY);
+  ctx.scale(bodyScale, bodyScale);
+
+  // Royal Halo for King Stage
+  if (stage === 3) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, -8, 68, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Left & Right Wings
+  const wingSpan = stage === 1 ? 46 : (stage === 2 ? 68 : 82);
+  const wingPrimary = stage === 3 ? '#facc15' : '#ccff00';
+  const wingSecondary = stage === 3 ? '#fef08a' : '#ecfccb';
+
+  [-1, 1].forEach(dir => {
+    ctx.save();
+    ctx.translate(dir * 16, -2);
+    ctx.rotate(dir * (-0.25 + flapAngle));
+
+    ctx.fillStyle = wingPrimary;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.65, -42, dir * wingSpan, -18);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.85, 6, dir * wingSpan * 0.55, 14);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.3, 22, 0, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner Feather Highlight
+    ctx.fillStyle = wingSecondary;
+    ctx.beginPath();
+    ctx.moveTo(dir * 6, 2);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.5, -24, dir * wingSpan * 0.72, -8);
+    ctx.quadraticCurveTo(dir * wingSpan * 0.45, 8, dir * 6, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  });
+
+  // Lion Tail
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(18, 28);
+  ctx.quadraticCurveTo(42 + cos * 6, 24, 46 + sin * 7, 4);
+  ctx.stroke();
+  ctx.fillStyle = wingPrimary;
+  ctx.beginPath();
+  ctx.arc(46 + sin * 7, 4, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Griffin Torso (Golden Lion Body)
+  const torsoGrad = ctx.createLinearGradient(0, -10, 0, 44);
+  torsoGrad.addColorStop(0, '#fde047');
+  torsoGrad.addColorStop(1, '#ca8a04');
+  ctx.fillStyle = torsoGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 23, 27, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Chest Plume
+  ctx.fillStyle = '#fef9c3';
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 14, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Paws
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath();
+  ctx.ellipse(-11, 44, 7, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(11, 44, 7, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eagle Head
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(0, -14, stage === 1 ? 21 : 19, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eagle Ear Tufts
+  ctx.fillStyle = wingPrimary;
+  ctx.beginPath();
+  ctx.moveTo(-14, -26);
+  ctx.lineTo(-24, -40);
+  ctx.lineTo(-6, -31);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(14, -26);
+  ctx.lineTo(24, -40);
+  ctx.lineTo(6, -31);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#0a0a0a';
+  ctx.beginPath();
+  ctx.arc(-7, -15, 3.2, 0, Math.PI * 2);
+  ctx.arc(7, -15, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-6, -16, 1.2, 0, Math.PI * 2);
+  ctx.arc(8, -16, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden Eagle Beak
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.moveTo(-5, -10);
+  ctx.lineTo(5, -10);
+  ctx.lineTo(0, -1);
+  ctx.closePath();
+  ctx.fill();
+
+  // King Golden Crown (Stage 3 Only)
+  if (stage === 3) {
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-13, -31);
+    ctx.lineTo(-15, -46);
+    ctx.lineTo(-6, -38);
+    ctx.lineTo(0, -50);
+    ctx.lineTo(6, -38);
+    ctx.lineTo(15, -46);
+    ctx.lineTo(13, -31);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crown Gems
+    ctx.fillStyle = '#ccff00';
+    ctx.beginPath();
+    ctx.arc(0, -37, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function startLiveStreakCanvas(streak) {
+  if (streakAnimFrameId) {
+    cancelAnimationFrame(streakAnimFrameId);
+    streakAnimFrameId = null;
+  }
+  const canvas = document.getElementById('streak-live-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const info = getStreakStageInfo(streak);
+  const startTime = performance.now();
+
+  function tick(now) {
+    if (!document.getElementById('streak-live-canvas')) {
+      streakAnimFrameId = null;
+      return;
+    }
+    const elapsed = (now - startTime) / 1800;
+    const phase = elapsed - Math.floor(elapsed);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGriffinEvolutionFrame(ctx, canvas.width / 2, canvas.height / 2 + 6, info.stage, phase, 1.15);
+    streakAnimFrameId = requestAnimationFrame(tick);
+  }
+  streakAnimFrameId = requestAnimationFrame(tick);
+}
 
 function renderStreak() {
   const el = document.getElementById('v-streak');
   if (!el) return;
 
   const streak = Number((S.dash && S.dash.streak) || 0);
-  const rankTitle = streak >= 30 ? 'Legenda Finansial' : (streak >= 14 ? 'Master Disiplin' : (streak >= 7 ? 'Penabung Konsisten' : 'Perintis Hemat'));
+  const info = getStreakStageInfo(streak);
+  const stageAnimClass = info.stage === 0 ? 'streak-stage-egg' : 'streak-stage-alive';
+  const fmt = S.streakFormat || 'story'; // 'story' = 9:16 (1080x1920), 'feed' = 4:5 (1080x1350)
 
   const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const activeCount = Math.min(7, streak > 0 ? ((streak - 1) % 7) + 1 : 0);
@@ -2581,121 +2949,413 @@ function renderStreak() {
       '<div class="flex flex-col items-center gap-1.5">' +
         '<div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold ' +
         (done ? 'bg-lime text-black shadow-[0_0_12px_rgba(204,255,0,0.4)]' : 'bg-white/10 text-textGray') + '">' +
-          (done ? '🔥' : '•') +
+          (done ? '✦' : '•') +
         '</div>' +
         '<span class="text-[10px] font-bold text-textGray">' + dy + '</span>' +
       '</div>'
     );
   }).join('');
 
-  const badges = [
-    { icon: '🌱', name: 'Langkah Pertama', desc: '1 Hari Streak', unlocked: streak >= 1 },
-    { icon: '⚡', name: 'Minggu Produktif', desc: '7 Hari Streak', unlocked: streak >= 7 },
-    { icon: '🛡️', name: 'Perisai Disiplin', desc: '14 Hari Streak', unlocked: streak >= 14 },
-    { icon: '👑', name: 'Sultan Konsisten', desc: '30 Hari Streak', unlocked: streak >= 30 }
+  const stages = [
+    { icon: '🥚', stageTag: 'TELUR', name: 'Telur Emas Griffin', desc: '0 – 6 Hari Streak', unlocked: streak >= 0 },
+    { icon: '🐣', stageTag: 'BABY', name: 'Baby Griffin', desc: '7 – 13 Hari Streak', unlocked: streak >= 7 },
+    { icon: '🦅', stageTag: 'DEWASA', name: 'Griffin Penjaga Harta', desc: '14 – 29 Hari Streak', unlocked: streak >= 14 },
+    { icon: '👑', stageTag: 'KING', name: 'King Sovereign Griffin', desc: '30+ Hari Streak', unlocked: streak >= 30 }
   ];
 
-  const badgeGrid = badges.map(b =>
-    '<div class="rounded-3xl p-4 border ' + (b.unlocked ? 'bg-bgCard border-lime/40' : 'bg-bgCard/40 border-white/5 opacity-50') + '">' +
-      '<div class="text-2xl mb-2">' + b.icon + '</div>' +
-      '<p class="text-xs font-extrabold text-white">' + b.name + '</p>' +
-      '<p class="text-[10px] text-textGray mt-0.5">' + b.desc + '</p>' +
-    '</div>'
-  ).join('');
+  const badgeGrid = stages.map((b, idx) => {
+    const isCurrent = idx === info.stage;
+    return (
+      '<div class="rounded-3xl p-4 border transition ' +
+      (isCurrent
+        ? 'bg-bgCard border-lime shadow-[0_0_20px_rgba(204,255,0,0.18)]'
+        : (b.unlocked ? 'bg-bgCard border-white/15' : 'bg-bgCard/40 border-white/5 opacity-50')) + '">' +
+        '<div class="flex items-center justify-between mb-2">' +
+          '<span class="text-2xl">' + b.icon + '</span>' +
+          '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ' + (isCurrent ? 'bg-lime text-black' : 'bg-white/10 text-textGray') + '">' + b.stageTag + '</span>' +
+        '</div>' +
+        '<p class="text-xs font-extrabold text-white">' + b.name + '</p>' +
+        '<p class="text-[10px] text-textGray mt-0.5">' + b.desc + '</p>' +
+      '</div>'
+    );
+  }).join('');
+
+  const nextHint = info.nextTarget
+    ? '<p class="text-[11px] font-bold text-lime mt-1">' + (info.nextTarget - streak) + ' hari lagi menuju evolusi berikutnya!</p>'
+    : '<p class="text-[11px] font-bold text-amber-300 mt-1">Evolusi Maksimal Tercapai!</p>';
 
   el.innerHTML =
     '<div class="px-5 pt-[max(16px,env(safe-area-inset-top))] pb-16">' +
-      '<div class="flex items-center justify-between mb-6">' +
+      '<div class="flex items-center justify-between mb-5">' +
         '<button data-act="go" data-id="home" class="w-9 h-9 rounded-full bg-bgCard border border-white/10 text-white flex items-center justify-center">' +
           '<i data-lucide="arrow-left" class="w-4 h-4"></i>' +
         '</button>' +
-        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Streak</span>' +
+        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Streak Evolution</span>' +
         '<div class="w-9"></div>' +
       '</div>' +
 
-      '<!-- Streak Hero Card -->' +
+      '<!-- Animated Evolution Hero Card -->' +
       '<div class="bg-gradient-to-b from-bgCard to-black border border-lime/30 rounded-[32px] p-6 text-center mb-5">' +
-        '<div class="w-20 h-20 rounded-3xl bg-lime text-black flex items-center justify-center text-4xl mx-auto mb-3 shadow-[0_0_36px_rgba(204,255,0,0.4)]">🔥</div>' +
+        '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime/15 border border-lime/30 text-[10px] font-extrabold text-lime uppercase tracking-wider mb-3">' +
+          '<span>TAHAP ' + info.label + '</span>' +
+        '</div>' +
+        '<div class="w-44 h-44 rounded-[32px] bg-black/70 border border-lime/25 flex items-center justify-center mx-auto mb-3 ' + stageAnimClass + '">' +
+          '<canvas id="streak-live-canvas" width="220" height="220" class="w-40 h-40"></canvas>' +
+        '</div>' +
         '<div class="text-4xl font-extrabold text-white">' + streak + ' <span class="text-lg text-lime">Hari</span></div>' +
-        '<p class="text-xs font-bold text-textGray mt-1">Peringkat: <span class="text-white">' + rankTitle + '</span></p>' +
-        '<div class="flex items-center justify-between mt-6 pt-5 border-t border-white/10">' + weekHtml + '</div>' +
-        '<button data-act="export-streak-png" class="btn w-full mt-6 flex items-center justify-center gap-2">' +
-          '<i data-lucide="share-2" class="w-4 h-4"></i><span>Unduh Kartu Streak (PNG)</span>' +
-        '</button>' +
+        '<p class="text-sm font-extrabold text-white mt-1">' + info.title + '</p>' +
+        nextHint +
+        '<div class="flex items-center justify-between mt-5 pt-5 border-t border-white/10">' + weekHtml + '</div>' +
+
+        '<!-- Pemilih Rasio Instagram (Stories 9:16 vs Feed 4:5) -->' +
+        '<div class="mt-6 text-left">' +
+          '<p class="text-[10px] font-extrabold uppercase tracking-wider text-textGray mb-2 text-center">Pilih Ukuran Canvas Instagram</p>' +
+          '<div class="grid grid-cols-2 gap-2 bg-black/60 p-1.5 rounded-2xl border border-white/10">' +
+            '<button data-act="set-streak-fmt" data-fmt="story" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
+            (fmt === 'story' ? 'bg-lime text-black' : 'text-textGray') + '">' +
+              '<span>IG Stories (9:16)</span>' +
+              '<span class="text-[9px] font-bold opacity-75">Rasio 1080 × 1920</span>' +
+            '</button>' +
+            '<button data-act="set-streak-fmt" data-fmt="feed" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
+            (fmt === 'feed' ? 'bg-lime text-black' : 'text-textGray') + '">' +
+              '<span>IG Feed (4:5)</span>' +
+              '<span class="text-[9px] font-bold opacity-75">Rasio 1080 × 1350</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- Tombol Share ke Instagram & Unduh GIF -->' +
+        '<div class="grid grid-cols-1 gap-2.5 mt-4">' +
+          '<button id="btn-share-ig" data-act="share-streak-ig" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition">' +
+            '<i data-lucide="instagram" class="w-4 h-4"></i>' +
+            '<span>Share ke Instagram (' + (fmt === 'story' ? 'Stories 9:16' : 'Feed 4:5') + ')</span>' +
+          '</button>' +
+          '<button id="btn-export-gif" data-act="export-streak-gif" class="gray w-full flex items-center justify-center gap-2">' +
+            '<i data-lucide="download" class="w-4 h-4"></i>' +
+            '<span>Unduh GIF (' + (fmt === 'story' ? '9:16' : '4:5') + ')</span>' +
+          '</button>' +
+        '</div>' +
       '</div>' +
 
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Koleksi Lencana</h3>' +
+      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Tahap Evolusi Golden Griffin</h3>' +
       '<div class="grid grid-cols-2 gap-2.5">' + badgeGrid + '</div>' +
     '</div>';
+
+  startLiveStreakCanvas(streak);
 }
 
-function exportStreakCardPng() {
+function generateStreakGifAsset(format) {
+  const isStory = (format || S.streakFormat || 'story') === 'story';
+  // Rasio presisi Instagram:
+  // IG Stories = 9:16 (360 x 640 -> skala persis 1080 x 1920)
+  // IG Feed Portrait = 4:5 (400 x 500 -> skala persis 1080 x 1350)
+  const W = isStory ? 360 : 400;
+  const H = isStory ? 640 : 500;
+
   const canvas = document.createElement('canvas');
-  canvas.width = 720;
-  canvas.height = 900;
-  const ctx = canvas.getContext('2d');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-  // Background
-  ctx.fillStyle = '#0a0a0a';
-  ctx.fillRect(0, 0, 720, 900);
+  const streak = Number((S.dash && S.dash.streak) || 0);
+  const info = getStreakStageInfo(streak);
+  const totalFrames = 16;
+  const framesRgba = [];
+  const accentColor = info.stage === 3 ? '#facc15' : '#ccff00';
 
-  // Outer Card Border
-  ctx.strokeStyle = '#ccff00';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.roundRect(40, 40, 640, 820, 44);
-  ctx.stroke();
+  for (let f = 0; f < totalFrames; f++) {
+    const phase = f / totalFrames;
 
-  // Header Brand
-  ctx.fillStyle = '#ccff00';
-  ctx.font = '800 28px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('DOMPETKU × MOLLY', 360, 120);
+    // Background Gelap Solid
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, W, H);
 
-  // Center Circle
-  ctx.fillStyle = '#ccff00';
-  ctx.beginPath();
-  ctx.arc(360, 330, 110, 0, Math.PI * 2);
-  ctx.fill();
+    // Garis Bingkai Neon
+    const pad = isStory ? 20 : 18;
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
+    ctx.stroke();
 
-  ctx.fillStyle = '#0a0a0a';
-  ctx.font = '800 84px sans-serif';
-  ctx.fillText(String((S.dash && S.dash.streak) || 0), 360, 358);
+    // Header Brand (Safe-zone atas IG Stories bebas tertutup UI profil IG)
+    const topY = isStory ? 84 : 54;
+    ctx.fillStyle = '#ccff00';
+    ctx.font = '800 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DOMPETKU × MOLLY', W / 2, topY);
 
-  // Streak Label
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 42px sans-serif';
-  ctx.fillText('HARI STREAK AKTIF', 360, 520);
+    // Pill Tahap Evolusi
+    ctx.fillStyle = '#161618';
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 74, topY + 14, 148, 24, 12);
+    ctx.fill();
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 11px sans-serif';
+    ctx.fillText('TAHAP ' + info.label, W / 2, topY + 30);
 
-  ctx.fillStyle = '#a1a1aa';
-  ctx.font = '600 24px sans-serif';
-  ctx.fillText('Pemilik: ' + (S.name || 'Pengguna'), 360, 580);
-  ctx.fillText('Workspace: ' + S.workspace + ' · ' + fmtDateId(getWibToday()), 360, 622);
+    // Karakter Golden Griffin Bergerak di Tengah
+    const creatureY = isStory ? 276 : 206;
+    const creatureScale = isStory ? 1.12 : 0.98;
+    drawGriffinEvolutionFrame(ctx, W / 2, creatureY, info.stage, phase, creatureScale);
 
-  // Footer Pill
-  ctx.fillStyle = '#161618';
-  ctx.beginPath();
-  ctx.roundRect(140, 720, 440, 64, 32);
-  ctx.fill();
+    // Angka Streak & Nama Evolusi
+    const textBaseY = isStory ? 426 : 332;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 34px sans-serif';
+    ctx.fillText(streak + ' HARI STREAK', W / 2, textBaseY);
 
-  ctx.fillStyle = '#ccff00';
-  ctx.font = '700 20px sans-serif';
-  ctx.fillText('Konsisten Mencatat, Bebas Finansial', 360, 759);
+    ctx.fillStyle = accentColor;
+    ctx.font = '800 15px sans-serif';
+    ctx.fillText(info.title.toUpperCase(), W / 2, textBaseY + 28);
 
-  canvas.toBlob(blob => {
-    if (!blob) return toast('Gagal membuat gambar PNG', 'error');
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'DompetKu_Molly_Streak_' + getWibToday() + '.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast('Kartu Streak PNG berhasil diunduh!');
-  }, 'image/png');
+    // Nama Pemilik & Tanggal
+    ctx.fillStyle = '#a1a1aa';
+    ctx.font = '600 12px sans-serif';
+    ctx.fillText((S.name || 'Pengguna') + ' · Workspace ' + S.workspace, W / 2, textBaseY + 60);
+    ctx.fillText(fmtDateId(getWibToday()), W / 2, textBaseY + 80);
+
+    // Footer Pill (Safe-zone bawah IG Stories bebas tertutup kolom balas pesan)
+    const footerY = isStory ? H - 96 : H - 64;
+    ctx.fillStyle = '#161618';
+    ctx.beginPath();
+    ctx.roundRect(42, footerY, W - 84, 34, 17);
+    ctx.fill();
+    ctx.fillStyle = '#ccff00';
+    ctx.font = '700 11px sans-serif';
+    ctx.fillText('Konsisten Mencatat, Bebas Finansial', W / 2, footerY + 21);
+
+    framesRgba.push(ctx.getImageData(0, 0, W, H).data);
+  }
+
+  const blob = buildAnimatedGifBlob(framesRgba, W, H, 9);
+  const ratioTag = isStory ? 'IG_Story_9x16' : 'IG_Feed_4x5';
+  const filename = 'DompetKu_Molly_' + info.key + '_' + ratioTag + '_' + getWibToday() + '.gif';
+  return { blob: blob, filename: filename, info: info, isStory: isStory };
 }
 
+function triggerDownloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+}
+
+// ==================== PURE-JS ANIMATED GIF89a ENCODER ====================
+
+function buildAnimatedGifBlob(framesRgba, width, height, delayCs) {
+  // Bangun Palet 256 Warna (216 Web-Safe + 40 Brand/Gold/Dark Shades) + Cache RGB555
+  const palette = new Uint8Array(256 * 3);
+  let pIdx = 0;
+  for (let r = 0; r < 6; r++) {
+    for (let g = 0; g < 6; g++) {
+      for (let b = 0; b < 6; b++) {
+        palette[pIdx++] = r * 51;
+        palette[pIdx++] = g * 51;
+        palette[pIdx++] = b * 51;
+      }
+    }
+  }
+  const extraColors = [
+    [10, 10, 10], [22, 22, 24], [36, 36, 40], [204, 255, 0], [250, 204, 21],
+    [254, 240, 138], [234, 179, 8], [202, 138, 4], [245, 158, 11], [161, 161, 170],
+    [255, 255, 255], [101, 163, 13], [236, 252, 203], [120, 85, 54], [63, 46, 29]
+  ];
+  for (let i = 0; i < extraColors.length && pIdx < 768; i++) {
+    palette[pIdx++] = extraColors[i][0];
+    palette[pIdx++] = extraColors[i][1];
+    palette[pIdx++] = extraColors[i][2];
+  }
+
+  const lut = new Uint8Array(32768);
+  for (let r5 = 0; r5 < 32; r5++) {
+    const r = (r5 << 3) | (r5 >> 2);
+    for (let g5 = 0; g5 < 32; g5++) {
+      const g = (g5 << 3) | (g5 >> 2);
+      for (let b5 = 0; b5 < 32; b5++) {
+        const b = (b5 << 3) | (b5 >> 2);
+        let best = 0;
+        let bestDist = 1e9;
+        for (let c = 0; c < 231; c++) {
+          const dr = r - palette[c * 3];
+          const dg = g - palette[c * 3 + 1];
+          const db = b - palette[c * 3 + 2];
+          const dist = dr * dr + dg * dg + db * db;
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+            if (dist === 0) break;
+          }
+        }
+        lut[(r5 << 10) | (g5 << 5) | b5] = best;
+      }
+    }
+  }
+
+  const out = [];
+  const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+  const pushU16 = v => { out.push(v & 255, (v >> 8) & 255); };
+
+  // Header & Logical Screen Descriptor
+  pushStr('GIF89a');
+  pushU16(width);
+  pushU16(height);
+  out.push(0xF7, 0x00, 0x00);
+
+  // Global Color Table
+  for (let i = 0; i < 768; i++) out.push(palette[i]);
+
+  // NETSCAPE2.0 Loop Extension (Infinite Loop)
+  out.push(0x21, 0xFF, 0x0B);
+  pushStr('NETSCAPE2.0');
+  out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  const dict = new Int32Array(4096 * 256);
+  const pixelCount = width * height;
+  const indexed = new Uint8Array(pixelCount);
+
+  for (let f = 0; f < framesRgba.length; f++) {
+    const rgba = framesRgba[f];
+    for (let p = 0, q = 0; p < pixelCount; p++, q += 4) {
+      const k = ((rgba[q] >> 3) << 10) | ((rgba[q + 1] >> 3) << 5) | (rgba[q + 2] >> 3);
+      indexed[p] = lut[k];
+    }
+
+    // Graphic Control Extension
+    out.push(0x21, 0xF9, 0x04, 0x00);
+    pushU16(delayCs || 9);
+    out.push(0x00, 0x00);
+
+    // Image Descriptor
+    out.push(0x2C, 0x00, 0x00, 0x00, 0x00);
+    pushU16(width);
+    pushU16(height);
+    out.push(0x00, 0x08); // LZW min code size = 8
+
+    // LZW Compression
+    const lzwBytes = [];
+    let bitBuf = 0;
+    let bitCnt = 0;
+    const emitCode = (code, size) => {
+      bitBuf |= (code << bitCnt);
+      bitCnt += size;
+      while (bitCnt >= 8) {
+        lzwBytes.push(bitBuf & 255);
+        bitBuf >>= 8;
+        bitCnt -= 8;
+      }
+    };
+
+    dict.fill(-1);
+    const clearCode = 256;
+    const eoiCode = 257;
+    let nextCode = 258;
+    let codeSize = 9;
+
+    emitCode(clearCode, codeSize);
+    let prefix = indexed[0];
+
+    for (let i = 1; i < pixelCount; i++) {
+      const k = indexed[i];
+      const slot = (prefix << 8) | k;
+      const found = dict[slot];
+      if (found !== -1) {
+        prefix = found;
+      } else {
+        emitCode(prefix, codeSize);
+        if (nextCode < 4096) {
+          dict[slot] = nextCode++;
+          if (nextCode > (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+        } else {
+          emitCode(clearCode, codeSize);
+          dict.fill(-1);
+          nextCode = 258;
+          codeSize = 9;
+        }
+        prefix = k;
+      }
+    }
+
+    emitCode(prefix, codeSize);
+    emitCode(eoiCode, codeSize);
+    if (bitCnt > 0) lzwBytes.push(bitBuf & 255);
+
+    // Write LZW Sub-blocks (max 255 bytes each)
+    for (let offset = 0; offset < lzwBytes.length; offset += 255) {
+      const len = Math.min(255, lzwBytes.length - offset);
+      out.push(len);
+      for (let j = 0; j < len; j++) out.push(lzwBytes[offset + j]);
+    }
+    out.push(0x00);
+  }
+
+  out.push(0x3B); // GIF Trailer
+  return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+}
+
+function exportStreakCardGif() {
+  const fmt = S.streakFormat || 'story';
+  const btn = document.getElementById('btn-export-gif');
+  if (btn) btn.disabled = true;
+  toast('Merender GIF ' + (fmt === 'story' ? 'IG Stories (9:16)' : 'IG Feed (4:5)') + '…');
+
+  setTimeout(() => {
+    try {
+      const asset = generateStreakGifAsset(fmt);
+      triggerDownloadBlob(asset.blob, asset.filename);
+      toast('GIF berhasil diunduh ke galeri!');
+    } catch (err) {
+      toast('Gagal membuat GIF: ' + (err && err.message ? err.message : err), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }, 40);
+}
+
+async function shareStreakToInstagram() {
+  const fmt = S.streakFormat || 'story';
+  const btn = document.getElementById('btn-share-ig');
+  if (btn) btn.disabled = true;
+  toast('Menyiapkan kartu GIF untuk Instagram…');
+
+  setTimeout(async () => {
+    try {
+      const asset = generateStreakGifAsset(fmt);
+      const streak = Number((S.dash && S.dash.streak) || 0);
+      const shareText = '🔥 ' + streak + ' Hari Streak di DompetKu × Molly (' + asset.info.title + ')!';
+      const file = new File([asset.blob], asset.filename, { type: 'image/gif' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Molly Streak Evolution',
+          text: shareText
+        });
+        toast('Berhasil dibagikan!');
+      } else {
+        // Fallback jika browser tidak mendukung Web Share File langsung
+        triggerDownloadBlob(asset.blob, asset.filename);
+        toast('GIF tersimpan! Membuka Instagram untuk diposting…');
+        setTimeout(() => {
+          window.open(asset.isStory ? 'instagram://story-camera' : 'https://www.instagram.com/', '_blank');
+        }, 700);
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        toast('Gagal membagikan ke Instagram', 'error');
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }, 40);
+}
+		
 // ============================ VIEW 8: PENGATURAN (SETTINGS) ============================
 
 function renderSettings() {
@@ -3540,6 +4200,18 @@ document.addEventListener('click', async e => {
   const act = target.getAttribute('data-act');
 
   switch (act) {
+		case 'set-streak-fmt':
+      S.streakFormat = target.getAttribute('data-fmt') || 'story';
+      renderStreak();
+      refreshIcons();
+      break;
+    case 'share-streak-ig':
+      shareStreakToInstagram();
+      break;
+    case 'export-streak-gif':
+    case 'export-streak-png':
+      exportStreakCardGif();
+      break;
     case 'go':
       goView(target.getAttribute('data-id'));
       break;
@@ -3979,8 +4651,9 @@ document.addEventListener('click', async e => {
     case 'trigger-restore':
       document.getElementById('rf').click();
       break;
+		case 'export-streak-gif':
     case 'export-streak-png':
-      exportStreakCardPng();
+      exportStreakCardGif();
       break;
 
     // Molly AI
