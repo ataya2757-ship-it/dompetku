@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-molly-v3.2.3';
+const CACHE_NAME = 'dompetku-molly-v3.2.4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,14 +24,15 @@ self.addEventListener('activate', event => {
   );
 });
 
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin === location.origin && url.pathname.endsWith('index.html') && url.searchParams.has('share_text')) {
+    event.respondWith(
+      caches.match('./index.html').then((cached) => cached || fetch(event.request))
+    );
     return;
   }
+});
 
   event.respondWith(
     fetch(req)
