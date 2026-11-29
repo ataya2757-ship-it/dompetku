@@ -1,5 +1,5 @@
 // [FIXED: BUG-19] v86: precache index1.html, stale-while-revalidate aset, offline fallback
-const CACHE_NAME = 'dompetku-v86';
+const CACHE_NAME = 'dompetku-v90';
 const SHELL = ['./', './index1.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
