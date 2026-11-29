@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-molly-v3.2.1';
+const CACHE_NAME = 'dompetku-molly-v3.2.2';
 const CORE_ASSETS = [
   './',
   './index.html',
