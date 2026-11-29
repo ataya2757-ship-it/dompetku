@@ -1,57 +1,41 @@
-const CACHE_NAME = 'dompetku-v85';
-const STATIC_ASSETS = [
-  './manifest.json'
-];
+// [FIXED: BUG-19] v86: precache index1.html, stale-while-revalidate aset, offline fallback
+const CACHE_NAME = 'dompetku-v86';
+const SHELL = ['./', './index1.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
-self.addEventListener('install', event => {
+self.addEventListener('install', e => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS))
+  e.waitUntil(caches.open(CACHE_NAME).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;                       // POST ke Apps Script tidak pernah di-cache
   const url = new URL(req.url);
-  // Abaikan semua request ke luar domain GitHub Pages (Google Docs, Sheets, Apps Script, CDN)
-  if (url.origin !== self.location.origin) {
-    return;
-  }
+  if (url.origin !== self.location.origin) return;        // CDN & Google: biarkan browser (lihat saran self-host di patch)
 
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
+  if (req.mode === 'navigate') {                          // network-first, fallback shell offline
+    e.respondWith(
+      fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put('./index1.html', copy)); }
+        return res;
+      }).catch(() => caches.match('./index1.html').then(r => r || caches.match('./')))
     );
     return;
   }
-
-  event.respondWith(
+  e.respondWith(                                           // stale-while-revalidate
     caches.match(req).then(cached => {
-      return cached || fetch(req).then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-        }
+      const net = fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, copy)); }
         return res;
-      });
+      }).catch(() => cached);
+      return cached || net;
     })
   );
 });
