@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta id="meta-theme-color" name="theme-color" content="#0a0a0a">
+<meta id="meta-theme-color" name="theme-color" content="#0a0a0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DompetKu">
@@ -22,7 +22,7 @@ tailwind.config = {
     extend: {
       fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
       colors: {
-        bgDark: '#0a0a0a',
+        bgDark: '#0a0a0c',
         bgCard: '#161618',
         lime: '#ccff00',
         textGray: '#8e8e93'
@@ -33,15 +33,18 @@ tailwind.config = {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
 <style>
 :root {
-  --anim-dur: 0.24s;
-  --sheet-dur: 0.32s;
+  --anim-dur: 0.28s;
+  --sheet-dur: 0.36s;
+  --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sheet-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lime: #ccff00;
-  --bg-dark: #0a0a0a;
+  --lime-glow: rgba(204, 255, 0, 0.36);
+  --bg-dark: #0a0a0c;
   --bg-card: #161618;
+  --text-muted: #8e8e93;
 }
 
 body.anim-off {
@@ -49,34 +52,44 @@ body.anim-off {
   --sheet-dur: 0.01s;
 }
 body.anim-fast {
-  --anim-dur: 0.14s;
-  --sheet-dur: 0.18s;
+  --anim-dur: 0.16s;
+  --sheet-dur: 0.20s;
 }
 body.anim-full {
   --anim-dur: 0.28s;
-  --sheet-dur: 0.34s;
+  --sheet-dur: 0.36s;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
+
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
+  max-width: 100vw;
   height: 100%;
-  background: #0a0a0a;
+  min-height: 100dvh;
+  background: var(--bg-dark);
   color: #ffffff;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
 ::-webkit-scrollbar {
   display: none;
 }
 
-/* ==================== VIEW SHELL ==================== */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== GPU-ACCELERATED PAGE TRANSITIONS (SAVVR) ==================== */
 .view {
   position: fixed;
   inset: 0;
@@ -89,29 +102,55 @@ html, body {
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  background: #0a0a0a;
+  background: var(--bg-dark);
   z-index: 10;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
+
 .view.active {
   display: flex;
   z-index: 20;
-  animation: vin var(--anim-dur) cubic-bezier(.22, 1, .36, 1);
+  animation: savvrSlideLeft var(--anim-dur) var(--spring-ease) both;
 }
+
 #v-tx, #v-molly, #v-streak, #v-settings {
   z-index: 35;
 }
-@keyframes vin {
-  from { opacity: 0; transform: translate3d(10px, 0, 0); }
-  to { opacity: 1; transform: none; }
+
+#v-tx.active, #v-molly.active, #v-streak.active, #v-settings.active {
+  animation: savvrSlideUp var(--sheet-dur) var(--sheet-ease) both;
 }
 
-/* ==================== STICKY HERO & SMOOTH COVER SHEET ==================== */
+@keyframes savvrSlideLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes savvrSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==================== STICKY HERO & CURVED WHITE BOTTOM SHEET (SAVVR) ==================== */
 .top-dark,
 .top {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: max(16px, env(safe-area-inset-top)) 20px 26px 20px;
+  padding: max(16px, env(safe-area-inset-top)) 20px 28px 20px;
   flex-shrink: 0;
   transform-origin: top center;
   transform: scale(var(--hero-scale, 1)) translate3d(0, var(--hero-y, 0px), 0);
@@ -119,159 +158,208 @@ html, body {
   will-change: transform, opacity;
   transition: opacity 0.08s linear;
 }
+
 .bottom-sheet,
 .sheet {
   position: relative;
   z-index: 10;
   flex: 1 0 auto;
   background: #ffffff;
-  color: #0a0a0a;
-  border-top-left-radius: 32px;
-  border-top-right-radius: 32px;
-  padding: 14px 20px 140px 20px;
-  min-height: calc(100dvh - 72px);
-  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.52);
+  color: #0a0a0c;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 34px;
+  padding: 14px 20px calc(128px + env(safe-area-inset-bottom)) 20px;
+  min-height: calc(100dvh - 76px);
+  box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55), 0 -1px 0 rgba(255, 255, 255, 0.8) inset;
   will-change: transform;
+  animation: sheetRiseUp 0.42s var(--sheet-ease) both;
 }
+
+@keyframes sheetRiseUp {
+  from {
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sheet-grabber {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: #d4d4d8;
+  margin: 0 auto 12px auto;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.sheet-grabber:active {
+  width: 54px;
+  background: #0a0a0c;
+}
+
 .sheet-sticky-bar {
   position: sticky;
   top: 0;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   z-index: 15;
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding-top: max(10px, env(safe-area-inset-top));
   padding-bottom: 10px;
   margin-top: -6px;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
 }
 
-/* Dark Theme Overrides */
+/* ==================== THEME VARIANTS (DUAL SAVVR / DARK / LIGHT) ==================== */
 body.theme-dark .bottom-sheet,
 body.theme-dark .sheet,
 body.theme-dark .sheet-sticky-bar {
-  background: #121214;
+  background: #131316;
   color: #ffffff;
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
+
 body.theme-dark .bottom-sheet h3,
 body.theme-dark .sheet h3,
 body.theme-dark .bottom-sheet .text-black,
 body.theme-dark .sheet .text-black {
   color: #ffffff !important;
 }
+
 body.theme-dark .bottom-sheet .bg-gray-50,
 body.theme-dark .sheet .bg-gray-50,
 body.theme-dark .bottom-sheet .bg-gray-100,
 body.theme-dark .sheet .bg-gray-100 {
-  background: #1c1c1f !important;
+  background: #1c1c20 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
+
 body.theme-dark .bottom-sheet .border-gray-100,
 body.theme-dark .sheet .border-gray-100 {
   border-color: rgba(255, 255, 255, 0.06) !important;
 }
 
-/* Light Theme Overrides */
 body.theme-light .view {
   background: #f4f4f6;
-  color: #0a0a0a;
+  color: #0a0a0c;
 }
+
 body.theme-light .top-dark,
 body.theme-light .top {
   background: #f4f4f6;
-  color: #0a0a0a;
+  color: #0a0a0c;
 }
+
 body.theme-light .top-dark h1,
 body.theme-light .top-dark h2,
 body.theme-light .top h1,
-body.theme-light .top h2 {
-  color: #0a0a0a !important;
+body.theme-light .top h2,
+body.theme-light .top-dark .text-white,
+body.theme-light .top .text-white {
+  color: #0a0a0c !important;
 }
+
 body.theme-light .top-dark .bg-bgCard,
 body.theme-light .top .bg-bgCard {
   background: #ffffff !important;
-  color: #0a0a0a !important;
+  color: #0a0a0c !important;
   border-color: #e4e4e7 !important;
 }
-body.theme-light .top-dark .text-white,
-body.theme-light .top .text-white {
-  color: #0a0a0a !important;
-}
+
 body.theme-light .bottom-sheet,
 body.theme-light .sheet {
-  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.09);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.08);
 }
 
 /* ==================== STREAK CREATURE ANIMATIONS ==================== */
 @keyframes creatureFloat {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-8px) scale(1.03); }
+  0%, 100% { transform: translate3d(0, 0px, 0) scale(1); }
+  50% { transform: translate3d(0, -8px, 0) scale(1.03); }
 }
+
 @keyframes eggWobble {
-  0%, 100% { transform: rotate(0deg) translateY(0px); }
-  20% { transform: rotate(-6deg) translateY(-3px); }
-  40% { transform: rotate(6deg) translateY(-4px); }
-  60% { transform: rotate(-4deg) translateY(-2px); }
-  80% { transform: rotate(4deg) translateY(-2px); }
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0px, 0); }
+  20% { transform: rotate(-6deg) translate3d(0, -3px, 0); }
+  40% { transform: rotate(6deg) translate3d(0, -4px, 0); }
+  60% { transform: rotate(-4deg) translate3d(0, -2px, 0); }
+  80% { transform: rotate(4deg) translate3d(0, -2px, 0); }
 }
+
 @keyframes auraPulse {
   0%, 100% { box-shadow: 0 0 24px rgba(204, 255, 0, 0.35), 0 0 48px rgba(204, 255, 0, 0.15); }
   50% { box-shadow: 0 0 38px rgba(204, 255, 0, 0.65), 0 0 72px rgba(204, 255, 0, 0.28); }
 }
+
 .streak-stage-egg {
   animation: eggWobble 2.2s ease-in-out infinite, auraPulse 2.8s ease-in-out infinite;
 }
+
 .streak-stage-alive {
   animation: creatureFloat 2.6s ease-in-out infinite, auraPulse 2.8s ease-in-out infinite;
 }
-  /* ==================== BUTTONS & INPUTS ==================== */
+
+/* ==================== BUTTONS, INPUTS & TACTILE MICRO-INTERACTIONS ==================== */
 .btn {
-  background: #ccff00;
-  color: #0a0a0a;
+  background: var(--lime);
+  color: #0a0a0c;
   font-weight: 800;
   border-radius: 18px;
-  padding: 14px;
+  padding: 14px 18px;
   font-size: 14px;
-  transition: transform 0.1s;
+  transition: transform 0.12s var(--spring-ease), box-shadow 0.18s ease, opacity 0.15s ease;
   border: none;
   cursor: pointer;
+  box-shadow: 0 6px 20px rgba(204, 255, 0, 0.24);
 }
+
 .btn:active, .nb:active {
   transform: scale(0.95);
 }
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
 }
+
 .gray {
   background: #f4f4f5;
-  color: #0a0a0a;
-  border-radius: 14px;
+  color: #0a0a0c;
+  border-radius: 15px;
   padding: 12px 16px;
   font-weight: 700;
   font-size: 12px;
   border: none;
   cursor: pointer;
-  transition: transform 0.1s;
+  transition: transform 0.12s var(--spring-ease), background 0.15s ease;
 }
+
 .gray:active {
   transform: scale(0.96);
+  background: #e4e4e7;
 }
+
 .inp {
   width: 100%;
   background: #f4f4f5;
-  color: #0a0a0a;
-  border-radius: 14px;
+  color: #0a0a0c;
+  border-radius: 15px;
   padding: 13px 15px;
   font-size: 13px;
   font-weight: 700;
   outline: none;
   margin-bottom: 8px;
   border: 1.5px solid transparent;
-  transition: border-color 0.15s;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
+
 .inp:focus {
-  border-color: #0a0a0a;
+  border-color: #0a0a0c;
+  background: #ffffff;
 }
+
 .hidden {
   display: none !important;
 }
@@ -288,24 +376,29 @@ body.theme-light .sheet {
   touch-action: pan-x pan-y;
   scrollbar-width: none;
 }
+
 .snap-carousel::-webkit-scrollbar {
   display: none;
 }
+
 .snap-card {
   scroll-snap-align: start;
   scroll-snap-stop: normal;
   flex-shrink: 0;
 }
+
 @keyframes tickerMove {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
+
 .ticker-track {
   display: flex;
   width: max-content;
   animation: tickerMove 26s linear infinite;
   gap: 22px;
 }
+
 .ticker-paused {
   animation-play-state: paused;
 }
@@ -314,119 +407,167 @@ body.theme-light .sheet {
 .chip {
   background: #161618;
   color: #d4d4d8;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   padding: 8px 14px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.chip.selected {
-  background: #ccff00;
-  color: #0a0a0a;
-  border-color: #ccff00;
-  font-weight: 800;
+
+.chip:active {
+  transform: scale(0.95);
 }
 
-/* ==================== NUMPAD & CALCULATOR ==================== */
-.num-key {
-  height: 52px;
-  border-radius: 16px;
-  background: #f4f4f5;
-  color: #0a0a0a;
-  font-size: 19px;
+.chip.selected {
+  background: var(--lime);
+  color: #0a0a0c;
+  border-color: var(--lime);
   font-weight: 800;
+  box-shadow: 0 4px 14px rgba(204, 255, 0, 0.28);
+}
+
+/* ==================== HAPTIC CUSTOM KEYPAD & CALCULATOR (SAVVR) ==================== */
+.numpad-shell {
+  background: #ffffff;
+  color: #0a0a0c;
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
+  padding: 14px 16px max(22px, env(safe-area-inset-bottom)) 16px;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.55);
+  margin: 0 -16px;
+}
+
+.num-key {
+  height: 54px;
+  border-radius: 18px;
+  background: #f4f4f6;
+  color: #0a0a0c;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: transform 0.08s ease, background 0.1s ease;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.08s var(--spring-ease), background 0.1s ease, box-shadow 0.1s ease;
   touch-action: manipulation;
-  border: none;
+  border: 1px solid rgba(0, 0, 0, 0.04);
   cursor: pointer;
 }
-.num-key:active {
-  transform: scale(0.94);
-  background: #e4e4e7;
+
+.num-key:active,
+.num-key.key-pressed {
+  transform: scale(0.91);
+  background: #0a0a0c;
+  color: var(--lime);
+  box-shadow: 0 4px 14px rgba(10, 10, 12, 0.22);
 }
+
 .num-op {
-  background: #e4e4e7;
-  color: #0a0a0a;
+  background: #e9e9ed;
+  color: #0a0a0c;
   font-size: 18px;
   font-weight: 800;
 }
+
 .num-op.active-op {
-  background: #0a0a0a;
-  color: #ccff00;
+  background: #0a0a0c;
+  color: var(--lime);
 }
+
 .num-clear {
   background: #fee2e2;
   color: #dc2626;
   font-size: 16px;
   font-weight: 800;
 }
+
+.num-clear:active,
+.num-clear.key-pressed {
+  background: #dc2626;
+  color: #ffffff;
+}
+
 .btn-save {
-  height: 52px;
-  border-radius: 16px;
-  background: #ccff00;
-  color: #0a0a0a;
+  height: 54px;
+  border-radius: 18px;
+  background: var(--lime);
+  color: #0a0a0c;
   font-size: 14px;
   font-weight: 800;
-  box-shadow: 0 6px 20px rgba(204, 255, 0, 0.35);
-  transition: transform 0.1s ease;
+  box-shadow: 0 8px 22px rgba(204, 255, 0, 0.42);
+  transition: transform 0.1s var(--spring-ease), box-shadow 0.15s ease;
   border: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
+
 .btn-save:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
+  box-shadow: 0 3px 10px rgba(204, 255, 0, 0.25);
 }
+
 @keyframes blinkCursor {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
 }
+
 .amount-cursor {
   display: inline-block;
   width: 2.5px;
-  height: 28px;
-  background: #ccff00;
+  height: 30px;
+  background: var(--lime);
   margin-left: 3px;
   vertical-align: middle;
+  border-radius: 999px;
   animation: blinkCursor 1s infinite;
 }
+
 .add-scroll-mask {
   -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
-	
+
 /* ==================== PULSE RINGS (VOICE & NFC) ==================== */
 @keyframes pulseRing {
   0% { transform: scale(0.85); opacity: 0.8; }
   75% { transform: scale(1.45); opacity: 0; }
   100% { transform: scale(1.45); opacity: 0; }
 }
+
 .voice-ring {
   animation: pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
+
 .nfc-wave {
   animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
+
 .nfc-wave-delay {
   animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) 0.65s infinite;
 }
 
-/* ==================== FLOATING BOTTOM NAVBAR (DEFAULT WHITE CAPSULE) ==================== */
+/* ==================== FLOATING CAPSULE BOTTOM NAVBAR (SAVVR) ==================== */
 .nav {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: 16px;
   right: 16px;
   height: 68px;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 999px;
   display: flex;
@@ -434,9 +575,10 @@ body.theme-light .sheet {
   justify-content: space-around;
   padding: 0 10px;
   z-index: 40;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
-  transition: all 0.25s ease;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+  transition: transform 0.25s var(--spring-ease), background 0.25s ease, box-shadow 0.25s ease;
 }
+
 .nb {
   width: 46px;
   height: 46px;
@@ -445,64 +587,66 @@ body.theme-light .sheet {
   align-items: center;
   justify-content: center;
   color: #71717a;
-  transition: all 0.2s ease;
+  transition: transform 0.16s var(--spring-ease), background 0.2s ease, color 0.2s ease;
   background: transparent;
   border: none;
   cursor: pointer;
 }
+
 .nb.on {
-  background: #0a0a0a;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(10, 10, 10, 0.22);
+  background: #0a0a0c;
+  color: var(--lime);
+  box-shadow: 0 6px 14px rgba(10, 10, 12, 0.24);
+  transform: translate3d(0, -1px, 0);
 }
 
-/* Optional Navbar Styles */
 .nav.nav-dark {
   background: rgba(22, 22, 24, 0.95);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
 }
+
 .nav.nav-dark .nb {
   color: #8e8e93;
 }
+
 .nav.nav-dark .nb.on {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--lime);
 }
 
 .nav.nav-glass {
   background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
 }
+
 .nav.nav-glass .nb {
   color: #52525b;
 }
+
 .nav.nav-glass .nb.on {
-  background: #0a0a0a;
-  color: #ffffff;
+  background: #0a0a0c;
+  color: var(--lime);
 }
 
 .plus {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
-  background: #ccff00;
-  color: #0a0a0a;
+  background: var(--lime);
+  color: #0a0a0c;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 20px rgba(204, 255, 0, 0.5);
-  transition: transform 0.15s ease;
+  box-shadow: 0 8px 24px rgba(204, 255, 0, 0.55);
+  transition: transform 0.16s var(--spring-ease), box-shadow 0.2s ease;
   border: none;
   cursor: pointer;
 }
+
 .plus:active {
-  transform: scale(0.92);
+  transform: scale(0.90) rotate(90deg);
 }
 
 /* ==================== DAILY STREAK POPUP CARD ==================== */
@@ -510,61 +654,65 @@ body.theme-light .sheet {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 80px);
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 82px);
   z-index: 45;
   background: #161618;
   color: #ffffff;
   border: 1px solid rgba(204, 255, 0, 0.35);
-  border-radius: 24px;
+  border-radius: 26px;
   padding: 14px 16px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
   transform: translate3d(0, 24px, 0);
   opacity: 0;
   pointer-events: none;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+  transition: transform 0.32s var(--sheet-ease), opacity 0.25s ease;
 }
+
 #streak-popup.show {
   transform: translate3d(0, 0, 0);
   opacity: 1;
   pointer-events: auto;
 }
 
-/* ==================== ADD / EDIT OVERLAY ==================== */
+/* ==================== FULL-SCREEN SLIDE-UP TRANSACTION RECORDER ==================== */
 #add {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: #0a0a0a;
+  background: var(--bg-dark);
   color: #ffffff;
-  transform: translate3d(0, 100%, 0);
-  transition: transform var(--sheet-dur) cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translate3d(0, 102%, 0);
+  transition: transform var(--sheet-dur) var(--sheet-ease);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: max(12px, env(safe-area-inset-top)) 16px 0;
+  padding: max(12px, env(safe-area-inset-top)) 16px 0 16px;
   will-change: transform;
   overflow: hidden;
 }
+
 #add.open {
-  transform: none;
+  transform: translate3d(0, 0, 0);
 }
 
-/* ==================== DRAWER & BACKDROP ==================== */
+/* ==================== PREMIUM CURVED WHITE MODAL BOTTOM SHEET (#dw) ==================== */
 #bk {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 70;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
+  transition: opacity 0.26s ease;
 }
+
 #bk.open {
   opacity: 1;
   pointer-events: auto;
 }
+
 #dw {
   position: fixed;
   left: 0;
@@ -572,25 +720,27 @@ body.theme-light .sheet {
   bottom: 0;
   z-index: 80;
   background: #ffffff;
-  color: #0a0a0a;
-  border-top-left-radius: 30px;
-  border-top-right-radius: 30px;
-  padding: 12px 20px max(28px, env(safe-area-inset-bottom));
-  max-height: 92dvh;
+  color: #0a0a0c;
+  border-top-left-radius: 34px;
+  border-top-right-radius: 34px;
+  padding: 12px 20px max(28px, env(safe-area-inset-bottom)) 20px;
+  max-height: 90dvh;
   overflow-y: auto;
   transform: translate3d(0, 105%, 0);
-  transition: transform var(--sheet-dur) cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--sheet-dur) var(--sheet-ease);
   will-change: transform;
   overscroll-behavior: contain;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.55);
 }
+
 #dw.open {
-  transform: none;
+  transform: translate3d(0, 0, 0);
 }
 
 /* ==================== MOLLY AI MULTI-TURN CHAT BUBBLES ==================== */
 .chat-bubble-user {
   background: #ffffff;
-  color: #0a0a0a;
+  color: #0a0a0c;
   border-radius: 22px 22px 6px 22px;
   padding: 12px 16px;
   font-size: 13px;
@@ -600,6 +750,7 @@ body.theme-light .sheet {
   margin-left: auto;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
+
 .chat-bubble-ai {
   background: #161618;
   color: #f4f4f5;
@@ -617,7 +768,7 @@ body.theme-light .sheet {
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: #0a0a0a;
+  background: var(--bg-dark);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -625,6 +776,7 @@ body.theme-light .sheet {
   justify-content: center;
   padding: 24px;
 }
+
 .pin-dot {
   width: 14px;
   height: 14px;
@@ -632,11 +784,13 @@ body.theme-light .sheet {
   border: 2px solid #52525b;
   transition: all 0.15s ease;
 }
+
 .pin-dot.filled {
-  background: #ccff00;
-  border-color: #ccff00;
-  transform: scale(1.12);
+  background: var(--lime);
+  border-color: var(--lime);
+  transform: scale(1.15);
 }
+
 .pin-pad-btn {
   width: 68px;
   height: 68px;
@@ -650,15 +804,16 @@ body.theme-light .sheet {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.1s, background 0.12s;
-}
-.pin-pad-btn:active {
-  transform: scale(0.92);
-  background: #ccff00;
-  color: #0a0a0a;
+  transition: transform 0.1s ease, background 0.12s ease;
 }
 
-/* ==================== TOASTS & SKELETON ==================== */
+.pin-pad-btn:active {
+  transform: scale(0.92);
+  background: var(--lime);
+  color: #0a0a0c;
+}
+
+/* ==================== TOASTS & SKELETON SHIMMER ==================== */
 #toasts {
   position: fixed;
   top: max(18px, env(safe-area-inset-top));
@@ -672,14 +827,15 @@ body.theme-light .sheet {
   padding: 0 16px;
   pointer-events: none;
 }
+
 .toast {
   background: #161618;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 11px 16px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  animation: vin 0.22s;
+  animation: savvrSlideUp 0.24s var(--spring-ease);
   color: #ffffff;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
@@ -687,204 +843,102 @@ body.theme-light .sheet {
   align-items: center;
   gap: 10px;
 }
+
 .toast.success {
-  background: #161618;
-  color: #ffffff;
-  border-color: rgba(204, 255, 0, 0.4);
+  border-color: rgba(204, 255, 0, 0.45);
 }
+
 .toast.error {
   background: #dc2626;
+  border-color: #ef4444;
   color: #ffffff;
 }
+
+@keyframes shimmerMove {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
 .sk {
-  background: #e4e4e7;
-  border-radius: 16px;
-  height: 56px;
+  background: linear-gradient(90deg, #ececee 25%, #f7f7f8 50%, #ececee 75%);
+  background-size: 200% 100%;
+  border-radius: 18px;
+  height: 58px;
   margin-bottom: 10px;
-  animation: pl 1.2s ease-in-out infinite;
-}
-@keyframes pl {
-  50% { opacity: 0.5; }
+  animation: shimmerMove 1.4s ease-in-out infinite;
 }
 
-/* ================= MODUL NOTIFIKASI ON-DEVICE (FOTO 1) & WORKSPACE MULTI-USER ================= */
-.notif-status-pill {
-  display: flex; align-items: center; justify-content: space-between;
-  background: #161618; border: 1px solid rgba(255,255,255,0.09);
-  border-radius: 999px; padding: 12px 18px; margin-bottom: 14px;
+/* ==================== WORKSPACE & TOGGLE SWITCH ==================== */
+.dk-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
 }
-.notif-badge-off {
-  background: rgba(255, 69, 58, 0.16); color: #ff453a;
-  font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+
+.dk-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
 }
-.notif-badge-on {
-  background: rgba(204, 255, 0, 0.18); color: #ccff00;
-  font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
-}
-.notif-card-group {
-  background: #161618; border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 22px; overflow: hidden; margin-bottom: 18px;
-}
-.notif-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 15px 18px; border-bottom: 1px solid rgba(255,255,255,0.06);
-}
-.notif-row:last-child { border-bottom: none; }
-.notif-row-title { font-size: 14px; font-weight: 700; color: #fff; }
-.notif-row-sub { font-size: 11.5px; color: #8e8e93; margin-top: 2px; line-height: 1.35; }
-.dk-switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
-.dk-switch input { opacity: 0; width: 0; height: 0; }
+
 .dk-slider {
-  position: absolute; cursor: pointer; inset: 0;
-  background-color: #3a3a3c; border-radius: 999px; transition: .25s;
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #d4d4d8;
+  border-radius: 999px;
+  transition: 0.25s;
 }
+
 .dk-slider:before {
-  position: absolute; content: ""; height: 20px; width: 20px;
-  left: 3px; bottom: 3px; background-color: #fff; border-radius: 50%; transition: .25s;
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: 0.25s;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
-.dk-switch input:checked + .dk-slider { background-color: #1c1c1e; border: 1.5px solid #ccff00; }
-.dk-switch input:checked + .dk-slider:before { transform: translateX(19px); background-color: #ccff00; }
-.notif-steps { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 16px; }
-.notif-step-item { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #fff; cursor: pointer; }
-.notif-step-dot {
-  width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 11.5px; font-weight: 800; background: #2c2c2e; color: #8e8e93;
+
+.dk-switch input:checked + .dk-slider {
+  background-color: #0a0a0c;
 }
-.notif-step-item.done .notif-step-dot { background: #1c1c1e; color: #ccff00; border: 1.5px solid #ccff00; }
-.notif-step-item.active .notif-step-dot { background: #ccff00; color: #0a0a0a; }
-.notif-app-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; margin: 10px 0 16px; }
-.notif-app-item {
-  display: flex; align-items: center; justify-content: space-between;
-  background: #161618; border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px; padding: 11px 14px; cursor: pointer;
+
+.dk-switch input:checked + .dk-slider:before {
+  transform: translateX(20px);
+  background-color: var(--lime);
 }
-.notif-app-item.selected { border-color: #ccff00; background: rgba(204,255,0,0.07); }
+
 .ws-mode-card {
-  background: #161618; border: 1.5px solid rgba(255,255,255,0.08);
-  border-radius: 20px; padding: 15px; margin-bottom: 12px; cursor: pointer; transition: .2s;
+  background: #f4f4f5;
+  border: 1.5px solid transparent;
+  border-radius: 20px;
+  padding: 15px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: 0.2s;
 }
-.ws-mode-card.active { border-color: #ccff00; background: rgba(204,255,0,0.06); }
+
+.ws-mode-card.active {
+  border-color: #0a0a0c;
+  background: rgba(204, 255, 0, 0.22);
+}
+
 .ws-invite-box {
-  display: flex; align-items: center; justify-content: space-between;
-  background: rgba(204,255,0,0.1); border: 1px dashed #ccff00;
-  border-radius: 14px; padding: 10px 14px; margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0a0a0c;
+  color: var(--lime);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-top: 10px;
 }
-</style>
-<style id="dompetku-pwa-mobile-polish">
-  /* 1. Reset box-sizing & cegah geser horizontal di layar HP */
-  *, *::before, *::after {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    width: 100%;
-    max-width: 100vw;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overscroll-behavior-y: contain;
-    margin: 0;
-    padding: 0;
-  }
-
-  /* 2. Safe-area untuk mode Installed PWA (Standalone) agar header tidak tertimpa jam/baterai HP */
-  header, .top-bar, .app-header, .sticky-header {
-    padding-top: max(14px, env(safe-area-inset-top)) !important;
-    padding-left: max(16px, env(safe-area-inset-left)) !important;
-    padding-right: max(16px, env(safe-area-inset-right)) !important;
-    z-index: 40;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-
-  /* 3. Ruang napas bawah agar konten & transaksi terakhir tidak tertimpa Bottom Nav + tombol '+' */
-  main, .app-content, .tab-content, .page-section, #view-home, #view-explore, #view-analytics, #view-settings {
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
-    padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  /* 4. Jarak antar kartu & cegah teks/angka menumpuk pada layar sempit (360px - 412px) */
-  .card, .glass-card, .hero-card, .wallet-card, .tx-item, .summary-card {
-    position: relative;
-    margin-bottom: 0 !important;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .hero-balance, .balance-amount, .amount-display, .tx-amount {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Grid 2 kolom (Pemasukan & Pengeluaran) agar tidak bertabrakan */
-  .stats-grid, .flow-grid, .summary-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-  }
-
-  /* Baris item transaksi rapi tanpa teks bertumpuk */
-  .tx-row, .transaction-item {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 12px !important;
-    padding: 12px 14px !important;
-  }
-
-  .tx-info, .tx-meta {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .tx-title, .tx-desc {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* 5. Bottom Navigation Bar khusus HP terpasang (PWA) */
-  nav.bottom-nav, .bottom-nav, .nav-bar {
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    z-index: 60 !important;
-    padding-top: 8px !important;
-    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
-    padding-left: max(12px, env(safe-area-inset-left)) !important;
-    padding-right: max(12px, env(safe-area-inset-right)) !important;
-    height: auto !important;
-    min-height: calc(64px + env(safe-area-inset-bottom));
-  }
-
-  /* 6. Modal & Bottom Sheet (Pencatat Transaksi + Numpad) agar tidak meluber/menumpuk */
-  .modal-content, .bottom-sheet, .sheet-panel, .tx-modal-box {
-    max-height: 88dvh !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
-    border-top-left-radius: 24px !important;
-    border-top-right-radius: 24px !important;
-  }
-
-  .numpad-grid {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-  }
-
-  .numpad-grid button {
-    min-height: 48px !important;
-    border-radius: 14px !important;
-  }
 </style>
 </head>
 <body class="bg-bgDark text-white antialiased selection:bg-lime selection:text-black anim-full">
@@ -915,7 +969,7 @@ body.theme-light .sheet {
     <!-- Floating Daily Streak Pop-Up -->
     <div id="streak-popup"></div>
 
-    <!-- Bottom Capsule Navigation (Default White Capsule) -->
+    <!-- Floating Capsule Bottom Navigation -->
     <nav id="main-nav" class="nav">
       <button class="nb on" data-act="go" data-id="home" data-nav="home" title="Beranda"><i data-lucide="home" class="w-5 h-5"></i></button>
       <button class="nb" data-act="go" data-id="wallets" data-nav="wallets" title="Dompet"><i data-lucide="wallet" class="w-5 h-5"></i></button>
@@ -925,7 +979,7 @@ body.theme-light .sheet {
     </nav>
   </div>
 
-  <!-- Full-Screen Transaction Recorder Overlay -->
+  <!-- Full-Screen Slide-Up Transaction Recorder Overlay -->
   <div id="add"></div>
 
   <!-- Hidden File Inputs for Receipt Scan, AI Attachment & Data Import -->
@@ -934,22 +988,20 @@ body.theme-light .sheet {
   <input type="file" id="molly-att-inp" accept="image/*,.pdf,.csv,.txt" class="hidden">
   <input type="file" id="rf" accept=".json,.csv,application/json,text/csv" class="hidden">
 
-  <!-- Bottom Sheet Drawer & Backdrop -->
+  <!-- Curved White Modal Bottom Sheet Drawer & Backdrop -->
   <div id="bk" data-act="close"></div>
   <div id="dw"></div>
 
   <!-- Toast Container -->
   <div id="toasts"></div>
-  <script>
+
+<script>
 /**
  * ============================================================================
- * DOMPETKU PWA — CLIENT APPLICATION (Part 5A: Core, API, PIN & Auth)
- * Asisten AI: Molly | Fitur Notifikasi dinonaktifkan sementara.
+ * DOMPETKU PWA — CLIENT APPLICATION (SAVVR UI/UX + MOLLY AI + WYVERN STREAK)
  * ============================================================================
  */
 
-// Isi URL Web App Google Apps Script Anda di sini jika ingin bawaan otomatis terisi,
-// atau pengguna dapat mengaturnya langsung di layar Setup / Pengaturan.
 const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyznB__Hzm3fvJ8K_tciX2TWT9DDB-yR7o6NMaHUXztLzZvCZCxAId38Ow68QI-YChb/exec';
 
 const LS_KEYS = {
@@ -988,6 +1040,8 @@ const S = {
   allTx: [],
   allTxTotal: 0,
   txFilter: { q: '', type: 'ALL', wallet: 'ALL', category: 'ALL' },
+  bulkMode: false,
+  selectedTxIds: [],
   activeWalletIdx: 0,
   analytics: null,
   insights: null,
@@ -996,6 +1050,8 @@ const S = {
   mollyHistory: safeJsonParse(localStorage.getItem(LS_KEYS.MOLLY_CHAT), []),
   mollyAttachment: null,
   mollyLoading: false,
+  streakFormat: 'story', // 'story' (9:16) | 'feed' (4:5)
+  nfcScanState: { status: 'idle', uid: '', balance: 0, cardType: '', lastDate: '', msg: '' },
   pinBuffer: '',
   pinMode: 'unlock', // 'unlock' | 'setup_1' | 'setup_2'
   pinTemp: '',
@@ -1059,7 +1115,6 @@ function fmtRpDisplay(amount) {
   return fmtRp(amount);
 }
 
-// Alias kompatibilitas tanpa pemisahan warna 3 digit belakang titik
 function fmtRp2Tone(amount) {
   return fmtRpDisplay(amount);
 }
@@ -1170,7 +1225,7 @@ function applyPrefs() {
 
   const metaTheme = document.getElementById('meta-theme-color');
   if (metaTheme) {
-    metaTheme.setAttribute('content', S.prefs.theme === 'light' ? '#f4f4f6' : '#0a0a0a');
+    metaTheme.setAttribute('content', S.prefs.theme === 'light' ? '#f4f4f6' : '#0a0a0c');
   }
 }
 
@@ -1191,13 +1246,16 @@ function toast(msg, type) {
     el.style.transform = 'translateY(-6px)';
     el.style.transition = 'all 0.2s ease';
     setTimeout(() => el.remove(), 220);
-  }, 2800);
+  }, 2900);
 }
 
-// ============================ GAS BACKEND API CLIENT ============================
+// ============================ RESILIENT GAS BACKEND API CLIENT ============================
 
-async function api(action, args) {
+async function api(action, args, opts) {
   const payloadArgs = Array.isArray(args) ? args : [];
+  const options = opts || {};
+  const maxRetries = typeof options.retries === 'number' ? options.retries : 1;
+  const timeoutMs = typeof options.timeoutMs === 'number' ? options.timeoutMs : 24000;
   ensureUid();
 
   // 1. Jika dibuka langsung di dalam iframe Google Apps Script
@@ -1213,7 +1271,7 @@ async function api(action, args) {
     });
   }
 
-  // 2. Jika dijalankan dari GitHub Pages / PWA eksternal
+  // 2. Jika dijalankan dari GitHub Pages / PWA eksternal (Resilient Fetch + Timeout + Auto-Retry)
   const targetUrl = String(S.apiUrl || '').trim();
   if (!targetUrl) {
     return {
@@ -1223,37 +1281,79 @@ async function api(action, args) {
     };
   }
 
-  try {
-    const response = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
-      body: JSON.stringify({
-        action: action,
-        args: payloadArgs,
-        uid: S.uid,
-        token: S.token,
-        workspace: S.workspace
-      })
-    });
-
-    if (!response.ok) {
-      return {
-        success: false,
-        message: 'Server merespons status HTTP ' + response.status
-      };
-    }
-
-    const data = await response.json();
-    return new Promise((resolve) => handleApiEnvelope(data, resolve));
-  } catch (err) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
       success: false,
       offline: true,
-      message: 'Tidak dapat terhubung ke server. Periksa koneksi internet atau URL Web App GAS Anda.'
+      message: 'Perangkat sedang offline. Sambungkan internet untuk sinkronisasi ke Google Sheet.'
     };
   }
+
+  let lastError = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(targetUrl, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: action,
+          args: payloadArgs,
+          uid: S.uid,
+          token: S.token,
+          workspace: S.workspace
+        })
+      });
+
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        lastError = 'Server merespons status HTTP ' + response.status;
+        if (attempt < maxRetries && response.status >= 500) {
+          await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+          continue;
+        }
+        return { success: false, message: lastError };
+      }
+
+      const rawText = await response.text();
+      let data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseErr) {
+        return {
+          success: false,
+          message: 'Respons server bukan JSON valid. Pastikan Web App GAS di-deploy untuk "Anyone".'
+        };
+      }
+
+      return new Promise((resolve) => handleApiEnvelope(data, resolve));
+    } catch (err) {
+      clearTimeout(timer);
+      const isTimeout = err && err.name === 'AbortError';
+      lastError = isTimeout
+        ? 'Koneksi timeout (server GAS terlalu lama merespons).'
+        : 'Gagal terhubung ke server GAS. Periksa internet atau izin deploy Web App.';
+
+      if (attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, 650 * (attempt + 1)));
+        continue;
+      }
+    }
+  }
+
+  return {
+    success: false,
+    offline: true,
+    message: lastError || 'Tidak dapat terhubung ke server.'
+  };
 }
 
 function handleApiEnvelope(res, resolve) {
@@ -1283,7 +1383,6 @@ async function bootApp() {
   registerPwaSw();
   ensureUid();
 
-  // Tangani shortcut URL (?quick=add atau ?quick=molly)
   const urlParams = new URLSearchParams(location.search);
   const quickParam = urlParams.get('quick');
 
@@ -1294,7 +1393,6 @@ async function bootApp() {
     setTimeout(() => bootEl.classList.add('hidden'), 280);
   };
 
-  // Cek PIN Lock terlebih dahulu jika aktif
   const pinHash = localStorage.getItem(LS_KEYS.PIN_HASH);
   if (pinHash) {
     hideBoot();
@@ -1641,11 +1739,21 @@ async function submitRestore() {
   toast(res.message || 'Akun berhasil dipulihkan!');
   enterMainApp();
 }
-    // ============================ NAVIGATION & CORE DATA LOADER ============================
+
+// ============================ NAVIGATION & CORE DATA LOADER ============================
+
+function syncAndroidNativeSession() {
+  if (window.DompetKuAndroid && typeof window.DompetKuAndroid.syncSession === 'function') {
+    try {
+      window.DompetKuAndroid.syncSession(S.apiUrl, S.uid, S.token, S.workspace, '');
+    } catch (e) {}
+  }
+}
 
 function enterMainApp(quickParam) {
   document.getElementById('auth').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
+  syncAndroidNativeSession();
 
   if (S.dash) {
     renderCurrentView();
@@ -1728,11 +1836,6 @@ function renderCurrentView() {
   refreshIcons();
 }
 
-    const workspace = localStorage.getItem('dk_workspace') || 'Personal';
-    window.DompetKuAndroid.syncSession(gasUrl, uid, token, workspace, '');
-  }
-}
-
 async function loadDashboard(fetchAll) {
   const res = await api('webGetDashboard', [Boolean(fetchAll), S.ym]);
   if (!res || !res.success) {
@@ -1769,7 +1872,10 @@ async function switchWorkspace(ws) {
   S.activeWalletIdx = 0;
   S.allTx = [];
   S.analytics = null;
+  S.selectedTxIds = [];
+  S.bulkMode = false;
   localStorage.setItem(LS_KEYS.WORKSPACE, ws);
+  syncAndroidNativeSession();
   toast('Beralih ke ruang kerja ' + ws);
   renderCurrentView();
   await loadDashboard(false);
@@ -1856,15 +1962,13 @@ function renderHome() {
   const wsPills = workspaces.map(w =>
     '<button data-act="set-ws" data-ws="' + w + '" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold transition ' +
     (S.workspace === w ? 'bg-lime text-black' : 'bg-white/10 text-textGray') + '">' + w + '</button>'
-  ).join('') +
-  '<button onclick="openDkWorkspaceModal()" title="Kelola Mode Bisnis / Couple & Kode Undangan" class="px-2 py-1 rounded-full text-[10px] font-extrabold bg-white/10 text-lime border border-lime/30 ml-0.5">+ Ruang</button>' +
-  '<button onclick="openDkNotifScreen()" title="Notifikasi & Catat Otomatis" class="w-7 h-7 rounded-full bg-white/10 text-white inline-flex items-center justify-center ml-1"><i data-lucide="bell" class="w-3.5 h-3.5"></i></button>';
+  ).join('');
 
   // Wallet Cards Carousel
   const walletCards = (d.wallets || []).map((wName, idx) => {
     const bal = Number((d.walletBalances && d.walletBalances[wName]) || 0);
     const icon = (d.walletIcons && d.walletIcons[wName]) || '💳';
-    const isCardE = wName.toLowerCase().indexOf('money') !== -1;
+    const isCardE = wName.toLowerCase().indexOf('money') !== -1 || wName.toLowerCase().indexOf('flazz') !== -1 || wName.toLowerCase().indexOf('brizzi') !== -1;
     return (
       '<div data-act="open-wallet-idx" data-idx="' + idx + '" class="snap-card w-[164px] bg-bgCard border border-white/10 rounded-3xl p-4 cursor-pointer active:scale-95 transition">' +
         '<div class="flex items-center justify-between mb-3">' +
@@ -1874,7 +1978,7 @@ function renderHome() {
             : '<i data-lucide="arrow-up-right" class="w-4 h-4 text-textGray"></i>') +
         '</div>' +
         '<p class="text-[11px] font-bold text-textGray truncate">' + esc(wName) + '</p>' +
-        '<p class="text-sm font-extrabold text-white mt-0.5 truncate">' + fmtRpDisplay(bal) + '</p>' +
+        '<p class="text-sm font-extrabold text-white mt-0.5 truncate tabular-nums">' + fmtRpDisplay(bal) + '</p>' +
       '</div>'
     );
   }).join('');
@@ -1890,7 +1994,7 @@ function renderHome() {
   const tickerContent = marketItems.concat(marketItems).map(m =>
     '<span class="inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap">' +
       '<span class="text-textGray">' + m.sym + '</span>' +
-      '<span class="text-white">' + m.val + '</span>' +
+      '<span class="text-white tabular-nums">' + m.val + '</span>' +
       '<span class="' + (m.up ? 'text-lime' : 'text-red-400') + '">' + m.chg + '</span>' +
     '</span>'
   ).join('');
@@ -1907,7 +2011,7 @@ function renderHome() {
         '<div class="bg-gray-50 border border-gray-100 rounded-2xl p-3">' +
           '<div class="flex items-center justify-between text-xs font-extrabold mb-1.5">' +
             '<span>' + esc(cat) + '</span>' +
-            '<span>' + pct + '% <span class="text-gray-400 font-semibold">(' + fmtRp(b.spent) + ' / ' + fmtRp(b.limit) + ')</span></span>' +
+            '<span class="tabular-nums">' + pct + '% <span class="text-gray-400 font-semibold">(' + fmtRp(b.spent) + ' / ' + fmtRp(b.limit) + ')</span></span>' +
           '</div>' +
           '<div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">' +
             '<div class="h-full ' + barColor + ' rounded-full transition-all" style="width:' + pct + '%"></div>' +
@@ -1955,7 +2059,7 @@ function renderHome() {
             '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Molly</span>' +
           '</button>' +
           '<button data-act="go" data-id="streak" class="h-9 px-2.5 rounded-full bg-bgCard border border-white/10 text-white font-extrabold text-xs flex items-center gap-1 active:scale-95 transition">' +
-            '<span>🔥</span><span>' + (Number(d.streak) || 0) + '</span>' +
+            '<span>🔥</span><span class="tabular-nums">' + (Number(d.streak) || 0) + '</span>' +
           '</button>' +
           '<button data-act="go" data-id="settings" class="w-9 h-9 rounded-full bg-bgCard border border-white/10 text-white flex items-center justify-center active:scale-95 transition" title="Pengaturan">' +
             '<i data-lucide="settings" class="w-4 h-4"></i>' +
@@ -1963,7 +2067,7 @@ function renderHome() {
         '</div>' +
       '</div>' +
 
-      '<!-- Main Balance Hero Card (Penulisan Angka Utuh) -->' +
+      '<!-- Main Balance Hero Card -->' +
       '<div class="bg-bgCard border border-white/10 rounded-[28px] p-5 mb-4">' +
         '<div class="flex items-center justify-between">' +
           '<span class="text-xs font-bold text-textGray">Total Saldo (' + esc(S.workspace) + ')</span>' +
@@ -1971,7 +2075,7 @@ function renderHome() {
             '<i data-lucide="' + (S.prefs.hideBalance ? 'eye-off' : 'eye') + '" class="w-4 h-4"></i>' +
           '</button>' +
         '</div>' +
-        '<div class="text-[30px] font-extrabold tracking-tight text-white mt-1 mb-4">' +
+        '<div class="text-[30px] font-extrabold tracking-tight text-white mt-1 mb-4 tabular-nums">' +
           fmtRpDisplay(d.totalBalance) +
         '</div>' +
         '<div class="grid grid-cols-2 gap-2.5">' +
@@ -1981,7 +2085,7 @@ function renderHome() {
             '</div>' +
             '<div class="min-w-0">' +
               '<p class="text-[10px] font-bold text-textGray">Pemasukan</p>' +
-              '<p class="text-xs font-extrabold text-emerald-400 truncate">' + fmtRpDisplay(d.monthIn) + '</p>' +
+              '<p class="text-xs font-extrabold text-emerald-400 truncate tabular-nums">' + fmtRpDisplay(d.monthIn) + '</p>' +
             '</div>' +
           '</div>' +
           '<div class="bg-white/5 rounded-2xl p-3 flex items-center gap-2.5">' +
@@ -1990,7 +2094,7 @@ function renderHome() {
             '</div>' +
             '<div class="min-w-0">' +
               '<p class="text-[10px] font-bold text-textGray">Pengeluaran</p>' +
-              '<p class="text-xs font-extrabold text-rose-400 truncate">' + fmtRpDisplay(d.monthOut) + '</p>' +
+              '<p class="text-xs font-extrabold text-rose-400 truncate tabular-nums">' + fmtRpDisplay(d.monthOut) + '</p>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -2031,9 +2135,9 @@ function renderHome() {
       '</div>' +
     '</div>' +
 
-    '<!-- White Bottom Sheet (Meluncur menutupi dashboard saat di-scroll) -->' +
+    '<!-- Curved White Bottom Sheet -->' +
     '<div class="bottom-sheet">' +
-      '<div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>' +
+      '<div class="sheet-grabber"></div>' +
       budgetHtml +
       '<div class="flex items-center justify-between mb-3">' +
         '<div>' +
@@ -2048,17 +2152,25 @@ function renderHome() {
   bindHeroScrollCover(el);
 }
 
-function renderTxRowItem(t, categoryIcons) {
+function renderTxRowItem(t, categoryIcons, isBulkMode, isChecked) {
   const icons = categoryIcons || {};
   const isIn = t.type === 'Pemasukan';
   const isTrf = t.category === 'Transfer';
   const icon = icons[t.category] || (isTrf ? '🔄' : (isIn ? '💰' : '🧾'));
   const amtCls = isTrf ? 'text-gray-600' : (isIn ? 'text-emerald-600' : 'text-black');
   const prefix = isTrf ? '' : (isIn ? '+' : '-');
+  const actAttr = isBulkMode ? 'data-act="toggle-tx-check"' : 'data-act="tx-detail"';
 
   return (
-    '<div data-act="tx-detail" data-txid="' + esc(t.id) + '" class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 active:scale-[0.99] transition cursor-pointer">' +
+    '<div ' + actAttr + ' data-txid="' + esc(t.id) + '" class="flex items-center justify-between gap-3 p-3 rounded-2xl border transition cursor-pointer ' +
+    (isBulkMode && isChecked ? 'bg-rose-50 border-rose-300' : 'bg-gray-50 border-gray-100 active:scale-[0.99]') + '">' +
       '<div class="flex items-center gap-3 min-w-0">' +
+        (isBulkMode
+          ? '<div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ' +
+              (isChecked ? 'bg-rose-600 border-rose-600 text-white' : 'border-gray-300 bg-white') + '">' +
+              (isChecked ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : '') +
+            '</div>'
+          : '') +
         '<div class="w-11 h-11 rounded-2xl bg-white border border-gray-100 flex items-center justify-center text-lg shrink-0 shadow-xs">' + esc(icon) + '</div>' +
         '<div class="min-w-0">' +
           '<p class="text-xs font-extrabold text-black truncate">' + esc(t.desc || t.category) + '</p>' +
@@ -2072,7 +2184,7 @@ function renderTxRowItem(t, categoryIcons) {
         '</div>' +
       '</div>' +
       '<div class="text-right shrink-0">' +
-        '<p class="text-xs font-extrabold ' + amtCls + '">' + prefix + fmtRpDisplay(t.amount) + '</p>' +
+        '<p class="text-xs font-extrabold tabular-nums ' + amtCls + '">' + prefix + fmtRpDisplay(t.amount) + '</p>' +
       '</div>' +
     '</div>'
   );
@@ -2123,7 +2235,7 @@ function renderWallets() {
           (isSel ? '<span class="px-2 py-0.5 rounded-full bg-black text-lime text-[9px] font-extrabold">AKTIF</span>' : '') +
         '</div>' +
         '<p class="text-[10px] font-bold uppercase ' + (isSel ? 'text-black/60' : 'text-textGray') + '">Saldo Tersedia</p>' +
-        '<p class="text-xl font-extrabold mt-0.5">' + fmtRpDisplay(bal) + '</p>' +
+        '<p class="text-xl font-extrabold mt-0.5 tabular-nums">' + fmtRpDisplay(bal) + '</p>' +
       '</div>'
     );
   }).join('');
@@ -2138,7 +2250,7 @@ function renderWallets() {
       '<div class="flex items-center justify-between mb-4">' +
         '<div>' +
           '<h1 class="text-xl font-extrabold tracking-tight">Dompet & Kekayaan</h1>' +
-          '<p class="text-xs text-textGray">Kekayaan Bersih: <span class="text-lime font-extrabold">' + fmtRpDisplay(netWorth) + '</span></p>' +
+          '<p class="text-xs text-textGray">Kekayaan Bersih: <span class="text-lime font-extrabold tabular-nums">' + fmtRpDisplay(netWorth) + '</span></p>' +
         '</div>' +
         '<button data-act="drawer-wallet-add" class="h-9 px-3.5 rounded-full bg-lime text-black text-xs font-extrabold flex items-center gap-1.5">' +
           '<i data-lucide="plus" class="w-4 h-4"></i><span>Dompet</span>' +
@@ -2163,10 +2275,11 @@ function renderWallets() {
     '</div>' +
 
     '<div class="sheet">' +
+      '<div class="sheet-grabber"></div>' +
       '<div class="flex items-center justify-between mb-3">' +
         '<div>' +
           '<h3 class="text-base font-extrabold text-black">Mutasi ' + esc(activeWallet) + '</h3>' +
-          '<p class="text-[11px] text-gray-500">Masuk: <span class="text-emerald-600 font-bold">' + fmtRpDisplay(activeMon.in) + '</span> · Keluar: <span class="text-rose-600 font-bold">' + fmtRpDisplay(activeMon.out) + '</span></p>' +
+          '<p class="text-[11px] text-gray-500">Masuk: <span class="text-emerald-600 font-bold tabular-nums">' + fmtRpDisplay(activeMon.in) + '</span> · Keluar: <span class="text-rose-600 font-bold tabular-nums">' + fmtRpDisplay(activeMon.out) + '</span></p>' +
         '</div>' +
         (wallets.length > 1
           ? '<button data-act="remove-wallet" data-wallet="' + esc(activeWallet) + '" class="px-3 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-extrabold">Hapus Dompet</button>'
@@ -2178,7 +2291,7 @@ function renderWallets() {
   bindHeroScrollCover(el);
 }
 
-// ============================ VIEW 3: SEMUA TRANSAKSI (HISTORY) ============================
+// ============================ VIEW 3: SEMUA TRANSAKSI + HAPUS MASSAL ============================
 
 async function loadAllTransactions() {
   const res = await api('webGetAllTransactions', [500, 0]);
@@ -2192,16 +2305,13 @@ async function loadAllTransactions() {
   }
 }
 
-function renderAllTx() {
-  const el = document.getElementById('v-tx');
-  if (!el) return;
-
+function getFilteredTransactionsList() {
   const sourceList = S.allTx.length > 0 ? S.allTx : ((S.dash && S.dash.recent) || []);
   const q = (S.txFilter.q || '').toLowerCase().trim();
   const fType = S.txFilter.type || 'ALL';
   const fWallet = S.txFilter.wallet || 'ALL';
 
-  const filtered = sourceList.filter(t => {
+  return sourceList.filter(t => {
     if (fType !== 'ALL' && t.type !== fType) return false;
     if (fWallet !== 'ALL' && t.wallet !== fWallet) return false;
     if (q) {
@@ -2210,6 +2320,15 @@ function renderAllTx() {
     }
     return true;
   });
+}
+
+function renderAllTx() {
+  const el = document.getElementById('v-tx');
+  if (!el) return;
+
+  const filtered = getFilteredTransactionsList();
+  const fType = S.txFilter.type || 'ALL';
+  const fWallet = S.txFilter.wallet || 'ALL';
 
   // Group by date
   const groups = {};
@@ -2240,15 +2359,29 @@ function renderAllTx() {
         '<div class="mb-4">' +
           '<div class="flex items-center justify-between px-1 mb-2">' +
             '<span class="text-[11px] font-extrabold text-gray-500">' + fmtDateId(dt) + '</span>' +
-            '<span class="text-[11px] font-extrabold ' + (dayNet >= 0 ? 'text-emerald-600' : 'text-gray-600') + '">' +
+            '<span class="text-[11px] font-extrabold tabular-nums ' + (dayNet >= 0 ? 'text-emerald-600' : 'text-gray-600') + '">' +
               (dayNet >= 0 ? '+' : '-') + fmtCompactRp(Math.abs(dayNet)) +
             '</span>' +
           '</div>' +
-          '<div class="space-y-2">' + dayItems.map(t => renderTxRowItem(t, icons)).join('') + '</div>' +
+          '<div class="space-y-2">' + dayItems.map(t => renderTxRowItem(t, icons, S.bulkMode, S.selectedTxIds.indexOf(t.id) !== -1)).join('') + '</div>' +
         '</div>'
       );
     }).join('');
   }
+
+  const bulkBarHtml = S.bulkMode
+    ? '<div class="mt-2.5 p-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<button data-act="bulk-select-all" class="px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-[11px] font-extrabold text-rose-700">' +
+            (S.selectedTxIds.length === filtered.length && filtered.length > 0 ? 'Batal Semua' : 'Pilih Semua (' + filtered.length + ')') +
+          '</button>' +
+          '<span class="text-[11px] font-extrabold text-rose-800">' + S.selectedTxIds.length + ' dipilih</span>' +
+        '</div>' +
+        '<button data-act="bulk-delete-submit" ' + (S.selectedTxIds.length === 0 ? 'disabled' : '') + ' class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold disabled:opacity-40">' +
+          'Hapus (' + S.selectedTxIds.length + ')' +
+        '</button>' +
+      '</div>'
+    : '';
 
   el.innerHTML =
     '<div class="px-5 pt-[max(16px,env(safe-area-inset-top))] pb-3 bg-white border-b border-gray-100 shrink-0">' +
@@ -2262,7 +2395,13 @@ function renderAllTx() {
             '<p class="text-[11px] text-gray-500">' + filtered.length + ' transaksi ditampilkan</p>' +
           '</div>' +
         '</div>' +
-        '<button data-act="add" class="h-9 px-3.5 rounded-full bg-black text-lime text-xs font-extrabold">+ Baru</button>' +
+        '<div class="flex items-center gap-1.5">' +
+          '<button data-act="toggle-bulk-mode" class="h-9 px-3 rounded-full text-xs font-extrabold transition ' +
+            (S.bulkMode ? 'bg-rose-600 text-white' : 'bg-gray-100 text-gray-700') + '">' +
+            (S.bulkMode ? 'Selesai' : 'Pilih') +
+          '</button>' +
+          '<button data-act="add" class="h-9 px-3.5 rounded-full bg-black text-lime text-xs font-extrabold">+ Baru</button>' +
+        '</div>' +
       '</div>' +
       '<div class="flex items-center gap-2 mb-2.5">' +
         '<input id="tx-search-inp" type="search" value="' + esc(S.txFilter.q) + '" placeholder="Cari deskripsi, kategori…" oninput="updateTxSearch(this.value)" class="flex-1 bg-gray-100 text-black rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none">' +
@@ -2275,6 +2414,7 @@ function renderAllTx() {
             (fType === tp ? 'bg-black text-white' : 'bg-gray-100 text-gray-600') + '">' + lbl + '</button>';
         }).join('') +
       '</div>' +
+      bulkBarHtml +
     '</div>' +
     '<div class="flex-1 overflow-y-auto px-5 pt-4 pb-16">' + listHtml + '</div>';
 }
@@ -2282,6 +2422,7 @@ function renderAllTx() {
 function updateTxSearch(val) {
   S.txFilter.q = val;
   renderAllTx();
+  refreshIcons();
   const inp = document.getElementById('tx-search-inp');
   if (inp) {
     inp.focus();
@@ -2295,14 +2436,61 @@ function updateTxWalletFilter(val) {
   refreshIcons();
 }
 
-// ============================ VIEW 4: LAPORAN & ANALITIK (REPORTS) ============================
+function toggleBulkSelectMode() {
+  S.bulkMode = !S.bulkMode;
+  S.selectedTxIds = [];
+  haptic(12);
+  renderAllTx();
+  refreshIcons();
+}
+
+function toggleTxCheckbox(txId) {
+  if (!txId) return;
+  const idx = S.selectedTxIds.indexOf(txId);
+  if (idx >= 0) S.selectedTxIds.splice(idx, 1);
+  else S.selectedTxIds.push(txId);
+  haptic(10);
+  renderAllTx();
+  refreshIcons();
+}
+
+function selectAllFilteredTx() {
+  const filtered = getFilteredTransactionsList();
+  if (S.selectedTxIds.length === filtered.length && filtered.length > 0) {
+    S.selectedTxIds = [];
+  } else {
+    S.selectedTxIds = filtered.map(t => t.id);
+  }
+  haptic(14);
+  renderAllTx();
+  refreshIcons();
+}
+
+async function submitBulkDeleteTx() {
+  if (!S.selectedTxIds.length) return;
+  const count = S.selectedTxIds.length;
+  if (!confirm('Hapus ' + count + ' transaksi terpilih secara permanen dari Google Sheet?')) return;
+
+  toast('Menghapus ' + count + ' transaksi…');
+  const res = await api('webBulkDeleteTransactions', [S.selectedTxIds]);
+  if (!res || !res.success) {
+    return toast((res && res.message) || 'Gagal menghapus transaksi terpilih', 'error');
+  }
+
+  S.selectedTxIds = [];
+  S.bulkMode = false;
+  toast(res.message || (count + ' transaksi berhasil dihapus!'));
+  await Promise.all([loadDashboard(false), loadAllTransactions()]);
+}
+
+// ============================ VIEW 4: LAPORAN & DEEP AI INSIGHTS ============================
 
 let selectedCalDate = getWibToday();
 
 async function loadReportsData() {
   const [anaRes, insRes] = await Promise.all([
     api('webGetAnalytics', [S.ym]),
-    api('webGetInsights', [])
+    api('webGetInsights', [S.ym])
   ]);
   if (anaRes && anaRes.success) S.analytics = anaRes;
   if (insRes && insRes.success) S.insights = insRes;
@@ -2331,6 +2519,41 @@ function renderReports() {
   const net = (Number(ana.totalIn) || 0) - (Number(ana.totalOut) || 0);
   const evalNote = (S.dash && S.dash.evaluationNote) || '';
 
+  // Deep AI Insights Radar Card
+  const ins = S.insights || {};
+  const insBullets = Array.isArray(ins.highlights) && ins.highlights.length > 0
+    ? ins.highlights
+    : [
+        ana.totalIn > 0
+          ? 'Rasio tabungan bulan ini: ' + Math.max(0, Math.round((net / ana.totalIn) * 100)) + '% dari pemasukan.'
+          : 'Catat pemasukan bulan ini untuk melihat rasio tabungan otomatis.',
+        (ana.categories && ana.categories[0])
+          ? 'Pos pengeluaran terbesar: ' + ana.categories[0].category + ' (' + fmtRp(ana.categories[0].amount) + ').'
+          : 'Belum ada pos pengeluaran dominan bulan ini.'
+      ];
+
+  const deepInsightsHtml =
+    '<div class="bg-bgDark text-white rounded-3xl p-4 mb-5 border border-black/10 shadow-sm">' +
+      '<div class="flex items-center justify-between mb-2.5">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="w-7 h-7 rounded-xl bg-lime text-black flex items-center justify-center"><i data-lucide="brain-circuit" class="w-4 h-4"></i></span>' +
+          '<div>' +
+            '<h3 class="text-xs font-extrabold text-white">Deep AI Insights Radar</h3>' +
+            '<p class="text-[10px] text-textGray">Analisis pola arus kas & efisiensi</p>' +
+          '</div>' +
+        '</div>' +
+        '<button data-act="ask-molly-report" class="px-3 py-1.5 rounded-full bg-lime text-black text-[10px] font-extrabold active:scale-95 transition">Bedah via Molly</button>' +
+      '</div>' +
+      '<div class="space-y-1.5 mt-3">' +
+        insBullets.map(item =>
+          '<div class="flex items-start gap-2 text-[11px] text-zinc-200 bg-white/5 rounded-xl px-3 py-2">' +
+            '<span class="text-lime font-extrabold mt-0.5">•</span>' +
+            '<span class="leading-relaxed">' + esc(item) + '</span>' +
+          '</div>'
+        ).join('') +
+      '</div>' +
+    '</div>';
+
   // Category Breakdown List
   const cats = ana.categories || [];
   const totalOutSafe = Math.max(1, Number(ana.totalOut) || 1);
@@ -2347,7 +2570,7 @@ function renderReports() {
                 '<p class="text-[10px] font-bold text-gray-400">' + pct + '% dari pengeluaran</p>' +
               '</div>' +
             '</div>' +
-            '<span class="text-xs font-extrabold text-black shrink-0">' + fmtRp(c.amount) + '</span>' +
+            '<span class="text-xs font-extrabold text-black shrink-0 tabular-nums">' + fmtRp(c.amount) + '</span>' +
           '</div>'
         );
       }).join('')
@@ -2361,7 +2584,7 @@ function renderReports() {
       '<div class="flex items-center justify-between mb-4">' +
         '<div>' +
           '<h1 class="text-xl font-extrabold tracking-tight">Laporan Keuangan</h1>' +
-          '<p class="text-xs text-textGray">Skor Kesehatan: <span class="text-lime font-extrabold">' + ana.healthScore + '/100</span></p>' +
+          '<p class="text-xs text-textGray">Skor Kesehatan: <span class="text-lime font-extrabold tabular-nums">' + ana.healthScore + '/100</span></p>' +
         '</div>' +
         '<button data-act="export-pdf" class="h-9 px-3.5 rounded-full bg-lime text-black text-xs font-extrabold flex items-center gap-1.5">' +
           '<i data-lucide="file-down" class="w-4 h-4"></i><span>PDF</span>' +
@@ -2379,20 +2602,23 @@ function renderReports() {
       '<div class="grid grid-cols-3 gap-2">' +
         '<div class="bg-bgCard border border-white/10 rounded-2xl p-3">' +
           '<p class="text-[10px] font-bold text-textGray">Pemasukan</p>' +
-          '<p class="text-xs font-extrabold text-emerald-400 mt-1 truncate">' + fmtCompactRp(ana.totalIn) + '</p>' +
+          '<p class="text-xs font-extrabold text-emerald-400 mt-1 truncate tabular-nums">' + fmtCompactRp(ana.totalIn) + '</p>' +
         '</div>' +
         '<div class="bg-bgCard border border-white/10 rounded-2xl p-3">' +
           '<p class="text-[10px] font-bold text-textGray">Pengeluaran</p>' +
-          '<p class="text-xs font-extrabold text-rose-400 mt-1 truncate">' + fmtCompactRp(ana.totalOut) + '</p>' +
+          '<p class="text-xs font-extrabold text-rose-400 mt-1 truncate tabular-nums">' + fmtCompactRp(ana.totalOut) + '</p>' +
         '</div>' +
         '<div class="bg-bgCard border border-white/10 rounded-2xl p-3">' +
           '<p class="text-[10px] font-bold text-textGray">Arus Bersih</p>' +
-          '<p class="text-xs font-extrabold ' + (net >= 0 ? 'text-lime' : 'text-rose-400') + ' mt-1 truncate">' + (net >= 0 ? '+' : '-') + fmtCompactRp(Math.abs(net)) + '</p>' +
+          '<p class="text-xs font-extrabold ' + (net >= 0 ? 'text-lime' : 'text-rose-400') + ' mt-1 truncate tabular-nums">' + (net >= 0 ? '+' : '-') + fmtCompactRp(Math.abs(net)) + '</p>' +
         '</div>' +
       '</div>' +
     '</div>' +
 
     '<div class="sheet">' +
+      '<div class="sheet-grabber"></div>' +
+      deepInsightsHtml +
+
       '<!-- Cashflow Chart -->' +
       '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-5">' +
         '<div class="flex items-center justify-between mb-3">' +
@@ -2433,7 +2659,7 @@ function renderReports() {
 function buildInteractiveCalendarHtml(ym) {
   const year = Number(ym.slice(0, 4));
   const month = Number(ym.slice(5, 7)) - 1;
-  const firstDay = new Date(year, month, 1).getDay(); // 0=Min
+  const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
   const sourceTxs = (S.allTx.length > 0 ? S.allTx : ((S.dash && S.dash.recent) || []));
@@ -2464,7 +2690,7 @@ function buildInteractiveCalendarHtml(ym) {
     cells +=
       '<button data-act="select-cal-day" data-date="' + ds + '" class="h-10 rounded-xl flex flex-col items-center justify-center text-xs font-extrabold transition ' +
       (isSel ? 'bg-black text-lime' : 'bg-white text-black border border-gray-100') + '">' +
-        '<span>' + day + '</span>' +
+        '<span class="tabular-nums">' + day + '</span>' +
         (hasTx ? '<span class="w-1.5 h-1.5 rounded-full ' + (isSel ? 'bg-lime' : 'bg-emerald-500') + ' mt-0.5"></span>' : '') +
       '</button>';
   }
@@ -2510,7 +2736,7 @@ function renderReportCharts() {
         {
           label: 'Pengeluaran',
           data: src.dataOut || [],
-          backgroundColor: '#0a0a0a',
+          backgroundColor: '#0a0a0c',
           borderRadius: 6
         }
       ]
@@ -2537,7 +2763,7 @@ function renderReportCharts() {
     }
   });
 }
-// ============================ VIEW 5: JELAJAH (EXPLORE) ============================
+	// ============================ VIEW 5: JELAJAH (EXPLORE) ============================
 
 function renderExplore() {
   const el = document.getElementById('v-explore');
@@ -3248,8 +3474,7 @@ function wyDrawEgg(ctx, phase, P) {
     ctx.stroke();
   }
 }
-
-// ------------------------------------------------------------------ STAGE 1-3: WYVERN
+	// ------------------------------------------------------------------ STAGE 1-3: WYVERN
 function wyWing(ctx, dir, s, flap, P, stage) {
   ctx.save();
   ctx.translate(dir * 13, 2);
@@ -4220,8 +4445,7 @@ async function shareStreakToInstagram() {
     wySetBtnProgress(btn, null);
   }
 }
-	  
-// ============================ VIEW 8: PENGATURAN (SETTINGS) ============================
+	// ============================ VIEW 8: PENGATURAN (SETTINGS) ============================
 
 function renderSettings() {
   const el = document.getElementById('v-settings');
@@ -4730,8 +4954,7 @@ async function handleReceiptFileSelected(file) {
     toast('Gagal memproses gambar struk', 'error');
   }
 }
-
-// ============================ BOTTOM SHEET DRAWERS ============================
+	// ============================ BOTTOM SHEET DRAWERS ============================
 
 function openDrawer(html) {
   const bk = document.getElementById('bk');
@@ -5114,8 +5337,7 @@ async function exportJsonBackup() {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   toast('Backup JSON berhasil diunduh!');
 }
-
-// ============================ GLOBAL EVENT DELEGATION & FILE INPUTS ============================
+	// ============================ GLOBAL EVENT DELEGATION & FILE INPUTS ============================
 
 document.addEventListener('click', async e => {
   const target = e.target.closest('[data-act]');
@@ -5758,7 +5980,6 @@ document.getElementById('rf').addEventListener('change', e => {
 // Boot Application
 document.addEventListener('DOMContentLoaded', bootApp);
 </script>
-
 <!-- ================= MODAL NOTIFIKASI & CATAT OTOMATIS ON-DEVICE (FOTO 1) ================= -->
 <div id="dkNotifScreen" style="display:none; position:fixed; inset:0; z-index:9990; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); align-items:flex-end; justify-content:center;">
   <div style="width:100%; max-width:480px; height:93vh; overflow-y:auto; background:#0e0e10; color:#fff; border-radius:28px 28px 0 0; padding:20px; border-top:1px solid rgba(255,255,255,0.1);">
