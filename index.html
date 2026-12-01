@@ -35,6 +35,19 @@ tailwind.config = {
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <style>
+/* === BLOK 3A: TAMBAHKAN DI DALAM <style> === */
+@keyframes phEggWobble {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-1.5deg); }
+  75% { transform: translateY(-2px) rotate(1.5deg); }
+}
+@keyframes phAliveFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.streak-stage-egg { animation: phEggWobble 2.6s ease-in-out infinite; }
+.streak-stage-alive { animation: phAliveFloat 2.4s ease-in-out infinite; }
+	
 :root {
   --anim-dur: 0.28s;
   --sheet-dur: 0.36s;
@@ -938,6 +951,56 @@ body.theme-light .sheet {
   border-radius: 14px;
   padding: 10px 14px;
   margin-top: 10px;
+}
+	.notif-status-pill {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #161618; border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
+}
+.notif-badge-off {
+  background: rgba(239,68,68,0.2); color: #f87171;
+  font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+}
+.notif-badge-on {
+  background: rgba(204,255,0,0.2); color: #ccff00;
+  font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+}
+.notif-card-group {
+  background: #161618; border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px; padding: 6px 16px; margin-bottom: 18px;
+}
+.notif-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.notif-row:last-child { border-bottom: none; }
+.notif-row-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+.notif-row-sub { font-size: 11.5px; color: #8e8e93; margin-top: 2px; }
+.notif-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+}
+.notif-step-item {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+  border-radius: 12px; background: #161618; border: 1px solid rgba(255,255,255,0.08);
+  font-size: 11.5px; font-weight: 700; color: #8e8e93; cursor: pointer;
+}
+.notif-step-item.done, .notif-step-item.active {
+  border-color: rgba(204,255,0,0.45); color: #fff;
+}
+.notif-step-dot {
+  width: 18px; height: 18px; border-radius: 50%; background: #ccff00; color: #0a0a0c;
+  font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+}
+.notif-app-list {
+  display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px;
+}
+.notif-app-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #161618; border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 12px 14px; cursor: pointer;
+}
+.notif-app-item.selected {
+  border-color: #ccff00; background: rgba(204,255,0,0.08);
 }
 </style>
 </head>
@@ -1846,6 +1909,7 @@ async function loadDashboard(fetchAll) {
   }
 
   S.dash = res;
+	syncUnifiedStreak(S.dash && S.dash.streak);
   if (res.name) {
     S.name = res.name;
     localStorage.setItem(LS_KEYS.NAME, S.name);
@@ -1875,6 +1939,7 @@ async function switchWorkspace(ws) {
   S.selectedTxIds = [];
   S.bulkMode = false;
   localStorage.setItem(LS_KEYS.WORKSPACE, ws);
+  syncUnifiedStreak(S.dash && S.dash.streak);
   syncAndroidNativeSession();
   toast('Beralih ke ruang kerja ' + ws);
   renderCurrentView();
@@ -2492,7 +2557,11 @@ async function loadReportsData() {
     api('webGetAnalytics', [S.ym]),
     api('webGetInsights', [S.ym])
   ]);
-  if (anaRes && anaRes.success) S.analytics = anaRes;
+  if (anaRes && anaRes.success) {
+    S.analytics = anaRes;
+    setCachedAna(S.ym, anaRes);
+    prefetchAdjacentMonths(S.ym);
+  }
   if (insRes && insRes.success) S.insights = insRes;
   if (S.view === 'reports') {
     renderReports();
@@ -3050,45 +3119,33 @@ function getStreakStageInfo(streak) {
   const s = Number(streak) || 0;
   if (s >= 30) {
     return {
-      stage: 3,
-      key: 'sovereign',
-      label: 'SOVEREIGN',
-      title: 'Sovereign Gold Wyvern',
-      subtitle: 'Penguasa Tertinggi Kekayaan (30+ Hari)',
-      nextTarget: null,
-      accent: '#facc15'
+      stage: 3, key: 'sovereign', label: 'SOVEREIGN',
+      title: 'Astral Sovereign Phoenix',
+      subtitle: 'Penguasa Tertinggi Cahaya Astral (30+ Hari)',
+      nextTarget: null, accent: '#ffe66d'
     };
   }
   if (s >= 14) {
     return {
-      stage: 2,
-      key: 'adult',
-      label: 'DEWASA',
-      title: 'Stormwing Wyvern',
-      subtitle: 'Sayap Naga Terbentang Penuh (14–29 Hari)',
-      nextTarget: 30,
-      accent: '#ccff00'
+      stage: 2, key: 'adult', label: 'DEWASA',
+      title: 'Crystal Phoenix',
+      subtitle: 'Sayap Kristal Terbentang Penuh (14–29 Hari)',
+      nextTarget: 30, accent: '#38e4ff'
     };
   }
   if (s >= 7) {
     return {
-      stage: 1,
-      key: 'baby',
-      label: 'BABY',
-      title: 'Hatchling Wyvern',
-      subtitle: 'Wyvern Muda Baru Menetas (7–13 Hari)',
-      nextTarget: 14,
-      accent: '#4ade80'
+      stage: 1, key: 'baby', label: 'BABY',
+      title: 'Hatchling Phoenix',
+      subtitle: 'Anak Burung Api Baru Menetas (7–13 Hari)',
+      nextTarget: 14, accent: '#ffb02e'
     };
   }
   return {
-    stage: 0,
-    key: 'egg',
-    label: 'EGG',
-    title: 'Wyvern Ember Egg',
+    stage: 0, key: 'egg', label: 'EGG',
+    title: 'Phoenix Ember Egg',
     subtitle: 'Menetas di Streak ke-7 (0–6 Hari)',
-    nextTarget: 7,
-    accent: '#ccff00'
+    nextTarget: 7, accent: '#ff7b1c'
   };
 }
 
@@ -3117,10 +3174,10 @@ function renderStreak() {
   }).join('');
 
   const stages = [
-    { icon: '🥚', stageTag: 'EGG', name: 'Wyvern Ember Egg', desc: '0 – 6 Hari Streak', unlocked: streak >= 0 },
-    { icon: '🐉', stageTag: 'BABY', name: 'Hatchling Wyvern', desc: '7 – 13 Hari Streak', unlocked: streak >= 7 },
-    { icon: '🐲', stageTag: 'DEWASA', name: 'Stormwing Wyvern', desc: '14 – 29 Hari Streak', unlocked: streak >= 14 },
-    { icon: '👑', stageTag: 'SOVEREIGN', name: 'Sovereign Gold Wyvern', desc: '30+ Hari Streak', unlocked: streak >= 30 }
+    { icon: '🥚', stageTag: 'EGG', name: 'Phoenix Ember Egg', desc: '0 – 6 Hari Streak', unlocked: streak >= 0 },
+    { icon: '🐣', stageTag: 'BABY', name: 'Hatchling Phoenix', desc: '7 – 13 Hari Streak', unlocked: streak >= 7 },
+    { icon: '🔥', stageTag: 'DEWASA', name: 'Crystal Phoenix', desc: '14 – 29 Hari Streak', unlocked: streak >= 14 },
+    { icon: '👑', stageTag: 'SOVEREIGN', name: 'Astral Sovereign Phoenix', desc: '30+ Hari Streak', unlocked: streak >= 30 }
   ];
 
   const badgeGrid = stages.map((b, idx) => {
@@ -3150,11 +3207,10 @@ function renderStreak() {
         '<button data-act="go" data-id="home" class="w-9 h-9 rounded-full bg-bgCard border border-white/10 text-white flex items-center justify-center">' +
           '<i data-lucide="arrow-left" class="w-4 h-4"></i>' +
         '</button>' +
-        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Wyvern Streak</span>' +
+        '<span class="text-xs font-extrabold uppercase tracking-wider text-lime">Molly Phoenix Streak</span>' +
         '<div class="w-9"></div>' +
       '</div>' +
 
-      '<!-- Animated Wyvern Hero Card -->' +
       '<div class="bg-gradient-to-b from-bgCard to-black border border-lime/30 rounded-[32px] p-6 text-center mb-5">' +
         '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime/15 border border-lime/30 text-[10px] font-extrabold text-lime uppercase tracking-wider mb-3">' +
           '<span>TAHAP ' + info.label + '</span>' +
@@ -3167,13 +3223,12 @@ function renderStreak() {
         nextHint +
         '<div class="flex items-center justify-between mt-5 pt-5 border-t border-white/10">' + weekHtml + '</div>' +
 
-        '<!-- Pemilih Rasio Instagram (Stories 9:16 vs Feed 4:5) -->' +
         '<div class="mt-6 text-left">' +
           '<p class="text-[10px] font-extrabold uppercase tracking-wider text-textGray mb-2 text-center">Ukuran Canvas Instagram</p>' +
           '<div class="grid grid-cols-2 gap-2 bg-black/60 p-1.5 rounded-2xl border border-white/10">' +
             '<button data-act="set-streak-fmt" data-fmt="story" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
             (fmt === 'story' ? 'bg-lime text-black' : 'text-textGray') + '">' +
-              '<span>IG Stories (9:16)</span>' +
+              '<span>IG Stories / Reels (9:16)</span>' +
               '<span class="text-[9px] font-bold opacity-75">1080 × 1920</span>' +
             '</button>' +
             '<button data-act="set-streak-fmt" data-fmt="feed" class="py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex flex-col items-center ' +
@@ -3184,85 +3239,79 @@ function renderStreak() {
           '</div>' +
         '</div>' +
 
-        '<!-- Tombol Share ke Instagram & Unduh GIF -->' +
         '<div class="grid grid-cols-1 gap-2.5 mt-4">' +
           '<button id="btn-share-ig" data-act="share-streak-ig" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition">' +
             '<i data-lucide="instagram" class="w-4 h-4"></i>' +
-            '<span>Share ke Instagram (' + (fmt === 'story' ? 'Stories 9:16' : 'Feed 4:5') + ')</span>' +
+            '<span>Share ke Instagram (' + (fmt === 'story' ? 'Stories / Reels 9:16' : 'Feed 4:5') + ')</span>' +
           '</button>' +
           '<button id="btn-export-gif" data-act="export-streak-gif" class="gray w-full flex items-center justify-center gap-2">' +
             '<i data-lucide="download" class="w-4 h-4"></i>' +
-            '<span>Unduh GIF Wyvern (' + (fmt === 'story' ? '9:16' : '4:5') + ')</span>' +
+            '<span>Unduh Video Loop (.mp4)</span>' +
           '</button>' +
         '</div>' +
       '</div>' +
 
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Evolusi Wyvern (Egg → Sovereign)</h3>' +
+      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-textGray mb-3">Evolusi Phoenix (Egg → Sovereign)</h3>' +
       '<div class="grid grid-cols-2 gap-2.5">' + badgeGrid + '</div>' +
     '</div>';
 
   startLiveStreakCanvas(streak);
+  phLoadMuxer().catch(function () {}); // prefetch mp4-muxer agar ekspor instan
 }
 
-// ============================ WYVERN V2: ILUSTRASI + GIF TAJAM ============================
-// Pengganti untuk: drawWyvernEvolutionFrame, startLiveStreakCanvas, dan seluruh bagian
-// "PURE-JS ANIMATED GIF89a ENCODER" sampai akhir file (generate/export/share).
-// getStreakStageInfo() dan renderStreak() TETAP dipakai (lihat catatan 1 baris di bawah).
+// ============================ PHOENIX: RENDERER CANVAS 2D (PIXEL/VOXEL) ============================
+// Karakter digambar ke kanvas offscreen beresolusi rendah lalu diperbesar tanpa smoothing
+// -> tampilan pixel/voxel tajam. Semua gerak memakai harmonik bilangan bulat dari `phase`,
+// jadi phase = 0 identik dengan phase = 1 (seamless loop).
 
-const WY_TAU = Math.PI * 2;
-const WY_FONT = '"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif';
+const PH_TAU = Math.PI * 2;
+const PH_FONT = '"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif';
+const PH = {
+  ink: '#140a1f', crimson: '#9C1914', red: '#D92B21', verm: '#F24E1E', ember: '#FF7B1C',
+  goldD: '#B86E0E', gold: '#F5B82E', goldL: '#FFE66D', goldW: '#FFF7B8',
+  cyanD: '#0E7FA1', cyan: '#38E4FF', cyanB: '#C9FFFF',
+  ruby: '#FF2E55', sapph: '#269BFF', emer: '#1CE37C',
+  obs: '#1F192E', obsS: '#120E1C', obsR: '#33294D',
+  coral: '#FF7A8E', lime: '#B8FF2E', white: '#FFFFFF'
+};
+const PH_G = 58;      // tinggi tanah (unit)
+const PH_OFF = 180;   // piksel kanvas offscreen
+const PH_R = 0.75;    // piksel per unit  -> area gambar 240 x 240 unit
+const PH_CFG = [
+  null,
+  { bw: 15, bh: 17, hr: 12, span: [14, 13, 14], fn: [4, 4, 5], fl: [10, 15, 23], tails: 1, mound: 5, orbit: 0, aura: '255,123,28', R: 70 },
+  { bw: 18, bh: 22, hr: 14, span: [19, 18, 21], fn: [5, 6, 7], fl: [13, 20, 31], tails: 3, mound: 8, orbit: 4, aura: '56,228,255', R: 86 },
+  { bw: 20, bh: 25, hr: 16, span: [24, 23, 27], fn: [6, 7, 9], fl: [15, 24, 36], tails: 5, mound: 10, orbit: 6, aura: '255,214,90', R: 100 }
+];
 
-// ------------------------------------------------------------------ palet per stage
-function wyPalette(stage) {
-  if (stage === 3) {
-    return {
-      ink: '#2a1700', body: '#f2b705', shade: '#b87400', light: '#fff0a0',
-      belly: '#fff3b8', bellyLine: '#e0a400', wing: '#ffd62e', wingShade: '#e09a00',
-      wingLight: '#fff6b0', horn: '#fffbe4', hornShade: '#e6c56e', iris: '#ff9d00',
-      glow: '250,204,21', accent: '#facc15', blush: 'rgba(255,140,60,0.35)'
-    };
+let _phOff = null;
+function phOffscreen() {
+  if (!_phOff) {
+    _phOff = document.createElement('canvas');
+    _phOff.width = PH_OFF;
+    _phOff.height = PH_OFF;
   }
-  if (stage === 2) {
-    return {
-      ink: '#0e1903', body: '#8fd400', shade: '#4d8f00', light: '#dcff6a',
-      belly: '#f2ffb4', bellyLine: '#a5d93a', wing: '#c9ff1f', wingShade: '#86bf00',
-      wingLight: '#ecffa0', horn: '#f7f4dc', hornShade: '#cdc690', iris: '#d8ff00',
-      glow: '204,255,0', accent: '#ccff00', blush: 'rgba(255,120,120,0.30)'
-    };
-  }
-  return {
-    ink: '#0e1903', body: '#b8ef24', shade: '#74ad10', light: '#ebff8c',
-    belly: '#fcffd6', bellyLine: '#cdee78', wing: '#d9ff52', wingShade: '#9fd800',
-    wingLight: '#f3ffb8', horn: '#fff7d2', hornShade: '#e2d69c', iris: '#a6ff3d',
-    glow: '204,255,0', accent: '#ccff00', blush: 'rgba(255,110,130,0.40)'
-  };
+  return _phOff;
 }
 
-// ------------------------------------------------------------------ helper kecil
-function wyRoundRect(ctx, x, y, w, h, r) {
+function phPoly(ctx, pts) {
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.closePath();
 }
-
-function wyEllipse(ctx, x, y, rx, ry, rot) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, rot || 0, 0, WY_TAU);
-}
-
-function wyInk(ctx, P, lw) {
-  ctx.lineWidth = lw;
-  ctx.strokeStyle = P.ink;
+function phInk(ctx, lw) {
+  ctx.lineWidth = lw || 1.6;
+  ctx.strokeStyle = PH.ink;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke();
 }
-
-function wySparkle(ctx, x, y, r, color, alpha) {
+function phEll(ctx, x, y, rx, ry, rot) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rot || 0, 0, PH_TAU);
+}
+function phSparkle(ctx, x, y, r, color, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
@@ -3275,693 +3324,713 @@ function wySparkle(ctx, x, y, r, color, alpha) {
   ctx.fill();
   ctx.restore();
 }
+function phRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
-// ------------------------------------------------------------------ aura, percikan, bara
-function wyDrawAura(ctx, stage, phase, P) {
-  const s = Math.sin(phase * WY_TAU);
-  const R = (stage === 3 ? 104 : stage === 2 ? 92 : 82) + s * 4;
-  const g = ctx.createRadialGradient(0, 2, 8, 0, 2, R);
-  g.addColorStop(0, 'rgba(' + P.glow + ',0.42)');
-  g.addColorStop(0.45, 'rgba(' + P.glow + ',0.16)');
-  g.addColorStop(1, 'rgba(' + P.glow + ',0)');
+// Kristal berfaset (ujung menghadap ke atas, diputar dengan ang)
+function phCrystal(ctx, x, y, h, w, ang, c1, c2, c3) {
+  const hw = w / 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang || 0);
+  ctx.fillStyle = c3;
+  phPoly(ctx, [[-hw, 0], [-hw, -h * 0.62], [0, -h], [0, 0]]);
+  ctx.fill();
+  ctx.fillStyle = c1;
+  phPoly(ctx, [[0, 0], [0, -h], [hw, -h * 0.62], [hw, 0]]);
+  ctx.fill();
+  ctx.fillStyle = c2;
+  phPoly(ctx, [[0, -h], [hw, -h * 0.62], [0, -h * 0.5]]);
+  ctx.fill();
+  phPoly(ctx, [[-hw, 0], [-hw, -h * 0.62], [0, -h], [hw, -h * 0.62], [hw, 0]]);
+  phInk(ctx, 1.4);
+  ctx.restore();
+}
+
+// Bulu: dasar di (x,y), arah (dx,dy)
+function phFeather(ctx, x, y, dx, dy, len, w, c1, c2) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dy, dx));
+  const g = ctx.createLinearGradient(0, 0, len, 0);
+  g.addColorStop(0, c1);
+  g.addColorStop(1, c2);
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(0, 2, R, 0, WY_TAU);
+  ctx.moveTo(0, -w * 0.5);
+  ctx.lineTo(len * 0.72, -w * 0.5);
+  ctx.quadraticCurveTo(len * 0.95, -w * 0.3, len, 0);
+  ctx.quadraticCurveTo(len * 0.95, w * 0.3, len * 0.72, w * 0.5);
+  ctx.lineTo(0, w * 0.5);
+  ctx.closePath();
   ctx.fill();
-
-  if (stage === 3) {
-    ctx.save();
-    ctx.translate(0, -6);
-    ctx.rotate(phase * WY_TAU / 16); // 1 langkah putaran per loop = mulus
-    ctx.strokeStyle = 'rgba(250,204,21,0.78)';
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 16; i++) {
-      const a = i * WY_TAU / 16;
-      ctx.beginPath();
-      ctx.arc(0, 0, 80, a, a + 0.2);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,240,160,0.9)';
-    for (let i = 0; i < 4; i++) {
-      ctx.save();
-      ctx.rotate(i * Math.PI / 2 + Math.PI / 16);
-      ctx.translate(0, -80);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
+  phInk(ctx, 1.3);
+  ctx.restore();
 }
 
-function wyDrawSparkles(ctx, stage, phase, P) {
-  const n = stage === 3 ? 7 : stage === 2 ? 5 : stage === 1 ? 4 : 3;
-  const R0 = stage === 0 ? 54 : stage === 1 ? 58 : stage === 2 ? 74 : 84;
+function phBlink(phase, off) {
+  const p = (phase + (off || 0)) % 1;
+  return p > 0.86 && p < 0.92;
+}
+
+// ------------------------------------------------------------------ aura, bara, kilau
+function phAura(ctx, R, rgb, phase) {
+  const pulse = 1 + Math.sin(PH_TAU * phase) * 0.04;
+  const g = ctx.createRadialGradient(0, 0, 6, 0, 0, R * pulse);
+  g.addColorStop(0, 'rgba(' + rgb + ',0.40)');
+  g.addColorStop(0.5, 'rgba(' + rgb + ',0.15)');
+  g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, R * pulse, 0, PH_TAU);
+  ctx.fill();
+}
+
+function phEmbers(ctx, stage, phase) {
+  const n = [6, 8, 10, 12][stage];
+  const cols = [PH.white, PH.lime, PH.goldL, PH.ember];
   for (let i = 0; i < n; i++) {
-    const a = phase * WY_TAU + i * WY_TAU / n + (i % 2) * 0.4;
-    const x = Math.cos(a) * (R0 + (i % 3) * 7);
-    const y = Math.sin(a) * (R0 * 0.72 + (i % 2) * 10) - 6;
-    const tw = 0.55 + 0.45 * Math.sin(phase * WY_TAU * 2 + i * 1.7);
-    const col = (stage === 3 && i % 2 === 0) ? '#fff0a0' : P.accent;
-    if (i % 2 === 0) wySparkle(ctx, x, y, 3.6 + (i % 3) * 1.3, col, tw);
-    else {
-      ctx.save();
-      ctx.globalAlpha = tw;
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(x, y, 1.8, 0, WY_TAU);
-      ctx.fill();
-      ctx.restore();
-    }
+    const t = (phase + i / n) % 1;
+    const x = Math.sin(i * 2.3 + 1) * (38 + stage * 9) + Math.sin(t * PH_TAU) * 4;
+    const y = PH_G - 4 - t * (118 + stage * 8);
+    const s = 1.6 + (i % 3) * 0.9;
+    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.9;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.fillRect(x - s / 2, y - s / 2, s, s);
   }
-  // bara api yang naik pelan
-  const embers = stage === 0 ? 4 : 6;
-  for (let i = 0; i < embers; i++) {
-    const t = (phase + i / embers) % 1;
-    const x = Math.sin(i * 2.3 + 1) * 46 + Math.sin(t * WY_TAU) * 4;
-    const y = 58 - t * 118;
-    ctx.save();
-    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.85;
-    ctx.fillStyle = P.accent;
-    ctx.beginPath();
-    ctx.arc(x, y, 1.3 + (i % 3) * 0.5, 0, WY_TAU);
-    ctx.fill();
-    ctx.restore();
+  ctx.globalAlpha = 1;
+  const m = 3 + stage;
+  for (let i = 0; i < m; i++) {
+    const a = PH_TAU * phase + (i * PH_TAU) / m;
+    const x = Math.cos(a) * (52 + stage * 8);
+    const y = Math.sin(a) * (34 + stage * 6) - 14;
+    const tw = 0.55 + 0.45 * Math.sin(PH_TAU * 2 * phase + i * 1.7);
+    phSparkle(ctx, x, y, 3 + (i % 3), i % 2 ? PH.cyanB : PH.goldW, tw);
   }
 }
 
-// ------------------------------------------------------------------ STAGE 0: TELUR
-function wyDrawEgg(ctx, phase, P) {
-  const s = Math.sin(phase * WY_TAU);
-  const pulse = 0.5 + 0.5 * Math.sin(phase * WY_TAU * 2);
+// Kilau plus berdenyut pada koin & permata
+function phGlints(ctx, pts, phase) {
+  pts.forEach((p, i) => {
+    const k = Math.pow(Math.max(0, Math.sin(PH_TAU * 2 * phase + i * 1.9)), 4);
+    if (k < 0.04) return;
+    phSparkle(ctx, p[0], p[1], 2.5 + k * 5, i % 3 === 0 ? PH.cyanB : PH.white, 0.25 + 0.75 * k);
+  });
+}
 
-  // sarang (bagian belakang)
-  ctx.fillStyle = '#26262b';
-  wyEllipse(ctx, 0, 50, 52, 14);
+// ------------------------------------------------------------------ altar & gundukan harta
+function phAltar(ctx, stage) {
+  const rx = [40, 44, 50, 56][stage];
+  ctx.fillStyle = PH.obsS;
+  phEll(ctx, 0, PH_G + 5, rx + 5, 10);
   ctx.fill();
-  wyInk(ctx, P, 3.2);
-  ctx.fillStyle = '#0d0d10';
-  wyEllipse(ctx, 0, 50, 40, 9);
+  phInk(ctx, 2);
+  const g = ctx.createLinearGradient(0, PH_G - 9, 0, PH_G + 9);
+  g.addColorStop(0, PH.obsR);
+  g.addColorStop(1, PH.obs);
+  ctx.fillStyle = g;
+  phEll(ctx, 0, PH_G, rx, 9.5);
   ctx.fill();
-  // bara di dalam sarang
-  [[-22, 50, 3.2], [4, 53, 2.6], [24, 49, 2.8]].forEach((e, i) => {
-    ctx.save();
-    ctx.globalAlpha = 0.35 + 0.5 * Math.sin(phase * WY_TAU + i * 2);
-    ctx.fillStyle = P.accent;
-    wyEllipse(ctx, e[0], e[1], e[2] * 1.6, e[2]);
+  phInk(ctx, 2);
+  ctx.save();
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = PH.gold;
+  ctx.lineWidth = 1.8;
+  phEll(ctx, 0, PH_G, rx - 3, 7.4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function phMound(ctx, stage, phase) {
+  const m = PH_CFG[stage].mound;
+  const rx = [0, 27, 33, 39][stage];
+  const g = ctx.createLinearGradient(0, PH_G - m * 2, 0, PH_G);
+  g.addColorStop(0, PH.goldL);
+  g.addColorStop(0.5, PH.gold);
+  g.addColorStop(1, PH.goldD);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-rx, PH_G);
+  ctx.quadraticCurveTo(0, PH_G - m * 2.1, rx, PH_G);
+  ctx.closePath();
+  ctx.fill();
+  phInk(ctx, 2);
+
+  const surf = (px) => PH_G - 1.05 * m * (1 - (px / rx) * (px / rx));
+  const n = 8 + stage * 4;
+  const glints = [];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4;
+    const rr = 0.12 + ((i * 0.618) % 0.8);
+    const px = Math.cos(a) * rx * rr;
+    const py = surf(px) + 1.5 + Math.sin(a) * 1.6;
+    ctx.fillStyle = PH.goldD;
+    phEll(ctx, px, py + 1.2, 4.6, 2.3);
     ctx.fill();
-    ctx.restore();
+    ctx.fillStyle = i % 3 === 0 ? PH.goldW : PH.goldL;
+    phEll(ctx, px, py, 4.6, 2.3);
+    ctx.fill();
+    phInk(ctx, 1.1);
+    if (i % 2 === 0) glints.push([px, py - 3]);
+  }
+
+  if (stage >= 2) {
+    phCrystal(ctx, -rx * 0.72, surf(-rx * 0.72) + 3, 14 + stage * 2, 8, -0.3, PH.cyan, PH.cyanB, PH.cyanD);
+    phCrystal(ctx, rx * 0.74, surf(rx * 0.74) + 3, 15 + stage * 2, 8, 0.3, PH.cyan, PH.cyanB, PH.cyanD);
+    phCrystal(ctx, -rx * 0.4, surf(-rx * 0.4) + 5, 9, 6, -0.15, PH.ruby, '#FF99AC', '#990D28');
+    phCrystal(ctx, rx * 0.42, surf(rx * 0.42) + 5, 9, 6, 0.15, PH.sapph, '#9ED4FF', '#0E4E96');
+    glints.push([-rx * 0.72, surf(-rx * 0.72) - 12], [rx * 0.74, surf(rx * 0.74) - 12]);
+  }
+  if (stage === 3) {
+    phCrystal(ctx, 0, surf(0) + 6, 10, 6, 0, PH.emer, '#9EFFCA', '#0B7A41');
+  }
+  phGlints(ctx, glints, phase);
+}
+
+// ------------------------------------------------------------------ STAGE 0: TELUR BARA KRISTAL
+function phEgg(ctx, phase) {
+  const s = Math.sin(PH_TAU * phase);
+  const pulse = 0.5 + 0.5 * Math.sin(PH_TAU * 2 * phase);
+
+  phAltar(ctx, 0);
+  phCrystal(ctx, -26, PH_G - 4, 14, 8, -0.4, PH.cyan, PH.cyanB, PH.cyanD);
+  phCrystal(ctx, 28, PH_G - 4, 16, 8, 0.4, PH.cyan, PH.cyanB, PH.cyanD);
+
+  // anak burung mengintip di puncak telur (kedipan + bobbing)
+  const hy = -32 + Math.sin(PH_TAU * phase - 0.8) * 1.6;
+  ctx.fillStyle = PH.red;
+  phEll(ctx, 0, hy, 11, 10);
+  ctx.fill();
+  phInk(ctx, 1.8);
+  phCrystal(ctx, -3, hy - 8, 9, 5, -0.2, PH.ember, PH.goldL, PH.red);
+  phCrystal(ctx, 1, hy - 9, 11, 5, 0.05, PH.gold, PH.goldW, PH.ember);
+  phCrystal(ctx, 5, hy - 8, 8, 5, 0.25, PH.ember, PH.goldL, PH.red);
+  [-1, 1].forEach((d) => {
+    if (phBlink(phase, 0.03)) {
+      ctx.strokeStyle = PH.ink;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(d * 5 - 2.5, hy + 0.5);
+      ctx.lineTo(d * 5 + 2.5, hy + 0.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = PH.white;
+      phEll(ctx, d * 5, hy, 2.7, 3.3);
+      ctx.fill();
+      ctx.fillStyle = PH.ink;
+      phEll(ctx, d * 5 - d * 0.5, hy + 0.5, 1.5, 2.3);
+      ctx.fill();
+    }
   });
 
-  // telur
+  // telur (goyang + squash ringan)
   ctx.save();
-  ctx.translate(0, 46);
-  ctx.rotate(s * 0.10);
-  ctx.translate(0, -46 - Math.abs(s) * 3);
+  ctx.translate(0, 54);
+  ctx.rotate(s * 0.05);
+  const sq = 1 + Math.sin(PH_TAU * 2 * phase) * 0.018;
+  ctx.scale(1 / Math.sqrt(sq), sq);
+  ctx.translate(0, -54);
 
   const egg = new Path2D();
-  egg.moveTo(0, -46);
-  egg.bezierCurveTo(30, -46, 38, 10, 27, 32);
-  egg.bezierCurveTo(18, 48, -18, 48, -27, 32);
-  egg.bezierCurveTo(-38, 10, -30, -46, 0, -46);
+  egg.moveTo(0, -26);
+  egg.bezierCurveTo(28, -26, 36, 22, 25, 42);
+  egg.bezierCurveTo(17, 56, -17, 56, -25, 42);
+  egg.bezierCurveTo(-36, 22, -28, -26, 0, -26);
   egg.closePath();
 
-  const gr = ctx.createRadialGradient(-10, -14, 4, -4, -2, 62);
-  gr.addColorStop(0, '#62626d');
-  gr.addColorStop(0.55, '#26262d');
-  gr.addColorStop(1, '#0f0f13');
+  const gr = ctx.createRadialGradient(-10, -8, 4, -2, 6, 60);
+  gr.addColorStop(0, '#5a4c7c');
+  gr.addColorStop(0.5, PH.obs);
+  gr.addColorStop(1, PH.obsS);
   ctx.fillStyle = gr;
   ctx.fill(egg);
 
   ctx.save();
   ctx.clip(egg);
-  // pola sisik
-  ctx.strokeStyle = 'rgba(0,0,0,0.38)';
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  for (let row = 0; row < 6; row++) {
-    const y = -28 + row * 14;
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 1.4;
+  for (let row = 0; row < 7; row++) {
     for (let x = -34 + (row % 2) * 8; x < 40; x += 16) {
       ctx.beginPath();
-      ctx.arc(x, y, 8, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(x, -20 + row * 12, 8, Math.PI * 0.15, Math.PI * 0.85);
       ctx.stroke();
     }
   }
-  // bintik neon
-  ctx.fillStyle = 'rgba(204,255,0,0.6)';
-  [[-18, -8, 1.8], [14, -22, 1.6], [20, 8, 2.2], [-10, 24, 1.8], [6, 18, 1.5], [-22, 16, 2]].forEach(p => {
+  // urat magma berputar (gelombang bergerak + aliran putus-putus)
+  for (let k = 0; k < 2; k++) {
     ctx.beginPath();
-    ctx.arc(p[0], p[1], p[2], 0, WY_TAU);
-    ctx.fill();
-  });
-  // cahaya pantul dari sarang di sisi kanan
-  const rim = ctx.createLinearGradient(-36, 0, 38, 0);
-  rim.addColorStop(0, 'rgba(204,255,0,0)');
-  rim.addColorStop(0.6, 'rgba(204,255,0,0)');
-  rim.addColorStop(1, 'rgba(204,255,0,' + (0.35 + 0.3 * pulse).toFixed(3) + ')');
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = 7;
-  ctx.stroke(egg);
-  // retakan bercahaya
-  const crack = [[-8, -30], [2, -22], [-4, -14], [8, -6], [0, 3], [11, 12]];
-  const trace = pts => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-  };
-  const branches = [[[8, -6], [17, -9]], [[-4, -14], [-14, -12]]];
-  [[10, 0.10 + 0.12 * pulse, P.accent], [6, 0.28, P.accent], [3, 1, P.accent], [1.1, 1, '#fffde0']].forEach(l => {
+    for (let y = -24; y <= 52; y += 3) {
+      const x = Math.sin(y * 0.11 + PH_TAU * phase + k * 3.1) * (10 + k * 4) + (k ? 9 : -9);
+      if (y === -24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = PH.ember;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.globalAlpha = 0.9;
+    ctx.setLineDash([4, 6]);
+    ctx.lineDashOffset = -phase * 20;
+    ctx.strokeStyle = PH.goldL;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.globalAlpha = 1;
+  // retakan magma zigzag
+  const crack = [[-6, -22], [3, -12], [-3, -3], [9, 6], [1, 16], [12, 26]];
+  const branches = [[[9, 6], [18, 2]], [[-3, -3], [-14, 0]]];
+  [[9, 0.12 + 0.14 * pulse, PH.ember], [5, 0.35, PH.ember], [2.8, 1, PH.gold], [1.1, 1, PH.goldW]].forEach((l) => {
     ctx.globalAlpha = l[1];
     ctx.strokeStyle = l[2];
     ctx.lineWidth = l[0];
     ctx.lineJoin = 'round';
-    trace(crack);
+    ctx.beginPath();
+    ctx.moveTo(crack[0][0], crack[0][1]);
+    for (let i = 1; i < crack.length; i++) ctx.lineTo(crack[i][0], crack[i][1]);
     ctx.stroke();
-    branches.forEach(b => { trace(b); ctx.stroke(); });
+    branches.forEach((b) => {
+      ctx.beginPath();
+      ctx.moveTo(b[0][0], b[0][1]);
+      ctx.lineTo(b[1][0], b[1][1]);
+      ctx.stroke();
+    });
   });
   ctx.globalAlpha = 1;
-  // kilau
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(-24, -18);
-  ctx.quadraticCurveTo(-26, -34, -12, -40);
+  ctx.moveTo(-22, -6);
+  ctx.quadraticCurveTo(-24, -20, -12, -24);
   ctx.stroke();
   ctx.restore();
 
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = P.ink;
+  ctx.strokeStyle = PH.ink;
+  ctx.lineWidth = 2.4;
   ctx.lineJoin = 'round';
   ctx.stroke(egg);
   ctx.restore();
 
-  // batu sarang depan
-  const stoneCols = ['#4a4a53', '#3b3b43', '#56565f'];
-  for (let i = 0; i < 9; i++) {
-    const a = Math.PI * (0.12 + 0.76 * i / 8);
-    const x = Math.cos(a) * 52;
-    const y = 50 + Math.sin(a) * 14;
-    const r = 6.5 + (i % 3) * 1.5;
-    ctx.fillStyle = stoneCols[i % 3];
-    wyEllipse(ctx, x, y, r * 1.15, r * 0.85, (i % 2 ? 0.2 : -0.2));
+  // batu bara membara + kristal depan
+  [-1, 1].forEach((d, i) => {
+    ctx.fillStyle = PH.obsR;
+    phEll(ctx, d * 20, PH_G + 3, 7, 4.2);
     ctx.fill();
-    wyInk(ctx, P, 2.4);
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(x - r * 0.2, y - r * 0.15, r * 0.6, Math.PI * 1.1, Math.PI * 1.65);
-    ctx.stroke();
+    phInk(ctx, 1.4);
+    ctx.globalAlpha = 0.45 + 0.4 * Math.sin(PH_TAU * phase + i * 2);
+    ctx.fillStyle = PH.ember;
+    phEll(ctx, d * 20, PH_G + 2, 3.6, 1.8);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+  phCrystal(ctx, 4, PH_G + 7, 11, 7, 0.05, PH.cyan, PH.cyanB, PH.cyanD);
+
+  phGlints(ctx, [[-26, PH_G - 20], [28, PH_G - 22], [4, PH_G - 6], [-14, 6], [18, -6]], phase);
+}
+
+// ------------------------------------------------------------------ STAGE 1-3: PHOENIX
+function phWing(ctx, dir, cfg, stage, by, phase) {
+  const a = PH_TAU * 2 * phase;
+  const amp = 0.2 + stage * 0.03;
+  const f1 = Math.sin(a) * amp;
+  const f2 = Math.sin(a - 0.65) * amp * 1.2;
+  const f3 = Math.sin(a - 1.25) * amp * 1.35;
+  const t1 = -0.55 + f1;
+  const t2 = t1 + 0.4 + f2 * 0.7;
+  const t3 = t2 + 0.3 + f3 * 0.7;
+  const L = cfg.span;
+  const S = [dir * cfg.bw * 0.78, by - cfg.bh * 0.3];
+  const vec = (t) => [dir * Math.cos(t), Math.sin(t)];
+  const b1 = vec(t1), b2 = vec(t2), b3 = vec(t3);
+  const E = [S[0] + b1[0] * L[0], S[1] + b1[1] * L[0]];
+  const W = [E[0] + b2[0] * L[1], E[1] + b2[1] * L[1]];
+  const T = [W[0] + b3[0] * L[2], W[1] + b3[1] * L[2]];
+  const segs = [
+    { p0: S, p1: E, b: b1, t: t1, c: [PH.crimson, PH.red] },
+    { p0: E, p1: W, b: b2, t: t2, c: [PH.verm, PH.ember] },
+    { p0: W, p1: T, b: b3, t: t3, c: [PH.ember, PH.goldL] }
+  ];
+  for (let k = 2; k >= 0; k--) {
+    const sg = segs[k];
+    const n = cfg.fn[k];
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const px = sg.p0[0] + (sg.p1[0] - sg.p0[0]) * t;
+      const py = sg.p0[1] + (sg.p1[1] - sg.p0[1]) * t;
+      const sweep = k === 2 ? -0.15 + t * 0.95 : 0.25 + t * 0.3;
+      const pdx = -dir * Math.sin(sg.t), pdy = Math.cos(sg.t);
+      const dx = pdx * Math.cos(sweep) + sg.b[0] * Math.sin(sweep);
+      const dy = pdy * Math.cos(sweep) + sg.b[1] * Math.sin(sweep);
+      const len = cfg.fl[k] * (0.75 + 0.45 * t);
+      const crystalTip = stage >= 2 && k === 2 && i >= n - 2;
+      phFeather(ctx, px, py, dx, dy, len, (L[k] / n) * 1.5,
+        crystalTip ? PH.cyan : sg.c[0], crystalTip ? PH.cyanB : sg.c[1]);
+    }
+  }
+  // tulang sayap + sendi
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(S[0], S[1]);
+  ctx.lineTo(E[0], E[1]);
+  ctx.lineTo(W[0], W[1]);
+  ctx.strokeStyle = PH.ink;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = PH.gold;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  [E, W].forEach((j) => {
+    ctx.fillStyle = PH.goldL;
+    phEll(ctx, j[0], j[1], 3.2, 3.2);
+    ctx.fill();
+    phInk(ctx, 1.4);
+  });
+  ctx.fillStyle = PH.goldW;
+  phPoly(ctx, [[W[0] - 2, W[1]], [W[0] + dir * 1, W[1] - 8 - stage * 1.5], [W[0] + 3, W[1] + 1]]);
+  ctx.fill();
+  phInk(ctx, 1.2);
+  if (stage >= 2) phCrystal(ctx, E[0], E[1] - 1, 9 + stage * 2, 6, dir * 0.5, PH.cyan, PH.cyanB, PH.cyanD);
+  if (stage === 3) phCrystal(ctx, W[0], W[1] - 1, 10, 6, dir * 0.7, PH.cyan, PH.cyanB, PH.cyanD);
+}
+
+function phTails(ctx, cfg, stage, by, phase) {
+  const n = cfg.tails, N = 7, seg = 8 + stage;
+  const baseY = by + cfg.bh * 0.6;
+  const cols = [PH.crimson, PH.red, PH.verm, PH.ember, PH.gold, PH.goldL, PH.goldW];
+  for (let s = 0; s < n; s++) {
+    const f = n === 1 ? 0 : (s / (n - 1) - 0.5) * 2;
+    let x = f * 6, y = baseY;
+    let ang = Math.PI / 2 - f * 1.05;
+    const bend = -Math.sign(f) * 0.15;
+    const pts = [[x, y]];
+    for (let i = 0; i < N; i++) {
+      // phase delay per ruas: ujung ekor menyusul pangkalnya
+      ang += bend + Math.sin(PH_TAU * phase - i * 0.55 + s * 0.7) * (0.05 + i * 0.012);
+      x += Math.cos(ang) * seg;
+      y += Math.sin(ang) * seg;
+      pts.push([x, y]);
+    }
+    ctx.lineCap = 'round';
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath();
+      ctx.moveTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+      ctx.strokeStyle = PH.ink;
+      ctx.lineWidth = 10 - i * 0.75;
+      ctx.stroke();
+    }
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath();
+      ctx.moveTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+      ctx.strokeStyle = cols[i];
+      ctx.lineWidth = 7 - i * 0.75;
+      ctx.stroke();
+    }
+    const cyanTip = stage >= 2 && s === Math.floor(n / 2);
+    phCrystal(ctx, x, y, 12, 7, ang + Math.PI / 2,
+      cyanTip ? PH.cyan : PH.gold, cyanTip ? PH.cyanB : PH.goldW, cyanTip ? PH.cyanD : PH.ember);
   }
 }
-	// ------------------------------------------------------------------ STAGE 1-3: WYVERN
-function wyWing(ctx, dir, s, flap, P, stage) {
+
+function phHalo(ctx, cy, phase) {
   ctx.save();
-  ctx.translate(dir * 13, 2);
-  ctx.scale(dir, 1);
-  ctx.rotate(-0.12 - flap);
-
-  const Wr = [s * 0.5, -s * 0.5];
-  const T1 = [s, -s * 0.28];
-  const T2 = [s * 0.93, s * 0.24];
-  const T3 = [s * 0.56, s * 0.52];
-  const B = [s * 0.03, s * 0.32];
-
-  const m = new Path2D();
-  m.moveTo(0, 0);
-  m.quadraticCurveTo(s * 0.2, -s * 0.46, Wr[0], Wr[1]);
-  m.quadraticCurveTo(s * 0.82, -s * 0.55, T1[0], T1[1]);
-  m.quadraticCurveTo(s * 0.74, -s * 0.05, T2[0], T2[1]);
-  m.quadraticCurveTo(s * 0.66, s * 0.22, T3[0], T3[1]);
-  m.quadraticCurveTo(s * 0.28, s * 0.30, B[0], B[1]);
-  m.closePath();
-
-  const gr = ctx.createLinearGradient(0, 0, s, 0);
-  gr.addColorStop(0, P.wing);
-  gr.addColorStop(0.65, P.wing);
-  gr.addColorStop(1, P.wingShade);
-  ctx.fillStyle = gr;
-  ctx.fill(m);
-
+  ctx.translate(0, cy);
+  const pulse = 1 + Math.sin(PH_TAU * 2 * phase) * 0.025;
+  ctx.scale(pulse, pulse);
+  ctx.globalAlpha = 0.9;
   ctx.save();
-  ctx.clip(m);
-  ctx.fillStyle = P.wingLight;
-  ctx.globalAlpha = 0.38;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(Wr[0], Wr[1]);
-  ctx.lineTo(T1[0], T1[1]);
-  ctx.lineTo(s * 0.62, -s * 0.04);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = P.wingShade;
-  ctx.globalAlpha = 0.40;
-  ctx.beginPath();
-  ctx.moveTo(Wr[0], Wr[1]);
-  ctx.lineTo(T2[0], T2[1]);
-  ctx.lineTo(T3[0], T3[1]);
-  ctx.lineTo(B[0], B[1]);
-  ctx.lineTo(s * 0.3, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = P.ink;
-  ctx.lineJoin = 'round';
-  ctx.stroke(m);
-
-  // jari sayap
-  ctx.lineWidth = 2.6;
-  ctx.lineCap = 'round';
-  [T1, T2, T3].forEach(t => {
+  ctx.rotate((phase * PH_TAU) / 12);
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'butt';
+  for (let i = 0; i < 24; i++) {
     ctx.beginPath();
-    ctx.moveTo(Wr[0], Wr[1]);
-    ctx.lineTo(t[0], t[1]);
+    ctx.arc(0, 0, 50, (i * PH_TAU) / 24, ((i + 1) * PH_TAU) / 24);
+    ctx.strokeStyle = i % 2 ? PH.cyan : PH.goldL;
     ctx.stroke();
-  });
-
-  // tulang lengan
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(s * 0.2, -s * 0.46, Wr[0], Wr[1]);
-  ctx.lineWidth = 6.6;
-  ctx.strokeStyle = P.ink;
-  ctx.stroke();
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = P.body;
-  ctx.stroke();
-
-  // sendi + cakar ibu jari
-  ctx.fillStyle = P.horn;
-  ctx.beginPath();
-  ctx.moveTo(Wr[0] - 3, Wr[1] + 1);
-  ctx.lineTo(Wr[0] + 1, Wr[1] - 8 - stage * 1.6);
-  ctx.lineTo(Wr[0] + 5, Wr[1] - 1);
-  ctx.closePath();
-  ctx.fill();
-  wyInk(ctx, P, 2);
-  ctx.fillStyle = P.body;
-  ctx.beginPath();
-  ctx.arc(Wr[0], Wr[1], 3.8, 0, WY_TAU);
-  ctx.fill();
-  wyInk(ctx, P, 2.2);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(-(phase * PH_TAU) / 16);
+  ctx.fillStyle = PH.goldW;
+  for (let i = 0; i < 16; i++) {
+    ctx.save();
+    ctx.rotate((i * PH_TAU) / 16);
+    phPoly(ctx, [[-3, -56], [0, -66], [3, -56]]);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
   ctx.restore();
 }
 
-function wyTail(ctx, c, s, P, stage) {
-  const p0 = [8, 38];
-  const p1 = [46 + c * 8, 54];
-  const p2 = [60 + s * 8, 16 + c * 3];
-  const pt = t => [
-    (1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
-    (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
-  ];
-  const w0 = 7.5, w1 = 2.6;
+function phShards(ctx, cfg, by, phase, front) {
+  const n = cfg.orbit;
+  for (let i = 0; i < n; i++) {
+    const a = PH_TAU * (phase + i / n);
+    if ((Math.sin(a) > 0) !== front) continue;
+    const R = cfg.bw + 26;
+    const x = Math.cos(a) * R;
+    const y = by - cfg.bh * 0.1 + Math.sin(a) * R * 0.26 + Math.sin(PH_TAU * 2 * phase + i * 1.3) * 3;
+    phCrystal(ctx, x, y, 11, 6, Math.cos(a) * 0.3, PH.cyan, PH.cyanB, PH.cyanD);
+  }
+}
 
-  // duri di sepanjang ekor
-  [0.3, 0.5, 0.7].forEach(t => {
-    const [x, y] = pt(t);
-    const dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-    const dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-    const len = Math.hypot(dx, dy) || 1;
-    let nx = dy / len, ny = -dx / len;
-    if (ny > 0) { nx = -nx; ny = -ny; }
-    const tx = dx / len, ty = dy / len;
-    const r = w0 + (w1 - w0) * t;
-    ctx.fillStyle = P.wing;
+function phTalons(ctx, cfg, by) {
+  [-1, 1].forEach((d) => {
+    const x = d * cfg.bw * 0.45;
+    const y = by + cfg.bh - 1;
+    for (let k = -1; k <= 1; k++) {
+      ctx.fillStyle = PH.gold;
+      phEll(ctx, x + k * 4.2, y + 3.4, 2.4, 2.2);
+      ctx.fill();
+      phInk(ctx, 1.4);
+      ctx.fillStyle = PH.goldW;
+      phPoly(ctx, [[x + k * 4.2 - 1.3, y + 4.8], [x + k * 4.2, y + 8], [x + k * 4.2 + 1.3, y + 4.8]]);
+      ctx.fill();
+      phInk(ctx, 1);
+    }
+    ctx.fillStyle = PH.goldD;
+    phEll(ctx, x, y, 6.5, 3.8);
+    ctx.fill();
+    phInk(ctx, 1.8);
+  });
+}
+
+function phBody(ctx, cfg, stage, by) {
+  const bw = cfg.bw, bh = cfg.bh;
+  const g = ctx.createRadialGradient(-4, by - 6, 2, 0, by, bh * 1.15);
+  g.addColorStop(0, PH.verm);
+  g.addColorStop(0.55, PH.red);
+  g.addColorStop(1, PH.crimson);
+  ctx.fillStyle = g;
+  phEll(ctx, 0, by, bw, bh);
+  ctx.fill();
+  phInk(ctx, 2);
+
+  // dada berlapis emas-bara
+  ctx.save();
+  phEll(ctx, 0, by + 2, bw * 0.62, bh * 0.86);
+  ctx.clip();
+  const bandCols = [PH.goldL, PH.gold, PH.ember, PH.verm];
+  let bi = 0;
+  for (let y = by - bh; y < by + bh; y += 4.5) {
+    ctx.fillStyle = bandCols[bi++ % bandCols.length];
     ctx.beginPath();
-    ctx.moveTo(x - tx * 3.4, y - ty * 3.4);
-    ctx.lineTo(x + nx * (r + 7), y + ny * (r + 7));
-    ctx.lineTo(x + tx * 3.4, y + ty * 3.4);
+    ctx.moveTo(-bw, y);
+    ctx.quadraticCurveTo(0, y + 4, bw, y);
+    ctx.lineTo(bw, y + 4.5);
+    ctx.quadraticCurveTo(0, y + 8.5, -bw, y + 4.5);
     ctx.closePath();
     ctx.fill();
-    wyInk(ctx, P, 1.9);
-  });
+  }
+  ctx.restore();
+  ctx.strokeStyle = PH.ink;
+  ctx.lineWidth = 1.2;
+  phEll(ctx, 0, by + 2, bw * 0.62, bh * 0.86);
+  ctx.stroke();
 
-  const N = 20;
-  ctx.fillStyle = P.ink;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const [x, y] = pt(t);
-    ctx.beginPath();
-    ctx.arc(x, y, w0 + (w1 - w0) * t + 2.2, 0, WY_TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = P.body;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const [x, y] = pt(t);
-    ctx.beginPath();
-    ctx.arc(x, y, w0 + (w1 - w0) * t, 0, WY_TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = P.light;
-  ctx.globalAlpha = 0.5;
-  for (let i = 1; i < N - 2; i++) {
-    const t = i / N;
-    const [x, y] = pt(t);
-    ctx.beginPath();
-    ctx.arc(x - 1.2, y - 1.8, (w0 + (w1 - w0) * t) * 0.35, 0, WY_TAU);
-    ctx.fill();
-  }
+  ctx.globalAlpha = 0.4;
+  ctx.fillStyle = PH.goldW;
+  phEll(ctx, -bw * 0.6, by - bh * 0.35, 2.6, 6, -0.3);
+  ctx.fill();
   ctx.globalAlpha = 1;
 
-  // ujung tombak
-  const a = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
-  ctx.save();
-  ctx.translate(p2[0], p2[1]);
-  ctx.rotate(a);
-  const k = stage === 3 ? 1.2 : 1;
-  ctx.scale(k, k);
-  ctx.fillStyle = P.wing;
-  ctx.beginPath();
-  ctx.moveTo(-1, -3.5);
-  ctx.lineTo(5, -9);
-  ctx.lineTo(19, 0);
-  ctx.lineTo(5, 9);
-  ctx.lineTo(-1, 3.5);
-  ctx.closePath();
-  ctx.fill();
-  wyInk(ctx, P, 2.4);
-  ctx.strokeStyle = P.wingShade;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(2, 0);
-  ctx.lineTo(15, 0);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function wyBody(ctx, P) {
-  const b = new Path2D();
-  b.moveTo(0, -8);
-  b.bezierCurveTo(21, -8, 28, 20, 23, 38);
-  b.bezierCurveTo(19, 53, -19, 53, -23, 38);
-  b.bezierCurveTo(-28, 20, -21, -8, 0, -8);
-  b.closePath();
-
-  ctx.fillStyle = P.body;
-  ctx.fill(b);
-  ctx.save();
-  ctx.clip(b);
-  const sh = new Path2D();
-  sh.rect(-40, -20, 80, 90);
-  sh.ellipse(-7, 16, 25, 34, 0, 0, WY_TAU);
-  ctx.fillStyle = P.shade;
-  ctx.fill(sh, 'evenodd');
-  ctx.globalAlpha = 0.5;
-  ctx.fillStyle = P.light;
-  wyEllipse(ctx, -14, 4, 3, 7, -0.3);
-  ctx.fill();
-  ctx.restore();
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = P.ink;
-  ctx.lineJoin = 'round';
-  ctx.stroke(b);
-
-  // perut berlapis
-  const bel = new Path2D();
-  bel.moveTo(0, -2);
-  bel.bezierCurveTo(13, 0, 15, 24, 11, 38);
-  bel.bezierCurveTo(8, 48, -8, 48, -11, 38);
-  bel.bezierCurveTo(-15, 24, -13, 0, 0, -2);
-  bel.closePath();
-  ctx.fillStyle = P.belly;
-  ctx.fill(bel);
-  ctx.save();
-  ctx.clip(bel);
-  ctx.strokeStyle = P.bellyLine;
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  [8, 17, 26, 35, 44].forEach(y => {
-    ctx.beginPath();
-    ctx.moveTo(-16, y);
-    ctx.quadraticCurveTo(0, y + 5, 16, y);
-    ctx.stroke();
-  });
-  ctx.restore();
-  ctx.lineWidth = 1.6;
-  ctx.strokeStyle = P.bellyLine;
-  ctx.stroke(bel);
-}
-
-function wyFeet(ctx, P) {
-  [-1, 1].forEach(d => {
-    const x = d * 12, y = 51;
-    [-1, 0, 1].forEach(k => {
-      const tx = x + k * 5.4;
-      ctx.fillStyle = P.body;
-      wyEllipse(ctx, tx, y + 5, 3.2, 3);
-      ctx.fill();
-      wyInk(ctx, P, 2);
-      ctx.fillStyle = P.horn;
-      ctx.beginPath();
-      ctx.moveTo(tx - 1.6, y + 7.2);
-      ctx.lineTo(tx, y + 11.5);
-      ctx.lineTo(tx + 1.6, y + 7.2);
-      ctx.closePath();
-      ctx.fill();
-      wyInk(ctx, P, 1.2);
-    });
-    ctx.fillStyle = P.body;
-    wyEllipse(ctx, x, y, 9.5, 5.6);
-    ctx.fill();
-    wyInk(ctx, P, 2.6);
-  });
-}
-
-function wyHead(ctx, P, stage, hs, hl, blink, c) {
-  ctx.save();
-  ctx.translate(0, -6);
-  ctx.rotate(c * 0.03);
-  ctx.scale(hs, hs);
-  ctx.translate(0, 6);
-
-  const f = stage === 1 ? 0.8 : 1;
-
-  // sirip telinga
-  [-1, 1].forEach(d => {
-    ctx.fillStyle = P.wing;
-    ctx.beginPath();
-    ctx.moveTo(d * 24, -30);
-    ctx.lineTo(d * (24 + 15 * f), -38);
-    ctx.lineTo(d * 28, -24);
-    ctx.lineTo(d * (28 + 14 * f), -26);
-    ctx.lineTo(d * 28, -14);
-    ctx.lineTo(d * (25 + 11 * f), -12);
-    ctx.lineTo(d * 25, -8);
-    ctx.closePath();
-    ctx.fill();
-    wyInk(ctx, P, 2.6);
-  });
-
-  // tanduk
-  [-1, 1].forEach(d => {
-    const tipX = d * (20 + hl * 0.45), tipY = -38 - hl;
-    const g = ctx.createLinearGradient(0, -38, 0, tipY);
-    g.addColorStop(0, P.hornShade);
-    g.addColorStop(1, P.horn);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(d * 6, -37);
-    ctx.quadraticCurveTo(d * (8 + hl * 0.1), -38 - hl * 0.75, tipX, tipY);
-    ctx.quadraticCurveTo(d * (21 + hl * 0.1), -38 - hl * 0.3, d * 17, -33);
-    ctx.closePath();
-    ctx.fill();
-    wyInk(ctx, P, 2.6);
-  });
-
-  // kepala
-  const h = new Path2D();
-  h.moveTo(0, -42);
-  h.bezierCurveTo(24, -42, 31, -24, 27, -12);
-  h.bezierCurveTo(23, -1, 10, 3, 0, 3);
-  h.bezierCurveTo(-10, 3, -23, -1, -27, -12);
-  h.bezierCurveTo(-31, -24, -24, -42, 0, -42);
-  h.closePath();
-  ctx.fillStyle = P.body;
-  ctx.fill(h);
-  ctx.save();
-  ctx.clip(h);
-  const sh = new Path2D();
-  sh.rect(-40, -50, 80, 60);
-  sh.ellipse(-5, -18, 28, 24, 0, 0, WY_TAU);
-  ctx.fillStyle = P.shade;
-  ctx.fill(sh, 'evenodd');
-  ctx.globalAlpha = 0.55;
-  ctx.fillStyle = P.light;
-  wyEllipse(ctx, -13, -33, 6, 3, -0.5);
-  ctx.fill();
-  ctx.restore();
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = P.ink;
-  ctx.lineJoin = 'round';
-  ctx.stroke(h);
-
-  // pipi merona (stage 1-2 lebih imut)
-  ctx.fillStyle = P.blush;
-  wyEllipse(ctx, -19, -8, 4.4, 2.6);
-  ctx.fill();
-  wyEllipse(ctx, 19, -8, 4.4, 2.6);
-  ctx.fill();
-
-  // moncong
-  ctx.fillStyle = P.belly;
-  wyEllipse(ctx, 0, -5, 11, 7.5);
-  ctx.fill();
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = P.bellyLine;
-  ctx.stroke();
-  ctx.fillStyle = P.ink;
-  wyEllipse(ctx, -3.6, -8, 1.1, 1.5);
-  ctx.fill();
-  wyEllipse(ctx, 3.6, -8, 1.1, 1.5);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-5.5, -3);
-  ctx.quadraticCurveTo(0, 1.6, 5.5, -3);
-  ctx.lineWidth = 1.7;
-  ctx.strokeStyle = P.ink;
-  ctx.lineCap = 'round';
-  ctx.stroke();
   if (stage >= 2) {
-    ctx.fillStyle = '#ffffff';
-    [-1, 1].forEach(d => {
-      ctx.beginPath();
-      ctx.moveTo(d * 4.6, -2.6);
-      ctx.lineTo(d * 3.4, 0.9);
-      ctx.lineTo(d * 2.2, -2.2);
-      ctx.closePath();
-      ctx.fill();
-      wyInk(ctx, P, 0.9);
-    });
+    phCrystal(ctx, 0, by + bh * 0.45, 15, 8, 0, PH.cyan, PH.cyanB, PH.cyanD);
+    phCrystal(ctx, -6, by + bh * 0.5, 10, 6, -0.4, PH.cyan, PH.cyanB, PH.cyanD);
+    phCrystal(ctx, 6, by + bh * 0.5, 10, 6, 0.4, PH.cyan, PH.cyanB, PH.cyanD);
+  } else {
+    ctx.fillStyle = PH.goldW;
+    phEll(ctx, 0, by + bh * 0.2, 3, 3.4);
+    ctx.fill();
+    phInk(ctx, 1.2);
   }
+}
+
+function phHead(ctx, cfg, stage, hx, hy, phase) {
+  const hr = cfg.hr;
+  // jambul samping
+  phCrystal(ctx, hx - hr * 0.95, hy - hr * 0.1, 8 + stage * 2, 6, -1.2, PH.ember, PH.goldL, PH.red);
+  phCrystal(ctx, hx + hr * 0.95, hy - hr * 0.1, 8 + stage * 2, 6, 1.2, PH.ember, PH.goldL, PH.red);
+
+  const g = ctx.createRadialGradient(hx - 3, hy - 4, 2, hx, hy, hr * 1.2);
+  g.addColorStop(0, PH.verm);
+  g.addColorStop(0.6, PH.red);
+  g.addColorStop(1, PH.crimson);
+  ctx.fillStyle = g;
+  phEll(ctx, hx, hy, hr * 1.08, hr * 0.96);
+  ctx.fill();
+  phInk(ctx, 2);
+
+  ctx.fillStyle = PH.coral;
+  ctx.globalAlpha = 0.85;
+  phEll(ctx, hx - hr * 0.64, hy + hr * 0.28, hr * 0.2, hr * 0.13);
+  ctx.fill();
+  phEll(ctx, hx + hr * 0.64, hy + hr * 0.28, hr * 0.2, hr * 0.13);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
   // mata
-  [-1, 1].forEach(d => {
-    const ex = d * 12.5, ey = -21;
+  const blink = phBlink(phase, stage * 0.02);
+  [-1, 1].forEach((d) => {
+    const ex = hx + d * hr * 0.42, ey = hy - hr * 0.04;
     if (blink) {
-      ctx.strokeStyle = P.ink;
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = PH.ink;
+      ctx.lineWidth = 1.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(ex - 6, ey);
-      ctx.quadraticCurveTo(ex, ey + 4, ex + 6, ey);
+      ctx.moveTo(ex - hr * 0.2, ey);
+      ctx.quadraticCurveTo(ex, ey + hr * 0.14, ex + hr * 0.2, ey);
       ctx.stroke();
       return;
     }
-    ctx.fillStyle = P.ink;
-    wyEllipse(ctx, ex, ey, 6.8, 7.8);
+    ctx.fillStyle = PH.ink;
+    phEll(ctx, ex, ey, hr * 0.27, hr * 0.32);
     ctx.fill();
-    ctx.fillStyle = P.iris;
-    wyEllipse(ctx, ex, ey + 0.4, 5.2, 6.4);
-    ctx.fill();
-    ctx.fillStyle = P.ink;
-    wyEllipse(ctx, ex, ey + 0.4, 1.7, 5.4);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ex - 1.8, ey - 3, 2.1, 0, WY_TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(ex + 2, ey + 2.8, 1, 0, WY_TAU);
-    ctx.fill();
+    if (stage === 3) {
+      ctx.fillStyle = PH.cyanB;
+      phEll(ctx, ex, ey, hr * 0.2, hr * 0.26);
+      ctx.fill();
+      ctx.fillStyle = PH.goldW;
+      phEll(ctx, ex, ey, hr * 0.1, hr * 0.14);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = PH.white;
+      phEll(ctx, ex, ey, hr * 0.2, hr * 0.26);
+      ctx.fill();
+      ctx.fillStyle = PH.ink;
+      phEll(ctx, ex - d * hr * 0.03, ey + hr * 0.03, hr * 0.11, hr * 0.17);
+      ctx.fill();
+      ctx.fillStyle = PH.white;
+      phEll(ctx, ex - hr * 0.05, ey - hr * 0.1, hr * 0.05, hr * 0.05);
+      ctx.fill();
+    }
+    ctx.fillStyle = PH.gold;
+    ctx.fillRect(ex - hr * 0.22, ey - hr * 0.4, hr * 0.44, 2);
   });
 
-  // alis tegas (dewasa & sovereign)
-  if (stage >= 2) {
-    ctx.strokeStyle = P.ink;
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    [-1, 1].forEach(d => {
-      ctx.beginPath();
-      ctx.moveTo(d * 5.4, -30);
-      ctx.lineTo(d * 19, -34.5);
-      ctx.stroke();
-    });
-  }
-
-  // mahkota
-  if (stage === 3) {
-    const cr = new Path2D();
-    cr.moveTo(-11, -40);
-    cr.lineTo(-13, -56);
-    cr.lineTo(-6, -48);
-    cr.lineTo(0, -60);
-    cr.lineTo(6, -48);
-    cr.lineTo(13, -56);
-    cr.lineTo(11, -40);
-    cr.quadraticCurveTo(0, -36, -11, -40);
-    cr.closePath();
-    const g = ctx.createLinearGradient(0, -60, 0, -38);
-    g.addColorStop(0, '#fff0a0');
-    g.addColorStop(1, '#e0a400');
-    ctx.fillStyle = g;
-    ctx.fill(cr);
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = P.ink;
-    ctx.lineJoin = 'round';
-    ctx.stroke(cr);
-    ctx.fillStyle = '#ccff00';
-    ctx.beginPath();
-    ctx.arc(0, -46, 2.6, 0, WY_TAU);
-    ctx.fill();
-    wyInk(ctx, P, 1.2);
-    ctx.fillStyle = '#ffffff';
-    [[-13, -56], [0, -60], [13, -56]].forEach(p => {
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], 1.8, 0, WY_TAU);
-      ctx.fill();
-    });
-  }
-  ctx.restore();
-}
-
-function wyDrawDragon(ctx, stage, phase, P) {
-  const s = Math.sin(phase * WY_TAU);
-  const c = Math.cos(phase * WY_TAU);
-  const bs = stage === 1 ? 0.8 : stage === 2 ? 0.96 : 1.06;
-  const float = s * (stage === 3 ? 7 : 5);
-  const span = stage === 1 ? 56 : stage === 2 ? 74 : 86;
-  const flap = s * (stage === 1 ? 0.36 : 0.30);
-  const hs = stage === 1 ? 1.16 : 1;
-  const hl = stage === 1 ? 11 : stage === 2 ? 18 : 22;
-  const blink = phase > 0.86 && phase < 0.93;
-
-  // bayangan di tanah
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  wyEllipse(ctx, 0, 60 * bs + 8, 34 * bs * (1 + s * 0.05), 6 * bs);
+  // paruh
+  ctx.fillStyle = PH.gold;
+  phEll(ctx, hx, hy + hr * 0.36, hr * 0.28, hr * 0.2);
   ctx.fill();
+  phInk(ctx, 1.4);
+  ctx.fillStyle = PH.goldW;
+  phEll(ctx, hx, hy + hr * 0.3, hr * 0.14, hr * 0.07);
+  ctx.fill();
+}
+
+function phCrown(ctx, cfg, stage, hx, hy, phase) {
+  const hr = cfg.hr;
+  const dy = Math.sin(PH_TAU * phase - 1.7) * 1.2; // mahkota menyusul belakangan
+  const y0 = hy - hr * 0.8 + dy;
+  if (stage === 1) {
+    phCrystal(ctx, hx - 3, y0 + 2, 12, 6, -0.2, PH.ember, PH.goldL, PH.red);
+    phCrystal(ctx, hx + 2, y0 + 1, 15, 7, 0.12, PH.gold, PH.goldW, PH.ember);
+    return;
+  }
+  // diadem emas + gugus kristal
+  ctx.fillStyle = PH.gold;
+  phEll(ctx, hx, y0 + 3, hr * 0.78, hr * 0.2);
+  ctx.fill();
+  phInk(ctx, 1.6);
+  for (let i = -2; i <= 2; i++) {
+    const h = (i === 0 ? 20 : Math.abs(i) === 1 ? 15 : 11) + (stage === 3 ? 4 : 0);
+    const mid = i === 0 && stage === 2;
+    phCrystal(ctx, hx + i * hr * 0.3, y0 + 3 + Math.abs(i) * 1.3, h, 7, i * 0.14,
+      mid ? PH.cyan : PH.gold, mid ? PH.cyanB : PH.goldW, mid ? PH.cyanD : PH.ember);
+  }
+  if (stage === 3) {
+    ctx.fillStyle = PH.ruby;
+    phEll(ctx, hx, y0 + 4, 2.4, 2.4);
+    ctx.fill();
+    ctx.fillStyle = PH.sapph;
+    phEll(ctx, hx - hr * 0.4, y0 + 4, 2, 2);
+    ctx.fill();
+    ctx.fillStyle = PH.emer;
+    phEll(ctx, hx + hr * 0.4, y0 + 4, 2, 2);
+    ctx.fill();
+    // oktahedron kristal melayang & berputar (skala-X mensimulasikan putaran-Y)
+    const fy = y0 - 26 + Math.sin(PH_TAU * 2 * phase) * 2;
+    const sx = Math.max(0.28, Math.abs(Math.cos(PH_TAU * phase)));
+    ctx.save();
+    ctx.translate(hx, fy);
+    ctx.scale(sx, 1);
+    ctx.fillStyle = PH.cyanD;
+    phPoly(ctx, [[0, -10], [-7, 0], [0, 10]]);
+    ctx.fill();
+    ctx.fillStyle = PH.cyan;
+    phPoly(ctx, [[0, -10], [7, 0], [0, 10]]);
+    ctx.fill();
+    ctx.fillStyle = PH.cyanB;
+    phPoly(ctx, [[0, -10], [7, 0], [0, 0], [-7, 0]]);
+    ctx.fill();
+    phPoly(ctx, [[0, -10], [7, 0], [0, 10], [-7, 0]]);
+    phInk(ctx, 1.4);
+    ctx.restore();
+  }
+}
+
+function phBird(ctx, stage, phase) {
+  const cfg = PH_CFG[stage];
+  const s = Math.sin(PH_TAU * phase), c = Math.cos(PH_TAU * phase);
+  const moundTop = PH_G - cfg.mound * 1.05;
+  const by = moundTop - cfg.bh + 2 + s * 3; // badan = fase utama (hover sinusoidal)
+  const hx = Math.sin(PH_TAU * phase - 0.5) * 0.8;
+  const hy = by - cfg.bh - cfg.hr * 0.35 + Math.sin(PH_TAU * phase - 0.95) * 1.6; // kepala menyusul
+
+  if (stage === 3) phHalo(ctx, by - cfg.bh * 0.5, phase);
+  phShards(ctx, cfg, by, phase, false);
+  phTails(ctx, cfg, stage, by, phase);
+  phAltar(ctx, stage);
+  phMound(ctx, stage, phase);
+  phWing(ctx, -1, cfg, stage, by, phase);
+  phWing(ctx, 1, cfg, stage, by, phase);
+
+  // squash & stretch dengan kaki tetap menempel
+  const sy = 1 - c * 0.02;
+  ctx.save();
+  ctx.translate(0, by + cfg.bh);
+  ctx.scale(1 / Math.sqrt(sy), sy);
+  ctx.translate(0, -(by + cfg.bh));
+  phBody(ctx, cfg, stage, by);
   ctx.restore();
 
+  phTalons(ctx, cfg, by);
+  phHead(ctx, cfg, stage, hx, hy, phase);
+  phCrown(ctx, cfg, stage, hx, hy, phase);
+  phShards(ctx, cfg, by, phase, true);
+}
+
+// ------------------------------------------------------------------ API publik
+function drawPhoenixEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
+  const off = phOffscreen();
+  const o = off.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, PH_OFF, PH_OFF);
+  o.setTransform(PH_R, 0, 0, PH_R, PH_OFF / 2, PH_OFF / 2);
+
+  const aura = stage === 0 ? { R: 64, rgb: '255,123,28' } : { R: PH_CFG[stage].R, rgb: PH_CFG[stage].aura };
+  phAura(o, aura.R, aura.rgb, phase);
+  if (stage === 0) phEgg(o, phase);
+  else phBird(o, stage, phase);
+  phEmbers(o, stage, phase);
+
+  const size = (PH_OFF / PH_R) * (scale || 1);
   ctx.save();
-  ctx.translate(0, float);
-  ctx.scale(bs, bs);
-  wyWing(ctx, -1, span, flap, P, stage);
-  wyWing(ctx, 1, span, flap, P, stage);
-  wyTail(ctx, c, s, P, stage);
-  wyBody(ctx, P);
-  wyFeet(ctx, P);
-  wyHead(ctx, P, stage, hs, hl, blink, c);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, cx - size / 2, cy - size / 2, size, size);
   ctx.restore();
 }
 
-// ------------------------------------------------------------------ API publik (nama sama seperti sebelumnya)
-function drawWyvernEvolutionFrame(ctx, cx, cy, stage, phase, scale) {
-  const P = wyPalette(stage);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale || 1, scale || 1);
-  wyDrawAura(ctx, stage, phase, P);
-  if (stage === 0) wyDrawEgg(ctx, phase, P);
-  else wyDrawDragon(ctx, stage, phase, P);
-  wyDrawSparkles(ctx, stage, phase, P);
-  ctx.restore();
-}
-
-// Canvas live: tajam di layar retina (devicePixelRatio) dan aura tidak terpotong
+// Canvas live: siklus 2 detik (sama dengan video), tajam di layar retina
 function startLiveStreakCanvas(streak) {
   if (streakAnimFrameId) {
     cancelAnimationFrame(streakAnimFrameId);
@@ -3970,12 +4039,12 @@ function startLiveStreakCanvas(streak) {
   const canvas = document.getElementById('streak-live-canvas');
   if (!canvas) return;
   const dpr = Math.min(3, window.devicePixelRatio || 1);
-  const css = canvas.clientWidth || 176;
+  const css = canvas.clientWidth || 160;
   canvas.width = Math.round(css * dpr);
   canvas.height = Math.round(css * dpr);
   const ctx = canvas.getContext('2d');
   const info = getStreakStageInfo(streak);
-  const sc = (css / 200) * 0.92;
+  const sc = (css / 240) * 1.02;
   const startTime = performance.now();
 
   function tick(now) {
@@ -3983,289 +4052,201 @@ function startLiveStreakCanvas(streak) {
       streakAnimFrameId = null;
       return;
     }
-    const elapsed = (now - startTime) / 2200;
-    const phase = elapsed - Math.floor(elapsed);
+    const e = (now - startTime) / 2000;
+    const phase = e - Math.floor(e);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, css, css);
-    drawWyvernEvolutionFrame(ctx, css / 2, css / 2 + 2, info.stage, phase, sc);
+    drawPhoenixEvolutionFrame(ctx, css / 2, css / 2 - 2, info.stage, phase, sc);
     streakAnimFrameId = requestAnimationFrame(tick);
   }
   streakAnimFrameId = requestAnimationFrame(tick);
 }
 
-// ==================== PURE-JS ANIMATED GIF89a ENCODER (palet adaptif, resolusi penuh) ====================
+// ==================== VIDEO LOOP .MP4 (WebCodecs H.264 + mp4-muxer, fallback MediaRecorder) ====================
 
-// Median-cut: palet 256 warna dihitung dari isi frame sebenarnya (bukan palet web-safe)
-function gifMakePalette(samples) {
-  const cnt = new Float64Array(32768);
-  const sr = new Float64Array(32768);
-  const sg = new Float64Array(32768);
-  const sb = new Float64Array(32768);
-  for (const d of samples) {
-    for (let p = 0; p < d.length; p += 20) {
-      const r = d[p], g = d[p + 1], b = d[p + 2];
-      const k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-      cnt[k]++; sr[k] += r; sg[k] += g; sb[k] += b;
-    }
+const PH_VIDEO_FPS = 30;
+const PH_VIDEO_CYCLE = 60;   // 60 frame = 2 detik per siklus
+const PH_VIDEO_FRAMES = 180; // 3 siklus = 6 detik
+
+let _phMuxerPromise = null;
+function phLoadMuxer() {
+  if (window.Mp4Muxer) return Promise.resolve(window.Mp4Muxer);
+  if (!_phMuxerPromise) {
+    _phMuxerPromise = new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
+      s.onload = function () {
+        if (window.Mp4Muxer) resolve(window.Mp4Muxer);
+        else { _phMuxerPromise = null; reject(new Error('mp4-muxer tidak termuat')); }
+      };
+      s.onerror = function () { _phMuxerPromise = null; reject(new Error('Gagal memuat mp4-muxer')); };
+      document.head.appendChild(s);
+    });
   }
-  const bins = [];
-  for (let k = 0; k < 32768; k++) if (cnt[k] > 0) bins.push(k);
-  const chan = (k, c) => c === 0 ? (k >> 10) & 31 : c === 1 ? (k >> 5) & 31 : k & 31;
+  return _phMuxerPromise;
+}
 
-  const makeBox = list => {
-    const mn = [31, 31, 31], mx = [0, 0, 0];
-    let n = 0;
-    for (let i = 0; i < list.length; i++) {
-      const k = list[i];
-      n += cnt[k];
-      for (let c = 0; c < 3; c++) {
-        const v = chan(k, c);
-        if (v < mn[c]) mn[c] = v;
-        if (v > mx[c]) mx[c] = v;
-      }
-    }
-    return { list, mn, mx, n };
-  };
-
-  const boxes = [makeBox(bins)];
-  while (boxes.length < 256) {
-    let bi = -1, bs = 0;
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i];
-      if (b.list.length < 2) continue;
-      const rng = Math.max(b.mx[0] - b.mn[0], b.mx[1] - b.mn[1], b.mx[2] - b.mn[2]);
-      const score = rng * Math.sqrt(b.n);
-      if (score > bs) { bs = score; bi = i; }
-    }
-    if (bi < 0) break;
-    const b = boxes[bi];
-    const r0 = b.mx[0] - b.mn[0], r1 = b.mx[1] - b.mn[1], r2 = b.mx[2] - b.mn[2];
-    const ch = (r0 >= r1 && r0 >= r2) ? 0 : (r1 >= r2 ? 1 : 2);
-    b.list.sort((a, c) => chan(a, ch) - chan(c, ch));
-    let acc = 0, cut = 1;
-    for (let i = 0; i < b.list.length - 1; i++) {
-      acc += cnt[b.list[i]];
-      cut = i + 1;
-      if (acc >= b.n / 2) break;
-    }
-    boxes.splice(bi, 1, makeBox(b.list.slice(0, cut)), makeBox(b.list.slice(cut)));
+async function phEncodeWebCodecs(drawFrame, W, H, fps, total, onProgress) {
+  const M = await phLoadMuxer();
+  const candidates = ['avc1.42002a', 'avc1.420028', 'avc1.42001f'];
+  let cfg = null;
+  for (const codec of candidates) {
+    const c = { codec: codec, width: W, height: H, bitrate: 6000000, framerate: fps, avc: { format: 'avc' } };
+    try {
+      const r = await VideoEncoder.isConfigSupported(c);
+      if (r && r.supported) { cfg = c; break; }
+    } catch (e) { /* coba kandidat berikutnya */ }
   }
+  if (!cfg) throw new Error('H.264 tidak didukung WebCodecs');
 
-  const palette = new Uint8Array(768);
-  boxes.forEach((b, i) => {
-    let r = 0, g = 0, bl = 0, n = 0;
-    for (let j = 0; j < b.list.length; j++) {
-      const k = b.list[j];
-      r += sr[k]; g += sg[k]; bl += sb[k]; n += cnt[k];
-    }
-    palette[i * 3] = Math.round(r / n);
-    palette[i * 3 + 1] = Math.round(g / n);
-    palette[i * 3 + 2] = Math.round(bl / n);
+  const muxer = new M.Muxer({
+    target: new M.ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H },
+    fastStart: 'in-memory'
   });
-  return { palette, size: boxes.length };
-}
+  let encErr = null;
+  const enc = new VideoEncoder({
+    output: function (chunk, meta) { muxer.addVideoChunk(chunk, meta); },
+    error: function (e) { encErr = e; }
+  });
+  enc.configure(cfg);
 
-function gifBuildLut(palette, size) {
-  const lut = new Uint8Array(32768);
-  for (let k = 0; k < 32768; k++) {
-    const r = (((k >> 10) & 31) << 3) + 4;
-    const g = (((k >> 5) & 31) << 3) + 4;
-    const b = ((k & 31) << 3) + 4;
-    let best = 0, bd = 1e9;
-    for (let c = 0; c < size; c++) {
-      const dr = r - palette[c * 3], dg = g - palette[c * 3 + 1], db = b - palette[c * 3 + 2];
-      const d = dr * dr + dg * dg + db * db;
-      if (d < bd) { bd = d; best = c; if (d === 0) break; }
+  try {
+    const canvas = drawFrame.canvas;
+    const dur = Math.round(1e6 / fps);
+    for (let i = 0; i < total; i++) {
+      if (encErr) throw encErr;
+      drawFrame(i);
+      const frame = new VideoFrame(canvas, { timestamp: i * dur, duration: dur });
+      enc.encode(frame, { keyFrame: i % fps === 0 });
+      frame.close();
+      while (enc.encodeQueueSize > 6) await new Promise(function (r) { setTimeout(r, 4); });
+      if (onProgress) onProgress((i + 1) / total);
+      await new Promise(function (r) { setTimeout(r, 0); });
     }
-    lut[k] = best;
+    await enc.flush();
+    if (encErr) throw encErr;
+    enc.close();
+  } catch (err) {
+    try { enc.close(); } catch (e) { /* abaikan */ }
+    throw err;
   }
-  return lut;
+  muxer.finalize();
+  return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), ext: 'mp4', mime: 'video/mp4' };
 }
 
-class GifSink {
-  constructor() { this.b = new Uint8Array(1 << 20); this.n = 0; }
-  ensure(k) {
-    if (this.n + k <= this.b.length) return;
-    let l = this.b.length * 2;
-    while (l < this.n + k) l *= 2;
-    const nb = new Uint8Array(l);
-    nb.set(this.b.subarray(0, this.n));
-    this.b = nb;
-  }
-  byte(v) { this.ensure(1); this.b[this.n++] = v; }
-  u16(v) { this.byte(v & 255); this.byte((v >> 8) & 255); }
-  str(s) { for (let i = 0; i < s.length; i++) this.byte(s.charCodeAt(i)); }
-  chunk(src, from, len) { this.ensure(len); this.b.set(src.subarray(from, from + len), this.n); this.n += len; }
-}
-
-const _gifDict = new Int32Array(4096 * 256);
-
-function gifLzw(pix, n, out) {
-  const dict = _gifDict;
-  dict.fill(-1);
-  let bitBuf = 0, bitCnt = 0, o = 0, codeSize = 9, next = 258;
-  const emit = c => {
-    bitBuf |= c << bitCnt;
-    bitCnt += codeSize;
-    while (bitCnt >= 8) {
-      out[o++] = bitBuf & 255;
-      bitBuf >>>= 8;
-      bitCnt -= 8;
+// Fallback: rekam kanvas secara real-time (6 detik). Hasil mp4 jika browser mendukung, selain itu webm.
+function phRecordFallback(drawFrame, fps, total, onProgress) {
+  return new Promise(function (resolve, reject) {
+    const canvas = drawFrame.canvas;
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+      reject(new Error('Browser tidak mendukung perekaman video'));
+      return;
     }
-  };
-  emit(256);
-  let prefix = pix[0];
-  for (let i = 1; i < n; i++) {
-    const k = pix[i];
-    const slot = (prefix << 8) | k;
-    const found = dict[slot];
-    if (found !== -1) {
-      prefix = found;
-    } else {
-      emit(prefix);
-      if (next < 4096) {
-        dict[slot] = next++;
-        if (next > (1 << codeSize) && codeSize < 12) codeSize++;
-      } else {
-        emit(256);
-        dict.fill(-1);
-        next = 258;
-        codeSize = 9;
-      }
-      prefix = k;
+    const mimes = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
+      'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mime = mimes.find(function (m) { return MediaRecorder.isTypeSupported(m); });
+    if (!mime) { reject(new Error('Format video tidak didukung browser')); return; }
+
+    const stream = canvas.captureStream(fps);
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+    const chunks = [];
+    const isMp4 = mime.indexOf('video/mp4') === 0;
+    const durMs = (total / fps) * 1000;
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onerror = function (e) { reject(e.error || new Error('MediaRecorder error')); };
+    rec.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      const type = isMp4 ? 'video/mp4' : 'video/webm';
+      resolve({ blob: new Blob(chunks, { type: type }), ext: isMp4 ? 'mp4' : 'webm', mime: type });
+    };
+
+    const t0 = performance.now();
+    let last = -1;
+    drawFrame(0);
+    rec.start();
+    (function loop() {
+      const el = performance.now() - t0;
+      if (el >= durMs) { rec.stop(); return; }
+      const f = Math.min(total - 1, Math.floor(el / (1000 / fps)));
+      if (f !== last) { last = f; drawFrame(f); }
+      if (onProgress) onProgress(el / durMs);
+      setTimeout(loop, 1000 / fps / 2);
+    })();
+  });
+}
+
+async function phEncodeVideo(drawFrame, W, H, fps, total, onProgress) {
+  if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
+    try {
+      return await phEncodeWebCodecs(drawFrame, W, H, fps, total, onProgress);
+    } catch (err) {
+      console.warn('WebCodecs gagal, beralih ke MediaRecorder:', err);
     }
   }
-  emit(prefix);
-  emit(257);
-  if (bitCnt > 0) out[o++] = bitBuf & 255;
-  return o;
+  return phRecordFallback(drawFrame, fps, total, onProgress);
 }
 
-// frames: Array RGBA ATAU fungsi (index) => RGBA. Mengembalikan Promise<Blob>.
-// Setiap frame hanya menyimpan area yang berubah (bounding box) supaya file kecil walau resolusi penuh.
-async function buildAnimatedGifBlob(frames, width, height, delayCs, onProgress) {
-  const count = Array.isArray(frames) ? frames.length : frames.count;
-  const getFrame = Array.isArray(frames) ? (i => frames[i]) : frames.get;
+// ==================== KARTU VIDEO (koordinat logis -> di-scale ke 1080 px) ====================
 
-  const samples = [];
-  [0, 0.25, 0.5, 0.75].forEach(q => samples.push(getFrame(Math.floor(count * q))));
-  const pal = gifMakePalette(samples);
-  const lut = gifBuildLut(pal.palette, pal.size);
-
-  const sink = new GifSink();
-  sink.str('GIF89a');
-  sink.u16(width);
-  sink.u16(height);
-  sink.byte(0xF7); sink.byte(0); sink.byte(0);
-  for (let i = 0; i < 768; i++) sink.byte(pal.palette[i]);
-  sink.byte(0x21); sink.byte(0xFF); sink.byte(0x0B);
-  sink.str('NETSCAPE2.0');
-  sink.byte(3); sink.byte(1); sink.byte(0); sink.byte(0); sink.byte(0);
-
-  const total = width * height;
-  const indexed = new Uint8Array(total);
-  const prev = new Uint8Array(total);
-  const crop = new Uint8Array(total);
-  const lzw = new Uint8Array(Math.ceil(total * 1.6) + 4096);
-
-  for (let f = 0; f < count; f++) {
-    const rgba = getFrame(f);
-    for (let p = 0, q = 0; p < total; p++, q += 4) {
-      indexed[p] = lut[((rgba[q] >> 3) << 10) | ((rgba[q + 1] >> 3) << 5) | (rgba[q + 2] >> 3)];
-    }
-
-    let x0 = 0, y0 = 0, x1 = width - 1, y1 = height - 1;
-    if (f > 0) {
-      x0 = width; y0 = height; x1 = -1; y1 = -1;
-      for (let y = 0; y < height; y++) {
-        const row = y * width;
-        for (let x = 0; x < width; x++) {
-          if (indexed[row + x] !== prev[row + x]) {
-            if (x < x0) x0 = x;
-            if (x > x1) x1 = x;
-            if (y < y0) y0 = y;
-            y1 = y;
-            if (y < y0) y0 = y;
-          }
-        }
-      }
-      if (x1 < 0) { x0 = 0; y0 = 0; x1 = 0; y1 = 0; }
-    }
-    prev.set(indexed);
-
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    let n = 0;
-    for (let y = y0; y <= y1; y++) {
-      const s = y * width + x0;
-      for (let x = 0; x < w; x++) crop[n++] = indexed[s + x];
-    }
-
-    sink.byte(0x21); sink.byte(0xF9); sink.byte(0x04);
-    sink.byte(0x04); // disposal 1 = biarkan frame sebelumnya
-    sink.u16(delayCs || 6);
-    sink.byte(0); sink.byte(0);
-    sink.byte(0x2C);
-    sink.u16(x0); sink.u16(y0); sink.u16(w); sink.u16(h);
-    sink.byte(0x00);
-    sink.byte(8);
-
-    const len = gifLzw(crop, n, lzw);
-    for (let off = 0; off < len; off += 255) {
-      const l = Math.min(255, len - off);
-      sink.byte(l);
-      sink.chunk(lzw, off, l);
-    }
-    sink.byte(0);
-
-    if (onProgress) onProgress((f + 1) / count);
-    await new Promise(r => setTimeout(r, 0));
-  }
-
-  sink.byte(0x3B);
-  return new Blob([sink.b.subarray(0, sink.n)], { type: 'image/gif' });
-}
-
-// ==================== KARTU GIF (koordinat logis -> di-scale ke 1080 px) ====================
-
-function wyFit(ctx, text, maxW) {
+function phFit(ctx, text, maxW) {
   let t = String(text);
   while (t.length > 3 && ctx.measureText(t).width > maxW) t = t.slice(0, -2);
   return t === String(text) ? t : t + '…';
 }
 
-function drawWyvernStreakCard(ctx, LW, LH, k, info, streak, phase, isStory) {
+function drawPhoenixStreakCard(ctx, LW, LH, k, info, streak, phase, isStory) {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   const accent = info.accent;
-  const spacing = px => { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
+  const spacing = function (px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; };
 
   ctx.fillStyle = '#0a0a0b';
   ctx.fillRect(0, 0, LW, LH);
 
-  // bingkai ganda + bintang sudut
+  const charY = isStory ? 262 : 200;
+  const glow = ctx.createRadialGradient(LW / 2, charY, 10, LW / 2, charY, LW * 0.62);
+  glow.addColorStop(0, accent + '30');
+  glow.addColorStop(1, accent + '00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, LW, LH);
+
+  // bara latar naik pelan (seamless)
+  for (let i = 0; i < 16; i++) {
+    const t = (phase + i / 16) % 1;
+    const x = 30 + ((i * 53) % 100) / 100 * (LW - 60) + Math.sin(t * PH_TAU + i) * 5;
+    const y = LH - t * LH;
+    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.6;
+    ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? accent : '#ff7b1c';
+    ctx.fillRect(x, y, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
+
   const pad = isStory ? 20 : 18;
   ctx.strokeStyle = accent;
   ctx.globalAlpha = 0.9;
   ctx.lineWidth = 2.5;
-  wyRoundRect(ctx, pad, pad, LW - pad * 2, LH - pad * 2, 26);
+  phRoundRect(ctx, pad, pad, LW - pad * 2, LH - pad * 2, 26);
   ctx.stroke();
   ctx.globalAlpha = 0.25;
   ctx.lineWidth = 1;
-  wyRoundRect(ctx, pad + 8, pad + 8, LW - (pad + 8) * 2, LH - (pad + 8) * 2, 20);
+  phRoundRect(ctx, pad + 8, pad + 8, LW - (pad + 8) * 2, LH - (pad + 8) * 2, 20);
   ctx.stroke();
   ctx.globalAlpha = 1;
   [[pad + 8, pad + 8], [LW - pad - 8, pad + 8], [pad + 8, LH - pad - 8], [LW - pad - 8, LH - pad - 8]]
-    .forEach(p => wySparkle(ctx, p[0], p[1], 5, accent, 0.9));
+    .forEach(function (p, i) {
+      phSparkle(ctx, p[0], p[1], 5, accent, 0.5 + 0.5 * Math.sin(PH_TAU * 2 * phase + i));
+    });
 
   ctx.textAlign = 'center';
   const topY = isStory ? 84 : 58;
   ctx.fillStyle = accent;
-  ctx.font = '800 14px ' + WY_FONT;
+  ctx.font = '800 14px ' + PH_FONT;
   spacing(2.5);
   ctx.fillText('DOMPETKU × MOLLY', LW / 2, topY);
   spacing(0);
 
   ctx.fillStyle = '#17171a';
-  wyRoundRect(ctx, LW / 2 - 70, topY + 12, 140, 24, 12);
+  phRoundRect(ctx, LW / 2 - 70, topY + 12, 140, 24, 12);
   ctx.fill();
   ctx.strokeStyle = accent;
   ctx.globalAlpha = 0.5;
@@ -4273,33 +4254,32 @@ function drawWyvernStreakCard(ctx, LW, LH, k, info, streak, phase, isStory) {
   ctx.stroke();
   ctx.globalAlpha = 1;
   ctx.fillStyle = accent;
-  ctx.font = '800 11px ' + WY_FONT;
+  ctx.font = '800 11px ' + PH_FONT;
   spacing(1.5);
   ctx.fillText('TAHAP ' + info.label, LW / 2, topY + 28);
   spacing(0);
 
-  drawWyvernEvolutionFrame(ctx, LW / 2, isStory ? 262 : 196, info.stage, phase, isStory ? 1.22 : 1.0);
+  drawPhoenixEvolutionFrame(ctx, LW / 2, charY, info.stage, phase, isStory ? 1.15 : 0.95);
 
   const baseY = isStory ? 410 : 312;
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 54px ' + WY_FONT;
+  ctx.font = '800 54px ' + PH_FONT;
   ctx.fillText(String(streak), LW / 2, baseY);
   ctx.fillStyle = accent;
-  ctx.font = '800 13px ' + WY_FONT;
+  ctx.font = '800 13px ' + PH_FONT;
   spacing(3);
   ctx.fillText('HARI STREAK', LW / 2, baseY + 24);
   spacing(0);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 16px ' + WY_FONT;
+  ctx.font = '800 16px ' + PH_FONT;
   ctx.fillText(info.title, LW / 2, baseY + 52);
 
   ctx.fillStyle = '#a1a1aa';
-  ctx.font = '600 12px ' + WY_FONT;
-  ctx.fillText(wyFit(ctx, (S.name || 'Pengguna') + ' · Workspace ' + S.workspace, LW - 90), LW / 2, baseY + 74);
+  ctx.font = '600 12px ' + PH_FONT;
+  ctx.fillText(phFit(ctx, (S.name || 'Pengguna') + ' · Workspace ' + S.workspace, LW - 90), LW / 2, baseY + 74);
   ctx.fillText(fmtDateId(getWibToday()), LW / 2, baseY + 91);
 
-  // bar menuju evolusi berikutnya
   const thresholds = [0, 7, 14, 30];
   const barY = baseY + 106;
   const barW = 180;
@@ -4307,15 +4287,15 @@ function drawWyvernStreakCard(ctx, LW, LH, k, info, streak, phase, isStory) {
     ? Math.max(0, Math.min(1, (streak - thresholds[info.stage]) / (info.nextTarget - thresholds[info.stage])))
     : 1;
   ctx.fillStyle = '#212125';
-  wyRoundRect(ctx, LW / 2 - barW / 2, barY, barW, 8, 4);
+  phRoundRect(ctx, LW / 2 - barW / 2, barY, barW, 8, 4);
   ctx.fill();
   if (pct > 0) {
     ctx.fillStyle = accent;
-    wyRoundRect(ctx, LW / 2 - barW / 2, barY, Math.max(8, barW * pct), 8, 4);
+    phRoundRect(ctx, LW / 2 - barW / 2, barY, Math.max(8, barW * pct), 8, 4);
     ctx.fill();
   }
   ctx.fillStyle = '#a1a1aa';
-  ctx.font = '600 11px ' + WY_FONT;
+  ctx.font = '600 11px ' + PH_FONT;
   ctx.fillText(
     info.nextTarget ? (info.nextTarget - streak) + ' hari lagi menuju evolusi berikutnya' : 'Evolusi tertinggi tercapai',
     LW / 2, barY + 25
@@ -4324,16 +4304,16 @@ function drawWyvernStreakCard(ctx, LW, LH, k, info, streak, phase, isStory) {
   const footerY = isStory ? LH - 80 : LH - 54;
   const footerH = isStory ? 34 : 30;
   ctx.fillStyle = '#17171a';
-  wyRoundRect(ctx, 42, footerY, LW - 84, footerH, footerH / 2);
+  phRoundRect(ctx, 42, footerY, LW - 84, footerH, footerH / 2);
   ctx.fill();
   ctx.fillStyle = '#ccff00';
-  ctx.font = '700 11px ' + WY_FONT;
+  ctx.font = '700 11px ' + PH_FONT;
   ctx.fillText('Konsisten Mencatat, Bebas Finansial', LW / 2, footerY + footerH / 2 + 4);
 }
 
-let _streakGifCache = null;
+let _streakVideoCache = null;
 
-async function generateStreakGifAsset(format, onProgress) {
+async function generateStreakVideoAsset(format, onProgress) {
   const isStory = (format || S.streakFormat || 'story') === 'story';
   const LW = isStory ? 360 : 400;   // 9:16 -> 1080x1920, 4:5 -> 1080x1350
   const LH = isStory ? 640 : 500;
@@ -4344,28 +4324,27 @@ async function generateStreakGifAsset(format, onProgress) {
   const streak = Number((S.dash && S.dash.streak) || 0);
   const info = getStreakStageInfo(streak);
   const key = [isStory ? 's' : 'f', streak, getWibToday(), S.name, S.workspace].join('|');
-  if (_streakGifCache && _streakGifCache.key === key) return _streakGifCache.asset;
+  if (_streakVideoCache && _streakVideoCache.key === key) return _streakVideoCache.asset;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  const ctx = canvas.getContext('2d');
 
-  const total = 20;
-  const getFrame = i => {
-    drawWyvernStreakCard(ctx, LW, LH, k, info, streak, i / total, isStory);
-    return ctx.getImageData(0, 0, W, H).data;
+  // frame i -> phase = (i mod 60)/60  => 3 siklus identik, ujung & awal menyatu
+  const drawFrame = function (i) {
+    drawPhoenixStreakCard(ctx, LW, LH, k, info, streak, (i % PH_VIDEO_CYCLE) / PH_VIDEO_CYCLE, isStory);
   };
+  drawFrame.canvas = canvas;
 
-  const blob = await buildAnimatedGifBlob({ count: total, get: getFrame }, W, H, 6, onProgress);
-  const ratioTag = isStory ? 'IG_Story_9x16' : 'IG_Feed_4x5';
-  const filename = 'DompetKu_Wyvern_' + info.key + '_' + ratioTag + '_' + getWibToday() + '.gif';
-  const asset = { blob: blob, filename: filename, info: info, isStory: isStory };
-  _streakGifCache = { key: key, asset: asset };
+  const res = await phEncodeVideo(drawFrame, W, H, PH_VIDEO_FPS, PH_VIDEO_FRAMES, onProgress);
+  const ratioTag = isStory ? 'IG_Story_Reels_9x16' : 'IG_Feed_4x5';
+  const filename = 'DompetKu_Phoenix_' + info.key + '_' + ratioTag + '_' + getWibToday() + '.' + res.ext;
+  const asset = { blob: res.blob, filename: filename, info: info, isStory: isStory, mime: res.mime };
+  _streakVideoCache = { key: key, asset: asset };
   return asset;
 }
+const generateStreakGifAsset = generateStreakVideoAsset; // alias lama
 
 function triggerDownloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -4375,32 +4354,33 @@ function triggerDownloadBlob(blob, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2500);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2500);
 }
 
-function wySetBtnProgress(btn, label, p) {
+function phSetBtnProgress(btn, label, p) {
   if (!btn) return;
   const sp = btn.querySelector('span');
   if (sp) sp.textContent = label ? label + ' ' + Math.round(p * 100) + '%' : sp.dataset.orig;
 }
 
+// Nama fungsi dipertahankan agar dispatcher data-act lama tetap bekerja
 async function exportStreakCardGif() {
   const fmt = S.streakFormat || 'story';
   const btn = document.getElementById('btn-export-gif');
   const sp = btn && btn.querySelector('span');
   if (sp) sp.dataset.orig = sp.textContent;
   if (btn) btn.disabled = true;
-  toast('Merender GIF Wyvern ' + (fmt === 'story' ? 'IG Stories (9:16)' : 'IG Feed (4:5)') + ' 1080 px…');
+  toast('Merender video loop Phoenix ' + (fmt === 'story' ? 'IG Stories / Reels (9:16)' : 'IG Feed (4:5)') + ' 1080 px…');
   try {
-    await new Promise(r => setTimeout(r, 40));
-    const asset = await generateStreakGifAsset(fmt, p => wySetBtnProgress(btn, 'Merender', p));
+    await new Promise(function (r) { setTimeout(r, 40); });
+    const asset = await generateStreakVideoAsset(fmt, function (p) { phSetBtnProgress(btn, 'Merender', p); });
     triggerDownloadBlob(asset.blob, asset.filename);
-    toast('GIF Wyvern berhasil diunduh!');
+    toast('Video loop Phoenix berhasil diunduh!');
   } catch (err) {
-    toast('Gagal membuat GIF: ' + (err && err.message ? err.message : err), 'error');
+    toast('Gagal membuat video: ' + (err && err.message ? err.message : err), 'error');
   } finally {
     if (btn) btn.disabled = false;
-    wySetBtnProgress(btn, null);
+    phSetBtnProgress(btn, null);
   }
 }
 
@@ -4410,31 +4390,31 @@ async function shareStreakToInstagram() {
   const sp = btn && btn.querySelector('span');
   if (sp) sp.dataset.orig = sp.textContent;
   if (btn) btn.disabled = true;
-  toast('Menyiapkan GIF Wyvern untuk Instagram…');
+  toast('Menyiapkan video loop Phoenix untuk dibagikan…');
   try {
-    await new Promise(r => setTimeout(r, 40));
-    const asset = await generateStreakGifAsset(fmt, p => wySetBtnProgress(btn, 'Merender', p));
+    await new Promise(function (r) { setTimeout(r, 40); });
+    const asset = await generateStreakVideoAsset(fmt, function (p) { phSetBtnProgress(btn, 'Merender', p); });
     const streak = Number((S.dash && S.dash.streak) || 0);
     const shareText = '🔥 ' + streak + ' Hari Streak di DompetKu × Molly (' + asset.info.title + ')!';
-    const file = new File([asset.blob], asset.filename, { type: 'image/gif' });
+    const file = new File([asset.blob], asset.filename, { type: asset.mime });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'Molly Wyvern Streak', text: shareText });
+        await navigator.share({ files: [file], title: 'Molly Phoenix Streak', text: shareText });
         toast('Berhasil dibagikan!');
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (err && err.name === 'NotAllowedError') {
           // render lama membuat izin gesture kedaluwarsa; hasil sudah di-cache, tap kedua instan
-          toast('GIF sudah siap. Tekan tombol Share sekali lagi.');
+          toast('Video sudah siap. Tekan tombol Share sekali lagi.');
           return;
         }
         throw err;
       }
     } else {
       triggerDownloadBlob(asset.blob, asset.filename);
-      toast('GIF tersimpan! Membuka Instagram…');
-      setTimeout(() => {
+      toast('Video tersimpan! Membuka Instagram…');
+      setTimeout(function () {
         window.open(asset.isStory ? 'instagram://story-camera' : 'https://www.instagram.com/', '_blank');
       }, 700);
     }
@@ -4442,7 +4422,7 @@ async function shareStreakToInstagram() {
     toast('Gagal membagikan ke Instagram', 'error');
   } finally {
     if (btn) btn.disabled = false;
-    wySetBtnProgress(btn, null);
+    phSetBtnProgress(btn, null);
   }
 }
 	// ============================ VIEW 8: PENGATURAN (SETTINGS) ============================
@@ -4792,6 +4772,8 @@ async function saveTransactionFromOverlay(keepOpen) {
     return toast((res && res.message) || 'Gagal menyimpan transaksi', 'error');
   }
 
+recordUnifiedStreakActivity();
+invalidateAnaCache();
   if (keepOpen && !S.addState.editId) {
     S.addState.expr = '0';
     S.addState.desc = '';
@@ -5346,7 +5328,25 @@ document.addEventListener('click', async e => {
   const act = target.getAttribute('data-act');
 
   switch (act) {
-		case 'set-streak-fmt':
+	case 'ask-molly-report':
+      bedahRadarViaMolly();
+      break;
+	
+	// === BLOK 3B: TEMPEL DI DALAM switch (act) ===
+    case 'set-streak-fmt': {
+      const fmtEl = e.target.closest('[data-fmt]');
+      S.streakFormat = (fmtEl && fmtEl.dataset.fmt) || 'story';
+      renderStreak();
+      if (window.lucide) lucide.createIcons();
+      break;
+    }
+    case 'share-streak-ig':
+      shareStreakToInstagram();
+      break;
+    case 'export-streak-gif':
+      exportStreakCardGif();
+      break;
+	case 'set-streak-fmt':
       S.streakFormat = target.getAttribute('data-fmt') || 'story';
       renderStreak();
       refreshIcons();
@@ -5543,11 +5543,11 @@ document.addEventListener('click', async e => {
       break;
 
     // Reports & Calendar
-    case 'month-prev':
-      changeMonth(-1);
+	case 'month-prev':
+      handleFastMonthSwitch(-1);
       break;
     case 'month-next':
-      changeMonth(1);
+      handleFastMonthSwitch(1);
       break;
     case 'chart-range':
       S.chartRange = Number(target.getAttribute('data-range')) || 6;
@@ -6176,6 +6176,129 @@ let dkNotifState = JSON.parse(localStorage.getItem('dk_notif_state_v1') || 'null
   monitoredApps: ['bca', 'mandiri', 'seabank', 'gopay', 'dana', 'ovo']
 };
 
+	function fmtRpDot(n) {
+  const num = Math.round(Number(n) || 0);
+  return 'Rp ' + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+	// === PERCEPATAN GANTI BULAN LAPORAN (S.ym & ana) ===
+S.anaCache = S.anaCache || {};
+
+function shiftReportYm(ym, delta) {
+  const base = /^\d{4}-\d{2}$/.test(String(ym || '')) ? String(ym) : getWibToday().slice(0, 7);
+  const parts = base.split('-').map(Number);
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1 + delta, 1));
+  return dt.toISOString().slice(0, 7);
+}
+
+function getAnaCacheKey(ym) {
+  return String(S.workspace || 'personal') + '__' + String(ym || S.ym || '');
+}
+
+function getCachedAna(ym) {
+  const k = getAnaCacheKey(ym);
+  if (S.anaCache[k]) return S.anaCache[k];
+  try {
+    const raw = sessionStorage.getItem('dk_ana_' + k);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      S.anaCache[k] = parsed;
+      return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function setCachedAna(ym, anaObj) {
+  if (!ym || !anaObj) return;
+  const k = getAnaCacheKey(ym);
+  S.anaCache[k] = anaObj;
+  try {
+    sessionStorage.setItem('dk_ana_' + k, JSON.stringify(anaObj));
+  } catch (e) {}
+}
+
+// Panggil fungsi ini saat transaksi baru disimpan / diedit / dihapus agar cache laporan diperbarui
+function invalidateAnaCache(ym) {
+  if (ym) {
+    const k = getAnaCacheKey(ym);
+    delete S.anaCache[k];
+    try { sessionStorage.removeItem('dk_ana_' + k); } catch (e) {}
+    return;
+  }
+  S.anaCache = {};
+  try {
+    Object.keys(sessionStorage).forEach(function (k) {
+      if (k.indexOf('dk_ana_') === 0) sessionStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+function handleFastMonthSwitch(delta) {
+  const nextYm = shiftReportYm(S.ym, delta);
+  S.ym = nextYm;
+  haptic(10);
+
+  const cached = getCachedAna(nextYm);
+  if (cached) {
+    S.analytics = cached;
+    renderReports();
+    refreshIcons();
+    prefetchAdjacentMonths(nextYm);
+    return;
+  }
+
+  if (S.analytics) {
+    S.analytics = Object.assign({}, S.analytics, { monthLabel: getMonthLabel(nextYm) });
+    renderReports();
+    refreshIcons();
+  }
+
+  loadDashboard(false);
+  loadReportsData();
+}
+
+function prefetchAdjacentMonths(centerYm) {
+  const targets = [shiftReportYm(centerYm, -1), shiftReportYm(centerYm, 1)];
+  targets.forEach(function (ym) {
+    if (getCachedAna(ym)) return;
+    api('webGetAnalytics', [ym]).then(function (res) {
+      if (res && res.success) setCachedAna(ym, res);
+    }).catch(function () {});
+  });
+}
+
+function bedahRadarViaMolly() {
+  const rep = S.analytics || S.dash || {};
+  const ws = S.workspace || 'Personal';
+  const periode = S.ym || getWibToday().slice(0, 7);
+
+  const inc = Number(rep.totalIn || (S.dash && S.dash.monthIn) || 0);
+  const exp = Number(rep.totalOut || (S.dash && S.dash.monthOut) || 0);
+  const bal = inc - exp;
+  const saveRate = inc > 0 ? Math.max(0, Math.round((bal / inc) * 100)) : 0;
+
+  let topCatText = '-';
+  const cats = rep.categories || [];
+  if (Array.isArray(cats) && cats.length) {
+    topCatText = cats.slice(0, 3).map(function (c) {
+      return (c.category || 'Lainnya') + ' (' + fmtRpDot(c.amount || 0) + ')';
+    }).join(', ');
+  }
+
+  const promptMolly =
+    'Bedah Deep AI Insights Radar workspace ' + ws + ' (periode ' + periode + '):\n' +
+    '• Pemasukan: ' + fmtRpDot(inc) + '\n' +
+    '• Pengeluaran: ' + fmtRpDot(exp) + '\n' +
+    '• Arus Bersih: ' + fmtRpDot(bal) + ' (Rasio tabungan: ' + saveRate + '%)\n' +
+    '• Pos pengeluaran terbesar: ' + topCatText + '\n' +
+    'Tolong analisis pos paling boros dan beri 3 langkah konkret untuk menghemat minggu ini.';
+
+  goView('molly');
+  setTimeout(function () {
+    sendMollyMessage(promptMolly);
+  }, 120);
+}
+	
 function openDkNotifScreen() {
   const el = document.getElementById('dkNotifScreen');
   if (!el) return;
@@ -6440,12 +6563,14 @@ function copyInviteCode(ws) {
 }
 
 // ================= KOLEKSI 15 LENCANA & PAJANG 3 LENCANA =================
+// === BLOK 2: UPDATE DK_BADGES_CATALOG ===
+
 const DK_BADGES_CATALOG = [
   { id: 'first_tx', icon: '🌱', title: 'Langkah Pertama' },
-  { id: 'streak_3', icon: '🥚', title: 'Penjaga Telur' },
-  { id: 'streak_7', icon: '🐣', title: 'Wyvern Menetas' },
-  { id: 'streak_14', icon: '🐉', title: 'Wyvern Muda' },
-  { id: 'streak_30', icon: '👑', title: 'Wyvern Sovereign' },
+  { id: 'streak_3', icon: '🥚', title: 'Phoenix Ember Egg' },
+  { id: 'streak_7', icon: '🐣', title: 'Hatchling Phoenix' },
+  { id: 'streak_14', icon: '🔥', title: 'Crystal Phoenix' },
+  { id: 'streak_30', icon: '👑', title: 'Astral Sovereign Phoenix' },
   { id: 'saver_20', icon: '💰', title: 'Penabung Disiplin' },
   { id: 'budget_hero', icon: '🛡️', title: 'Pahlawan Budget' },
   { id: 'multi_wallet', icon: '💳', title: 'Kolektor Dompet' },
@@ -6500,6 +6625,110 @@ function togglePinDkBadge(id) {
   localStorage.setItem('dk_pinned_badges_v1', JSON.stringify(dkPinnedBadges));
   renderDkBadgesUI();
   if (typeof api === 'function') api('webSaveBadgesAndBio', [{ pinnedBadges: dkPinnedBadges }]).catch(() => {});
+}
+
+// === BLOK 4A: PENYATUAN STREAK LINTAS WORKSPACE ===
+
+function phPrevDateStr(ymd) {
+  const p = String(ymd || '').split('-').map(Number);
+  if (p.length !== 3) return '';
+  const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 1));
+  return dt.toISOString().slice(0, 10);
+}
+
+function getUnifiedStreakStoreKey() {
+  const uid = (S && (S.uid || S.name)) || 'default';
+  return 'dk_unified_streak_v1_' + String(uid).toLowerCase().trim();
+}
+
+function readUnifiedStreakStore() {
+  try {
+    const raw = localStorage.getItem(getUnifiedStreakStoreKey());
+    if (!raw) return { streak: 0, lastDate: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      streak: Math.max(0, Number(parsed.streak) || 0),
+      lastDate: String(parsed.lastDate || '')
+    };
+  } catch (e) {
+    return { streak: 0, lastDate: '' };
+  }
+}
+
+function writeUnifiedStreakStore(streak, lastDate) {
+  try {
+    localStorage.setItem(getUnifiedStreakStoreKey(), JSON.stringify({
+      streak: Math.max(0, Number(streak) || 0),
+      lastDate: String(lastDate || ''),
+      updatedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function syncUnifiedStreak(incomingStreak, extraDates) {
+  const today = getWibToday();
+  const yesterday = phPrevDateStr(today);
+  const store = readUnifiedStreakStore();
+
+  let validStored = 0;
+  if (store.lastDate === today || store.lastDate === yesterday) {
+    validStored = store.streak;
+  }
+
+  let calcFromDates = 0;
+  const txPool = []
+    .concat(Array.isArray(extraDates) ? extraDates : [])
+    .concat(Array.isArray(S.allTx) ? S.allTx.map(function (t) { return t.date; }) : [])
+    .concat(S.dash && Array.isArray(S.dash.recent) ? S.dash.recent.map(function (t) { return t.date; }) : []);
+
+  const dateSet = new Set(
+    txPool
+      .map(function (d) { return String(d || '').slice(0, 10); })
+      .filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); })
+  );
+
+  let cursor = dateSet.has(today) ? today : (dateSet.has(yesterday) ? yesterday : '');
+  while (cursor && dateSet.has(cursor)) {
+    calcFromDates++;
+    cursor = phPrevDateStr(cursor);
+  }
+
+  const serverStreak = Math.max(0, Number(incomingStreak) || 0);
+  const unified = Math.max(validStored, serverStreak, calcFromDates);
+  const effectiveDate = dateSet.has(today)
+    ? today
+    : (store.lastDate === today ? today : (unified > 0 ? (store.lastDate || yesterday) : ''));
+
+  if (!S.dash) S.dash = {};
+  S.dash.streak = unified;
+  S.unifiedStreak = unified;
+
+  if (unified > 0) {
+    writeUnifiedStreakStore(unified, effectiveDate);
+  }
+  return unified;
+}
+
+function recordUnifiedStreakActivity() {
+  const today = getWibToday();
+  const yesterday = phPrevDateStr(today);
+  const store = readUnifiedStreakStore();
+  let nextStreak = Math.max(1, Number((S.dash && S.dash.streak) || 0));
+
+  if (store.lastDate === today) {
+    nextStreak = Math.max(nextStreak, store.streak, 1);
+  } else if (store.lastDate === yesterday) {
+    nextStreak = Math.max(nextStreak, store.streak + 1);
+  } else {
+    nextStreak = Math.max(nextStreak, 1);
+  }
+
+  if (!S.dash) S.dash = {};
+  S.dash.streak = nextStreak;
+  S.unifiedStreak = nextStreak;
+  writeUnifiedStreakStore(nextStreak, today);
+  _streakVideoCache = null;
+  return nextStreak;
 }
 </script>
 </body>
