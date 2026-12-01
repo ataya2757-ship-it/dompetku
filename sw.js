@@ -8,7 +8,7 @@
  * ============================================================================
  */
 
-const CACHE_NAME = 'dompetku-savvr-shell-v4.0.1';
+const CACHE_NAME = 'dompetku-savvr-shell-v4.1.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
