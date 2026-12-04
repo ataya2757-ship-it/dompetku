@@ -1142,7 +1142,9 @@ const LS_KEYS = {
   UNIFIED_STREAK: 'dk_unified_streak_v1',
   NOTIF_PREFS: 'dk_notif_prefs_v1',
   PINNED_BADGES: 'dk_pinned_badges_v1',
-  PIN_HASH: 'dk_pin_hash_v3'
+  PIN_HASH: 'dk_pin_hash_v3',
+  OFFLINE_QUEUE: 'dk_offline_queue_v1',
+  DEMO_MODE: 'dk_demo_mode_v1'
 };
 
 const DEFAULT_PREFS = {
@@ -1183,6 +1185,9 @@ const S = {
   pinBuffer: '',
   pinMode: 'unlock', // 'unlock' | 'setup_1' | 'setup_2'
   pinTemp: '',
+  demoMode: localStorage.getItem(LS_KEYS.DEMO_MODE) === '1',
+  offlineQueue: safeJsonParse(localStorage.getItem(LS_KEYS.OFFLINE_QUEUE), []),
+  savingTx: false,
   authTab: 'login',  // 'login' | 'setup' | 'restore'
   addState: {
     open: false,
@@ -1629,6 +1634,120 @@ function handleApiEnvelope(res, resolve) {
   resolve(res);
 }
 
+// ============================ DEMO MODE & OFFLINE QUEUE ============================
+
+function createDemoDashboard() {
+  const ym = S.ym || getWibToday().slice(0, 7);
+  const today = getWibToday();
+  return {
+    success: true,
+    workspace: S.workspace,
+    name: 'Tamu Demo',
+    sheetUrl: '',
+    cycleDay: 1,
+    budgetWarn: true,
+    hasCustomGeminiKey: false,
+    ym: ym,
+    monthLabel: getMonthLabel(ym),
+    totalBalance: 4850000,
+    monthIn: 6500000,
+    monthOut: 1650000,
+    prevMonthNet: 4100000,
+    streak: 5,
+    wallets: ['Tunai', 'BCA', 'GoPay'],
+    walletBalances: { Tunai: 350000, BCA: 3850000, GoPay: 650000 },
+    walletMonthly: { Tunai: { in: 0, out: 150000 }, BCA: { in: 6500000, out: 1100000 }, GoPay: { in: 0, out: 400000 } },
+    walletTypes: { Tunai: 'cash', BCA: 'bank', GoPay: 'ewallet' },
+    walletIcons: { Tunai: '💵', BCA: '🏦', GoPay: '📱' },
+    categories: ['Makanan', 'Transport', 'Belanja', 'Tagihan', 'Gaji', 'Investasi', 'Lainnya'],
+    categoryIcons: { Makanan: '🍔', Transport: '🚗', Belanja: '🛍️', Tagihan: '📄', Gaji: '💰', Investasi: '📈', Lainnya: '📦' },
+    budgets: {
+      Makanan: { category: 'Makanan', limit: 1500000, spent: 620000, type: 'Pengeluaran' },
+      Transport: { category: 'Transport', limit: 500000, spent: 180000, type: 'Pengeluaran' }
+    },
+    goals: [{ id: 'gl_demo_1', name: 'Dana Darurat', target: 15000000, saved: 5200000 }],
+    debts: [{ id: 'db_demo_1', kind: 'receivable', name: 'Raka (Talangan)', amount: 150000, dueDate: today, status: 'aktif' }],
+    assets: [{ id: 'as_demo_1', name: 'Reksadana Pasar Uang', value: 8500000, assetType: 'Investasi' }],
+    recurrings: [{ id: 'rc_demo_1', name: 'Internet WiFi', type: 'Pengeluaran', dayOfMonth: 10, category: 'Tagihan', wallet: 'BCA', amount: 350000 }],
+    evaluationNote: '',
+    recent: [
+      { id: 'tx_d1', date: today, type: 'Pengeluaran', category: 'Makanan', wallet: 'GoPay', amount: 38000, desc: 'Kopi & Sarapan' },
+      { id: 'tx_d2', date: today, type: 'Pengeluaran', category: 'Transport', wallet: 'Tunai', amount: 15000, desc: 'Parkir & Tol' },
+      { id: 'tx_d3', date: ym + '-01', type: 'Pemasukan', category: 'Gaji', wallet: 'BCA', amount: 6500000, desc: 'Gaji Bulanan' }
+    ]
+  };
+}
+
+function enterDemoMode() {
+  S.demoMode = true;
+  S.name = 'Tamu Demo';
+  localStorage.setItem(LS_KEYS.DEMO_MODE, '1');
+  S.dash = createDemoDashboard();
+  toast('Mode Demo aktif! Data disimpan sementara di perangkat.');
+  enterMainApp();
+}
+
+function exitDemoMode() {
+  S.demoMode = false;
+  localStorage.removeItem(LS_KEYS.DEMO_MODE);
+  S.dash = null;
+  S.token = '';
+  localStorage.removeItem(LS_KEYS.TOKEN);
+  S.authTab = 'setup';
+  showAuthScreen();
+}
+
+function saveOfflineQueue() {
+  localStorage.setItem(LS_KEYS.OFFLINE_QUEUE, JSON.stringify(S.offlineQueue || []));
+}
+
+function enqueueOfflineTx(payload) {
+  if (!Array.isArray(S.offlineQueue)) S.offlineQueue = [];
+  const item = Object.assign({}, payload, {
+    cid: payload.cid || ('off_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)),
+    workspace: S.workspace,
+    queuedAt: new Date().toISOString()
+  });
+  S.offlineQueue.push(item);
+  saveOfflineQueue();
+  return item;
+}
+
+async function flushOfflineQueue(silent) {
+  if (S.demoMode || !Array.isArray(S.offlineQueue) || S.offlineQueue.length === 0) return 0;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
+
+  const remaining = [];
+  let synced = 0;
+  for (let i = 0; i < S.offlineQueue.length; i++) {
+    const item = S.offlineQueue[i];
+    const prevWs = S.workspace;
+    if (item.workspace) S.workspace = item.workspace;
+    const res = await api('webSaveStructuredTransaction', [item], { retries: 0, timeoutMs: 12000 });
+    S.workspace = prevWs;
+    if (res && res.success) {
+      synced++;
+    } else {
+      remaining.push(item);
+    }
+  }
+  S.offlineQueue = remaining;
+  saveOfflineQueue();
+  if (synced > 0) {
+    invalidateAnaCache();
+    if (!silent) toast(synced + ' transaksi offline berhasil disinkronkan!');
+    if (S.view === 'home' || S.view === 'tx') {
+      loadDashboard(false);
+    }
+  }
+  return synced;
+}
+
+window.addEventListener('online', () => {
+  flushOfflineQueue(false);
+});
+
+
 // ============================ SERVICE WORKER & BOOT ============================
 
 function registerPwaSw() {
@@ -1666,6 +1785,12 @@ async function bootApp() {
 }
 
 async function continueBootAfterPin(quickParam) {
+  if (S.demoMode) {
+    if (!S.dash) S.dash = createDemoDashboard();
+    enterMainApp(quickParam);
+    return;
+  }
+
   if (!S.apiUrl) {
     S.authTab = 'setup';
     showAuthScreen();
@@ -1884,6 +2009,9 @@ function renderAuth() {
       '</div>' +
       tabsHtml +
       '<div class="bg-bgCard/70 border border-white/10 rounded-3xl p-5">' + formHtml + '</div>' +
+      '<button data-act="enter-demo" class="w-full mt-3 py-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-extrabold text-lime flex items-center justify-center gap-2 active:scale-95 transition">' +
+        '<i data-lucide="play-circle" class="w-4 h-4"></i><span>Coba Mode Demo (Tanpa Setup)</span>' +
+      '</button>' +
       '<div class="mt-5 p-4 rounded-2xl bg-bgCard border border-white/5 flex items-center justify-between">' +
         '<div>' +
           '<p class="text-[10px] font-bold text-textGray uppercase">ID Perangkat Anda</p>' +
@@ -2100,6 +2228,14 @@ function renderCurrentView() {
 }
 
 async function loadDashboard(fetchAll) {
+  if (S.demoMode) {
+    if (!S.dash) S.dash = createDemoDashboard();
+    renderCurrentView();
+    return S.dash;
+  }
+  if (S.offlineQueue && S.offlineQueue.length > 0 && navigator.onLine !== false) {
+    flushOfflineQueue(true).catch(() => {});
+  }
   const res = await api('webGetDashboard', [Boolean(fetchAll), S.ym]);
   if (!res || !res.success) {
     if (res && res.message && !S.dash) {
@@ -2294,6 +2430,49 @@ function renderHome() {
       '</div>';
   }
 
+
+  const demoBannerHtml = S.demoMode
+    ? '<div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">' +
+        '<div><p class="text-xs font-extrabold text-amber-900">Mode Demo Lokal</p><p class="text-[10px] text-amber-700">Data belum tersinkron ke Google Sheet</p></div>' +
+        '<button data-act="exit-demo" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[10px] font-extrabold shrink-0">Hubungkan Sheet</button>' +
+      '</div>'
+    : '';
+
+  const qLen = Array.isArray(S.offlineQueue) ? S.offlineQueue.length : 0;
+  const offlineQueueHtml = qLen > 0
+    ? '<div class="mb-3 p-3 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-2">' +
+        '<div><p class="text-xs font-extrabold text-sky-900">⏳ ' + qLen + ' Transaksi Menunggu Sinkronisasi</p><p class="text-[10px] text-sky-700">Akan otomatis terkirim saat online</p></div>' +
+        '<button data-act="flush-offline" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[10px] font-extrabold shrink-0">Sinkronkan</button>' +
+      '</div>'
+    : '';
+
+  const todayNum = Number(getWibToday().slice(8, 10));
+  const todayIso = getWibToday();
+  const dueRecs = (d.recurrings || []).filter(r => {
+    const diff = Number(r.dayOfMonth) - todayNum;
+    return diff >= 0 && diff <= 3;
+  });
+  const dueDebts = (d.debts || []).filter(db => db.dueDate && db.dueDate >= todayIso && ((new Date(db.dueDate) - new Date(todayIso)) / 86400000) <= 3);
+  let reminderHtml = '';
+  if (dueRecs.length > 0 || dueDebts.length > 0) {
+    const items = dueRecs.map(r =>
+      '<div class="flex items-center justify-between text-[11px] py-1">' +
+        '<span class="font-bold text-amber-900">🔁 ' + esc(r.name || r.category) + ' (Tgl ' + esc(r.dayOfMonth) + ')</span>' +
+        '<span class="font-extrabold text-black tabular-nums">' + fmtRp(r.amount) + '</span>' +
+      '</div>'
+    ).concat(dueDebts.map(db =>
+      '<div class="flex items-center justify-between text-[11px] py-1">' +
+        '<span class="font-bold text-rose-800">⏰ ' + (db.kind === 'debt' ? 'Hutang' : 'Piutang') + ' ' + esc(db.name || db.person) + ' (' + fmtDateId(db.dueDate) + ')</span>' +
+        '<span class="font-extrabold text-black tabular-nums">' + fmtRp(db.amount) + '</span>' +
+      '</div>'
+    )).join('');
+    reminderHtml =
+      '<div class="mb-4 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200">' +
+        '<p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 mb-1">Pengingat Jatuh Tempo</p>' +
+        items +
+      '</div>';
+  }
+
   const recentList = (d.recent || []).slice(0, 15);
   let txListHtml = '';
   if (!S.dash && recentList.length === 0) {
@@ -2395,6 +2574,9 @@ function renderHome() {
 
     '<div class="bottom-sheet">' +
       '<div class="sheet-grabber"></div>' +
+      demoBannerHtml +
+      offlineQueueHtml +
+      reminderHtml +
       budgetHtml +
       '<div class="flex items-center justify-between mb-3">' +
         '<div>' +
@@ -2470,8 +2652,9 @@ function renderWallets() {
   const activeMon = (d.walletMonthly && d.walletMonthly[activeWallet]) || { in: 0, out: 0 };
 
   const totalAssets = (d.assets || []).reduce((acc, a) => acc + (Number(a.value) || 0), 0);
+  const totalGoalSaved = (d.goals || []).reduce((acc, g) => acc + (Number(g.saved) || 0), 0);
   const totalDebts = (d.debts || []).filter(x => x.kind === 'debt').reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
-  const netWorth = (Number(d.totalBalance) || 0) + totalAssets - totalDebts;
+  const netWorth = (Number(d.totalBalance) || 0) + totalAssets + totalGoalSaved - totalDebts;
 
   const cardsHtml = wallets.map((wName, idx) => {
     const isSel = idx === S.activeWalletIdx;
@@ -2646,7 +2829,7 @@ function renderAllTx() {
           '</button>' +
           '<div>' +
             '<h1 class="text-base font-extrabold text-black">Riwayat Transaksi</h1>' +
-            '<p class="text-[11px] text-gray-500">' + filtered.length + ' transaksi ditampilkan</p>' +
+            '<p id="tx-count-lbl" class="text-[11px] text-gray-500">' + filtered.length + ' transaksi ditampilkan</p>' +
           '</div>' +
         '</div>' +
         '<div class="flex items-center gap-1.5">' +
@@ -2668,20 +2851,50 @@ function renderAllTx() {
             (fType === tp ? 'bg-black text-white' : 'bg-gray-100 text-gray-600') + '">' + lbl + '</button>';
         }).join('') +
       '</div>' +
-      bulkBarHtml +
+      '<div id="tx-bulk-bar">' + bulkBarHtml + '</div>' +
     '</div>' +
-    '<div class="flex-1 overflow-y-auto px-5 pt-4 pb-16">' + listHtml + '</div>';
+    '<div id="tx-list-container" class="flex-1 overflow-y-auto px-5 pt-4 pb-16">' + listHtml + '</div>';
 }
 
 function updateTxSearch(val) {
   S.txFilter.q = val;
-  renderAllTx();
-  refreshIcons();
-  const inp = document.getElementById('tx-search-inp');
-  if (inp) {
-    inp.focus();
-    inp.setSelectionRange(inp.value.length, inp.value.length);
+  const listEl = document.getElementById('tx-list-container');
+  const countEl = document.getElementById('tx-count-lbl');
+  if (!listEl) {
+    renderAllTx();
+    refreshIcons();
+    return;
   }
+  const filtered = getFilteredTransactionsList();
+  if (countEl) countEl.textContent = filtered.length + ' transaksi ditampilkan';
+  const groups = {};
+  filtered.forEach(t => {
+    const dt = t.date || 'Tanpa Tanggal';
+    if (!groups[dt]) groups[dt] = [];
+    groups[dt].push(t);
+  });
+  const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+  const icons = (S.dash && S.dash.categoryIcons) || {};
+  if (sortedDates.length === 0) {
+    listEl.innerHTML = '<div class="text-center py-14 text-xs font-bold text-gray-400">Tidak ada transaksi yang cocok dengan filter.</div>';
+  } else {
+    listEl.innerHTML = sortedDates.map(dt => {
+      const dayItems = groups[dt];
+      const dayNet = dayItems.reduce((acc, x) => x.category === 'Transfer' ? acc : acc + (x.type === 'Pemasukan' ? x.amount : -x.amount), 0);
+      return (
+        '<div class="mb-4">' +
+          '<div class="flex items-center justify-between px-1 mb-2">' +
+            '<span class="text-[11px] font-extrabold text-gray-500">' + fmtDateId(dt) + '</span>' +
+            '<span class="text-[11px] font-extrabold tabular-nums ' + (dayNet >= 0 ? 'text-emerald-600' : 'text-gray-600') + '">' +
+              (dayNet >= 0 ? '+' : '-') + fmtCompactRp(Math.abs(dayNet)) +
+            '</span>' +
+          '</div>' +
+          '<div class="space-y-2">' + dayItems.map(t => renderTxRowItem(t, icons, S.bulkMode, S.selectedTxIds.indexOf(t.id) !== -1)).join('') + '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+  refreshIcons();
 }
 
 function updateTxWalletFilter(val) {
@@ -4531,6 +4744,11 @@ function renderSettings() {
   if (!el) return;
 
   const hasPin = Boolean(localStorage.getItem(LS_KEYS.PIN_HASH));
+  const d = S.dash || {};
+  const cycleDay = Number(d.cycleDay) || 1;
+  const hasGeminiKey = Boolean(d.hasCustomGeminiKey);
+  const sharedSpaces = d.sharedSpaces || {};
+  const activeSpace = (S.workspace === 'Bisnis' || S.workspace === 'Couple') ? sharedSpaces[S.workspace] : null;
   const notifPrefs = Object.assign(
     { enabled: false, apps: ['SeaBank', 'BCA', 'Mandiri', 'GoPay', 'DANA', 'OVO'] },
     safeJsonParse(localStorage.getItem(LS_KEYS.NOTIF_PREFS), {})
@@ -4571,13 +4789,47 @@ function renderSettings() {
           : '') +
       '</div>' +
 
-      '<!-- Mode Workspace -->' +
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Ruang Kerja Aktif</h3>' +
-      '<div class="grid grid-cols-3 gap-2 mb-5">' +
+      '<!-- Mode Workspace & Ruang Bersama -->' +
+      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Ruang Kerja & Kolaborasi</h3>' +
+      '<div class="grid grid-cols-3 gap-2 mb-3">' +
         ['Personal', 'Bisnis', 'Couple'].map(w =>
           '<button data-act="set-ws" data-ws="' + w + '" class="py-3 rounded-2xl text-xs font-extrabold border transition ' +
           (S.workspace === w ? 'bg-black text-lime border-black' : 'bg-gray-50 text-gray-700 border-gray-200') + '">' + w + '</button>'
         ).join('') +
+      '</div>' +
+      (S.workspace !== 'Personal'
+        ? '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-5">' +
+            (activeSpace
+              ? '<div class="flex items-center justify-between">' +
+                  '<div><p class="text-xs font-extrabold text-black">' + esc(activeSpace.name) + ' (' + esc(activeSpace.role) + ')</p><p class="text-[11px] text-gray-500">Kode Undangan: <b class="text-black">' + esc(activeSpace.code) + '</b></p></div>' +
+                  '<div class="flex gap-1.5">' +
+                    '<button onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + esc(activeSpace.code) + '\');toast(\'Kode disalin!\')" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Salin</button>' +
+                    '<button data-act="leave-shared-space" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">Keluar</button>' +
+                  '</div>' +
+                '</div>'
+              : '<div class="flex items-center justify-between gap-2">' +
+                  '<div><p class="text-xs font-extrabold text-black">Kolaborasi ' + esc(S.workspace) + '</p><p class="text-[11px] text-gray-500">Bagikan catatan dengan pasangan/tim</p></div>' +
+                  '<div class="flex gap-1.5">' +
+                    '<button data-act="drawer-create-space" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Buat</button>' +
+                    '<button data-act="drawer-join-space" class="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-black text-[11px] font-extrabold">Gabung</button>' +
+                  '</div>' +
+                '</div>') +
+          '</div>'
+        : '<div class="mb-2"></div>') +
+
+      '<!-- Siklus Gajian & AI Key -->' +
+      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Siklus Laporan & Molly AI</h3>' +
+      '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 space-y-3 mb-5">' +
+        '<div class="flex items-center justify-between gap-3">' +
+          '<div><p class="text-xs font-extrabold text-black">Tanggal Mulai Siklus (Gajian)</p><p class="text-[11px] text-gray-500">Saat ini: Tanggal ' + cycleDay + ' tiap bulan</p></div>' +
+          '<select onchange="updateCycleDay(this.value)" class="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-black outline-none">' +
+            Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '" ' + (cycleDay === i + 1 ? 'selected' : '') + '>Tgl ' + (i + 1) + '</option>').join('') +
+          '</select>' +
+        '</div>' +
+        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between gap-2">' +
+          '<div><p class="text-xs font-extrabold text-black">API Key AI Pribadi</p><p class="text-[11px] text-gray-500">' + (hasGeminiKey ? '✅ API Key tersimpan (Gemini/Groq)' : 'Belum diisi (opsional untuk Molly & Struk)') + '</p></div>' +
+          '<button data-act="drawer-gemini-key" class="px-3.5 py-2 rounded-xl bg-black text-lime text-xs font-extrabold shrink-0">' + (hasGeminiKey ? 'Ubah Key' : 'Pasang Key') + '</button>' +
+        '</div>' +
       '</div>' +
 
       '<!-- Tampilan & Navigasi -->' +
@@ -4616,12 +4868,12 @@ function renderSettings() {
             (hasPin ? 'Nonaktifkan' : 'Pasang PIN') +
           '</button>' +
         '</div>' +
-        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between">' +
+        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between opacity-75">' +
           '<div>' +
             '<p class="text-xs font-extrabold text-black">Sinkronisasi Email Bank</p>' +
-            '<p class="text-[11px] text-gray-500">SeaBank, BCA, Mandiri, GoPay, DANA, OVO</p>' +
+            '<p class="text-[11px] text-gray-500">Otomatis baca mutasi Gmail (Segera Hadir)</p>' +
           '</div>' +
-          '<button data-act="scan-emails-now" class="px-3.5 py-2 rounded-xl bg-black text-lime text-xs font-extrabold">Scan Email</button>' +
+          '<span class="px-3 py-1.5 rounded-xl bg-gray-200 text-gray-600 text-[10px] font-extrabold">Segera Hadir</span>' +
         '</div>' +
         '<div class="pt-3 border-t border-gray-200 flex items-center justify-between">' +
           '<div>' +
@@ -4735,6 +4987,36 @@ function handleNumpadKey(key) {
     const hasOp = /[+\-×÷]/.test(ex);
     preview.textContent = hasOp ? ('= ' + fmtRp(evaluateExpr(ex))) : '';
   }
+  updateAddBudgetHint();
+}
+
+
+function getAddBudgetHintHtml() {
+  const st = S.addState;
+  if (st.type !== 'Pengeluaran' || !S.dash || !S.dash.budgets) return '';
+  const b = S.dash.budgets[st.category];
+  if (!b || !b.limit) return '';
+  const currentAmt = evaluateExpr(st.expr);
+  const remAfter = (Number(b.limit) || 0) - (Number(b.spent) || 0) - currentAmt;
+  const over = remAfter < 0;
+  return '<span class="' + (over ? 'text-rose-400' : 'text-emerald-400') + '">' +
+    (over ? '⚠️ Melebihi anggaran ' : '💡 Sisa anggaran ') + esc(st.category) + ': ' + fmtRp(Math.abs(remAfter)) +
+  '</span>';
+}
+
+function updateAddBudgetHint() {
+  const el = document.getElementById('add-budget-hint');
+  if (el) el.innerHTML = getAddBudgetHintHtml();
+}
+
+function applyQuickPreset(amt, cat, desc, tp) {
+  haptic(14);
+  S.addState.type = tp || 'Pengeluaran';
+  S.addState.expr = String(Math.round(Number(amt) || 0));
+  if (cat) S.addState.category = cat;
+  if (desc) S.addState.desc = desc;
+  renderAdd();
+  refreshIcons();
 }
 
 function renderAdd() {
@@ -4764,6 +5046,31 @@ function renderAdd() {
       '<span>💳</span><span>' + esc(w) + '</span>' +
     '</button>'
   ).join('');
+
+  const seenPresets = {};
+  const presetList = [];
+  ((S.dash && S.dash.recent) || []).forEach(t => {
+    if (t.category === 'Transfer' || t.amount <= 0) return;
+    const key = (t.desc || t.category) + '_' + t.amount;
+    if (!seenPresets[key] && presetList.length < 4) {
+      seenPresets[key] = true;
+      presetList.push({ desc: t.desc || t.category, amount: t.amount, category: t.category, type: t.type });
+    }
+  });
+  if (presetList.length === 0) {
+    presetList.push(
+      { desc: 'Kopi', amount: 20000, category: 'Makanan', type: 'Pengeluaran' },
+      { desc: 'Makan', amount: 25000, category: 'Makanan', type: 'Pengeluaran' },
+      { desc: 'Parkir', amount: 3000, category: 'Transport', type: 'Pengeluaran' }
+    );
+  }
+  const presetChips = !st.editId
+    ? '<div class="flex gap-1.5 overflow-x-auto pb-1 add-scroll-mask">' +
+        presetList.map(p =>
+          '<button onclick="applyQuickPreset(' + Number(p.amount) + ',\'' + esc(p.category) + '\',\'' + esc(p.desc) + '\',\'' + esc(p.type) + '\')" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-zinc-300 whitespace-nowrap active:scale-95 transition">⚡ ' + esc(p.desc) + ' · ' + fmtCompactRp(p.amount) + '</button>'
+        ).join('') +
+      '</div>'
+    : '';
 
   const padRows = [
     ['C', 'BACK', '÷', '×'],
@@ -4822,9 +5129,11 @@ function renderAdd() {
           '<span class="amount-cursor"></span>' +
         '</div>' +
         '<p id="add-amount-preview" class="text-xs font-bold text-lime h-4 mt-0.5 tabular-nums">' + (hasOp ? ('= ' + fmtRp(evaluateExpr(st.expr))) : '') + '</p>' +
+        '<p id="add-budget-hint" class="text-[10px] font-bold h-4 mt-0.5">' + getAddBudgetHintHtml() + '</p>' +
       '</div>' +
 
-      '<div class="space-y-2.5 my-auto">' +
+      '<div class="space-y-2 my-auto">' +
+        presetChips +
         '<div class="flex gap-1.5 overflow-x-auto pb-1 add-scroll-mask">' + catChips + '</div>' +
         '<div class="flex gap-1.5 overflow-x-auto pb-1 add-scroll-mask">' + walletChips + '</div>' +
         '<div class="grid grid-cols-5 gap-2">' +
@@ -4838,6 +5147,7 @@ function renderAdd() {
 }
 
 async function saveTransaction() {
+  if (S.savingTx) return;
   const amount = evaluateExpr(S.addState.expr);
   if (amount <= 0) {
     return toast('Masukkan nominal lebih dari Rp 0', 'error');
@@ -4854,16 +5164,63 @@ async function saveTransaction() {
   };
 
   const isEdit = Boolean(payload.id);
-  closeAdd();
-  toast(isEdit ? 'Memperbarui transaksi…' : 'Menyimpan transaksi…');
+
+  if (S.demoMode) {
+    if (!S.dash) S.dash = createDemoDashboard();
+    if (isEdit) {
+      const idx = (S.dash.recent || []).findIndex(x => x.id === payload.id);
+      if (idx >= 0) S.dash.recent[idx] = Object.assign({}, S.dash.recent[idx], payload);
+    } else {
+      payload.id = 'tx_demo_' + Date.now().toString(36);
+      S.dash.recent = [payload].concat(S.dash.recent || []);
+      const delta = payload.type === 'Pemasukan' ? payload.amount : -payload.amount;
+      S.dash.totalBalance = (Number(S.dash.totalBalance) || 0) + delta;
+      if (payload.type === 'Pemasukan') S.dash.monthIn += payload.amount;
+      else S.dash.monthOut += payload.amount;
+      if (S.dash.walletBalances && S.dash.walletBalances[payload.wallet] !== undefined) {
+        S.dash.walletBalances[payload.wallet] += delta;
+      }
+      recordUnifiedStreakActivity();
+    }
+    closeAdd();
+    toast(isEdit ? 'Transaksi demo diperbarui!' : 'Transaksi demo dicatat!');
+    renderCurrentView();
+    refreshIcons();
+    return;
+  }
+
+  S.savingTx = true;
+  const saveBtn = document.querySelector('[data-act="save-tx"]');
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span>MENYIMPAN…</span>';
+  }
 
   const res = isEdit
     ? await api('webEditTransaction', [payload.id, payload])
     : await api('webSaveStructuredTransaction', [payload]);
-  if (!res || !res.success) {
-    return toast((res && res.message) || 'Gagal menyimpan transaksi', 'error');
+
+  S.savingTx = false;
+  if (saveBtn) {
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i><span>SIMPAN</span>';
+    refreshIcons();
   }
 
+  if (!res || !res.success) {
+    if (!isEdit && res && res.offline) {
+      enqueueOfflineTx(payload);
+      recordUnifiedStreakActivity();
+      closeAdd();
+      toast('Offline: Transaksi masuk antrean & akan sinkron otomatis');
+      renderCurrentView();
+      refreshIcons();
+      return;
+    }
+    return toast((res && res.message) || 'Gagal menyimpan transaksi. Silakan coba lagi.', 'error');
+  }
+
+  closeAdd();
   if (!isEdit) recordUnifiedStreakActivity();
   invalidateAnaCache();
   toast(isEdit ? 'Transaksi diperbarui!' : 'Transaksi berhasil dicatat!');
@@ -5128,9 +5485,12 @@ function openBudgetsDrawer() {
   const cats = ['Makanan', 'Transportasi', 'Belanja', 'Tagihan', 'Hiburan', 'Kesehatan'];
   const existing = Object.keys(d.budgets || {}).map(k => {
     const b = d.budgets[k];
-    return '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs">' +
+    return '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs gap-2">' +
       '<span class="font-extrabold">' + esc(k) + '</span>' +
-      '<span class="font-bold text-gray-600">' + fmtRp(b.spent) + ' / ' + fmtRp(b.limit) + '</span>' +
+      '<div class="flex items-center gap-2">' +
+        '<span class="font-bold text-gray-600">' + fmtRp(b.spent) + ' / ' + fmtRp(b.limit) + '</span>' +
+        '<button onclick="removeBudgetItem(\'' + esc(k) + '\')" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[11px]">✕</button>' +
+      '</div>' +
     '</div>';
   }).join('');
 
@@ -5154,14 +5514,43 @@ async function submitSaveBudget() {
   await loadDashboard(false);
 }
 
+async function removeBudgetItem(cat) {
+  closeDrawer();
+  const res = await api('webManageBudget', ['remove', cat, 0, 'Pengeluaran']);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus anggaran', 'error');
+  toast('Anggaran ' + cat + ' dihapus');
+  await loadDashboard(false);
+}
+
 function openCategoriesDrawer() {
+  const cats = (S.dash && S.dash.categories) || [];
+  const icons = (S.dash && S.dash.categoryIcons) || {};
+  const listHtml = cats.length > 0
+    ? '<div class="max-h-40 overflow-y-auto bg-gray-50 rounded-2xl p-3 mb-3 space-y-1.5">' +
+        cats.map(c =>
+          '<div class="flex justify-between items-center text-xs py-1 border-b border-gray-100 last:border-0">' +
+            '<span class="font-bold">' + esc(icons[c] || '📌') + ' ' + esc(c) + '</span>' +
+            '<button onclick="removeCategoryItem(\'' + esc(c) + '\')" class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 font-extrabold text-[10px]">Hapus</button>' +
+          '</div>'
+        ).join('') +
+      '</div>'
+    : '';
   openDrawer(
-    '<h3 class="text-base font-extrabold text-black mb-3">Tambah Kategori Kustom</h3>' +
+    '<h3 class="text-base font-extrabold text-black mb-3">Kelola Kategori</h3>' +
+    listHtml +
     '<select id="cat-type" class="inp"><option value="Pengeluaran">Pengeluaran</option><option value="Pemasukan">Pemasukan</option></select>' +
     '<input id="cat-name" type="text" placeholder="Nama kategori (mis: Kopi, Skincare, Freelance)" class="inp">' +
     '<input id="cat-icon" type="text" placeholder="Emoji ikon (mis: ☕)" maxlength="4" class="inp">' +
     '<button onclick="submitAddCategory()" class="btn w-full mt-2">Simpan Kategori</button>'
   );
+}
+
+async function removeCategoryItem(catName) {
+  closeDrawer();
+  const res = await api('webManageCategory', ['remove', catName]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus kategori', 'error');
+  toast('Kategori ' + catName + ' dihapus');
+  await loadDashboard(false);
 }
 
 async function submitAddCategory() {
@@ -5188,7 +5577,10 @@ function openGoalsDrawer() {
         '<div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden mb-2"><div class="h-full bg-emerald-500" style="width:' + pct + '%"></div></div>' +
         '<div class="flex justify-between items-center text-[11px]">' +
           '<span class="text-gray-500 font-bold">' + fmtRp(g.saved) + ' / ' + fmtRp(g.target) + '</span>' +
-          '<button onclick="submitTopupGoal(\'' + esc(g.id) + '\')" class="px-2.5 py-1 rounded-lg bg-black text-lime font-extrabold">+ Nabung</button>' +
+          '<div class="flex items-center gap-1.5">' +
+            '<button onclick="submitTopupGoal(\'' + esc(g.id) + '\')" class="px-2.5 py-1 rounded-lg bg-black text-lime font-extrabold">+ Nabung</button>' +
+            '<button onclick="removeGoalItem(\'' + esc(g.id) + '\')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-extrabold">✕</button>' +
+          '</div>' +
         '</div>' +
       '</div>'
     );
@@ -5217,6 +5609,14 @@ async function submitAddGoal() {
   await loadDashboard(false);
 }
 
+async function removeGoalItem(goalId) {
+  closeDrawer();
+  const res = await api('webManageGoal', ['remove', { id: goalId }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus target', 'error');
+  toast('Target dihapus');
+  await loadDashboard(false);
+}
+
 async function submitTopupGoal(goalId) {
   const amtStr = prompt('Masukkan nominal setoran tabungan (Rp):', '100000');
   const amt = Number(amtStr || 0);
@@ -5231,9 +5631,12 @@ async function submitTopupGoal(goalId) {
 function openAssetsDrawer() {
   const assets = (S.dash && S.dash.assets) || [];
   const listHtml = assets.map(a =>
-    '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs">' +
+    '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs gap-2">' +
       '<span class="font-extrabold">' + esc(a.name) + '</span>' +
-      '<span class="font-extrabold text-sky-600">' + fmtRp(a.value) + '</span>' +
+      '<div class="flex items-center gap-2">' +
+        '<span class="font-extrabold text-sky-600">' + fmtRp(a.value) + '</span>' +
+        '<button onclick="removeAssetItem(\'' + esc(a.id) + '\')" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[11px]">✕</button>' +
+      '</div>' +
     '</div>'
   ).join('');
 
@@ -5244,6 +5647,14 @@ function openAssetsDrawer() {
     '<input id="asset-val" type="number" placeholder="Nilai estimasi saat ini (Rp)" class="inp">' +
     '<button onclick="submitAddAsset()" class="btn w-full">Simpan Aset</button>'
   );
+}
+
+async function removeAssetItem(assetId) {
+  closeDrawer();
+  const res = await api('webManageAsset', ['remove', { id: assetId }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus aset', 'error');
+  toast('Aset dihapus');
+  await loadDashboard(false);
 }
 
 async function submitAddAsset() {
@@ -5305,9 +5716,12 @@ function openRecurringDrawer() {
   const recs = (S.dash && S.dash.recurrings) || [];
   const wallets = (S.dash && S.dash.wallets) || ['Tunai'];
   const listHtml = recs.map(r =>
-    '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs">' +
+    '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs gap-2">' +
       '<div><p class="font-extrabold">' + esc(r.name || r.desc || r.category) + '</p><p class="text-[10px] text-gray-500">Setiap tgl ' + esc(r.dayOfMonth) + ' • ' + esc(r.wallet) + '</p></div>' +
-      '<span class="font-extrabold">' + fmtRp(r.amount) + '</span>' +
+      '<div class="flex items-center gap-2">' +
+        '<span class="font-extrabold">' + fmtRp(r.amount) + '</span>' +
+        '<button onclick="removeRecurringItem(\'' + esc(r.id) + '\')" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[11px]">✕</button>' +
+      '</div>' +
     '</div>'
   ).join('');
 
@@ -5321,6 +5735,14 @@ function openRecurringDrawer() {
     '<select id="rec-wal" class="inp">' + wallets.map(w => '<option value="' + esc(w) + '">' + esc(w) + '</option>').join('') + '</select>' +
     '<button onclick="submitAddRecurring()" class="btn w-full">Simpan Jadwal Rutin</button>'
   );
+}
+
+async function removeRecurringItem(recId) {
+  closeDrawer();
+  const res = await api('webManageRecurring', ['remove', { id: recId }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus jadwal rutin', 'error');
+  toast('Jadwal rutin dihapus');
+  await loadDashboard(false);
 }
 
 async function submitAddRecurring() {
@@ -5411,6 +5833,76 @@ async function syncNfcBalanceToWallet(cardType, balance, uid) {
     }
   }
   toast(res.message || 'Saldo e-Money tersinkronisasi!');
+  await loadDashboard(false);
+}
+
+
+async function updateCycleDay(dayVal) {
+  const day = Math.min(28, Math.max(1, Number(dayVal) || 1));
+  const res = await api('webUpdateProfile', [{ cycleDay: day }]);
+  if (res && res.success) {
+    if (S.dash) S.dash.cycleDay = day;
+    toast('Siklus laporan diubah ke tanggal ' + day);
+    renderSettings();
+    refreshIcons();
+  } else {
+    toast((res && res.message) || 'Gagal mengubah tanggal siklus', 'error');
+  }
+}
+
+function openGeminiKeyDrawer() {
+  openDrawer(
+    '<h3 class="text-base font-extrabold text-black mb-1">API Key AI Pribadi</h3>' +
+    '<p class="text-xs text-gray-500 mb-3">Mendukung Google Gemini (AIzaSy…), Groq (gsk_…), atau OpenRouter (sk-or-…)</p>' +
+    '<input id="gemini-key-inp" type="password" placeholder="Tempel API Key Anda di sini" class="inp">' +
+    '<button onclick="submitGeminiKey()" class="btn w-full mt-2">Simpan API Key</button>'
+  );
+}
+
+async function submitGeminiKey() {
+  const key = ((document.getElementById('gemini-key-inp') || {}).value || '').trim();
+  closeDrawer();
+  const res = await api('webSetUserGeminiKey', [key]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal menyimpan API Key', 'error');
+  if (S.dash) S.dash.hasCustomGeminiKey = Boolean(res.hasCustomGeminiKey);
+  toast(key ? 'API Key AI disimpan!' : 'API Key AI dihapus');
+  renderSettings();
+  refreshIcons();
+}
+
+function openCreateSpaceDrawer() {
+  openDrawer(
+    '<h3 class="text-base font-extrabold text-black mb-2">Buat Ruang Bersama (' + esc(S.workspace) + ')</h3>' +
+    '<p class="text-xs text-gray-500 mb-3">Dapatkan kode undangan 6 digit untuk dibagikan ke pasangan atau tim.</p>' +
+    '<input id="space-name-inp" type="text" placeholder="Nama ruang (mis: Keuangan Keluarga, Toko Maju)" class="inp">' +
+    '<button onclick="submitCreateSpace()" class="btn w-full mt-2">Buat Ruang & Kode</button>'
+  );
+}
+
+async function submitCreateSpace() {
+  const name = ((document.getElementById('space-name-inp') || {}).value || '').trim();
+  closeDrawer();
+  const res = await api('webCreateSharedSpace', [S.workspace, name]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal membuat ruang bersama', 'error');
+  toast(res.message || 'Ruang bersama dibuat!');
+  await loadDashboard(false);
+}
+
+function openJoinSpaceDrawer() {
+  openDrawer(
+    '<h3 class="text-base font-extrabold text-black mb-2">Gabung Ruang Bersama</h3>' +
+    '<p class="text-xs text-gray-500 mb-3">Masukkan 6 karakter kode undangan dari pemilik ruang.</p>' +
+    '<input id="space-code-inp" type="text" maxlength="6" placeholder="Contoh: A7K9P2" class="inp uppercase font-extrabold tracking-widest text-center">' +
+    '<button onclick="submitJoinSpace()" class="btn w-full mt-2">Gabung Sekarang</button>'
+  );
+}
+
+async function submitJoinSpace() {
+  const code = ((document.getElementById('space-code-inp') || {}).value || '').trim().toUpperCase();
+  closeDrawer();
+  const res = await api('webJoinSharedSpace', [code]);
+  if (!res || !res.success) return toast((res && res.message) || 'Kode undangan tidak valid', 'error');
+  toast(res.message || 'Berhasil bergabung!');
   await loadDashboard(false);
 }
 
@@ -5743,17 +6235,31 @@ document.addEventListener('click', async (e) => {
         openPinLock('setup_1');
       }
       break;
-    case 'scan-emails-now': {
-      toast('Memindai email mutasi bank/e-wallet…');
-      const res = await api('webScanEmails', []);
-      if (res && res.success) {
-        toast(res.message || 'Sinkronisasi email selesai!');
+    case 'enter-demo':
+      enterDemoMode();
+      break;
+    case 'exit-demo':
+      exitDemoMode();
+      break;
+    case 'flush-offline':
+      flushOfflineQueue(false);
+      break;
+    case 'drawer-gemini-key':
+      openGeminiKeyDrawer();
+      break;
+    case 'drawer-create-space':
+      openCreateSpaceDrawer();
+      break;
+    case 'drawer-join-space':
+      openJoinSpaceDrawer();
+      break;
+    case 'leave-shared-space':
+      if (confirm('Keluar dari ruang bersama ' + S.workspace + '?')) {
+        const res = await api('webLeaveSharedSpace', [S.workspace]);
+        toast((res && res.message) || 'Keluar dari ruang bersama');
         await loadDashboard(false);
-      } else {
-        toast((res && res.message) || 'Gagal memindai email', 'error');
       }
       break;
-    }
     case 'logout':
       if (confirm('Keluar dari akun di perangkat ini? Data di Google Sheet tetap aman.')) {
         S.token = '';
