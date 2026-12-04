@@ -1497,22 +1497,36 @@ function bedahRadarViaMolly() {
 
 // ============================ TOAST NOTIFICATION ============================
 
-function toast(msg, type) {
+function toast(msg, type, actionOpt) {
   const wrap = document.getElementById('toasts');
   if (!wrap) return;
   const el = document.createElement('div');
   el.className = 'toast ' + (type || 'success');
-  const dot = type === 'error'
-    ? '<span class="w-2 h-2 rounded-full bg-white shrink-0"></span>'
-    : '<span class="w-2 h-2 rounded-full bg-lime shrink-0"></span>';
-  el.innerHTML = dot + '<span>' + esc(msg) + '</span>';
+  const dotEl = document.createElement('span');
+  dotEl.className = 'w-2 h-2 rounded-full shrink-0 ' + (type === 'error' ? 'bg-white' : 'bg-lime');
+  const span = document.createElement('span');
+  span.textContent = msg;
+  el.appendChild(dotEl);
+  el.appendChild(span);
+  if (actionOpt && actionOpt.label && typeof actionOpt.onClick === 'function') {
+    const btn = document.createElement('button');
+    btn.className = 'px-2.5 py-1 rounded-full bg-lime text-black text-[11px] font-extrabold ml-1 shrink-0';
+    btn.textContent = actionOpt.label;
+    btn.onclick = () => {
+      actionOpt.onClick();
+      el.remove();
+    };
+    el.appendChild(btn);
+  }
   wrap.appendChild(el);
+  const dur = (actionOpt && actionOpt.duration) || 3000;
   setTimeout(() => {
+    if (!el.parentNode) return;
     el.style.opacity = '0';
     el.style.transform = 'translateY(-6px)';
     el.style.transition = 'all 0.2s ease';
     setTimeout(() => el.remove(), 220);
-  }, 2900);
+  }, dur);
 }
 
 // ============================ RESILIENT GAS BACKEND API CLIENT ============================
@@ -2262,6 +2276,7 @@ async function loadDashboard(fetchAll) {
   }
 
   renderCurrentView();
+  evaluateSmartNotifications(res);
   return res;
 }
 
@@ -2329,6 +2344,116 @@ function maybeShowDailyStreakPopup() {
     '</div>';
 
   setTimeout(() => popup.classList.add('show'), 450);
+}
+
+
+// ============================ SMART PWA NOTIFICATION ENGINE ============================
+
+function getNotifSettings() {
+  return Object.assign(
+    {
+      browserEnabled: false,
+      budgetAlert: true,
+      debtAlert: true,
+      recurringAlert: true,
+      streakAlert: true,
+      apps: ['SeaBank', 'BCA', 'Mandiri', 'GoPay', 'DANA', 'OVO']
+    },
+    safeJsonParse(localStorage.getItem(LS_KEYS.NOTIF_PREFS), {})
+  );
+}
+
+function saveNotifSettings(prefs) {
+  localStorage.setItem(LS_KEYS.NOTIF_PREFS, JSON.stringify(prefs));
+  if (!S.demoMode && S.token) {
+    api('webSaveNotificationPrefs', [prefs]).catch(() => {});
+  }
+}
+
+async function requestBrowserNotifPermission() {
+  if (typeof Notification === 'undefined') {
+    toast('Browser ini tidak mendukung Web Notification', 'error');
+    return false;
+  }
+  if (Notification.permission === 'granted') {
+    const p = getNotifSettings();
+    p.browserEnabled = true;
+    saveNotifSettings(p);
+    return true;
+  }
+  const perm = await Notification.requestPermission();
+  const granted = perm === 'granted';
+  const p = getNotifSettings();
+  p.browserEnabled = granted;
+  saveNotifSettings(p);
+  toast(granted ? 'Notifikasi browser diaktifkan!' : 'Izin notifikasi ditolak browser', granted ? 'success' : 'error');
+  return granted;
+}
+
+function triggerSmartNotification(title, body, tagKey) {
+  const prefs = getNotifSettings();
+  if (tagKey) {
+    const seenKey = 'dk_notif_seen_' + getWibToday() + '_' + tagKey;
+    if (localStorage.getItem(seenKey)) return;
+    localStorage.setItem(seenKey, '1');
+  }
+  toast(title + ': ' + body);
+  if (prefs.browserEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      new Notification(title, { body: body, icon: './icon-192.png' });
+    } catch (e) {}
+  }
+}
+
+function evaluateSmartNotifications(d) {
+  if (!d) return;
+  const prefs = getNotifSettings();
+
+  if (prefs.budgetAlert && d.budgets) {
+    Object.keys(d.budgets).forEach(cat => {
+      const b = d.budgets[cat];
+      const lim = Number(b.limit) || 0;
+      const sp = Number(b.spent) || 0;
+      if (lim > 0) {
+        const pct = Math.round((sp / lim) * 100);
+        if (pct >= 100) {
+          triggerSmartNotification('Anggaran Terlampaui!', cat + ' sudah mencapai ' + pct + '% (' + fmtRp(sp) + ')', 'bud100_' + cat);
+        } else if (pct >= 80) {
+          triggerSmartNotification('Peringatan Anggaran', cat + ' sudah terpakai ' + pct + '% bulan ini', 'bud80_' + cat);
+        }
+      }
+    });
+  }
+
+  const todayNum = Number(getWibToday().slice(8, 10));
+  const todayIso = getWibToday();
+
+  if (prefs.recurringAlert && Array.isArray(d.recurrings)) {
+    d.recurrings.forEach(r => {
+      const diff = Number(r.dayOfMonth) - todayNum;
+      if (diff >= 0 && diff <= 2) {
+        triggerSmartNotification('Jadwal Rutin Mendatang', (r.name || r.category) + ' (' + fmtRp(r.amount) + ') tgl ' + r.dayOfMonth, 'rec_' + r.id);
+      }
+    });
+  }
+
+  if (prefs.debtAlert && Array.isArray(d.debts)) {
+    d.debts.forEach(db => {
+      if (db.dueDate && db.dueDate >= todayIso) {
+        const diffDays = (new Date(db.dueDate) - new Date(todayIso)) / 86400000;
+        if (diffDays <= 3) {
+          triggerSmartNotification('Pengingat Jatuh Tempo', (db.kind === 'debt' ? 'Hutang ke ' : 'Piutang ') + (db.name || '') + ' ' + fmtRp(db.amount), 'debt_' + db.id);
+        }
+      }
+    });
+  }
+
+  if (prefs.streakAlert) {
+    const st = getUnifiedStreakState();
+    if (st.days > 0 && st.last !== todayIso) {
+      triggerSmartNotification('Jaga Phoenix Streak 🔥', 'Catat 1 transaksi hari ini agar rekor ' + st.days + ' harimu tetap menyala!', 'streak_rem');
+    }
+  }
 }
 
 function dismissStreakPopup() {
@@ -2581,7 +2706,7 @@ function renderHome() {
       '<div class="flex items-center justify-between mb-3">' +
         '<div>' +
           '<h3 class="text-base font-extrabold text-black">Transaksi Terakhir</h3>' +
-          '<p class="text-[11px] text-gray-500">' + esc(d.monthLabel || getMonthLabel(S.ym)) + '</p>' +
+          '<p class="text-[11px] text-gray-500">' + esc(d.cycleRangeLabel || d.monthLabel || getMonthLabel(S.ym)) + '</p>' +
         '</div>' +
         '<button data-act="go" data-id="tx" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-extrabold text-black">Lihat Semua</button>' +
       '</div>' +
@@ -2990,6 +3115,14 @@ function renderReports() {
 
   const net = (Number(ana.totalIn) || 0) - (Number(ana.totalOut) || 0);
   const evalNote = (S.dash && S.dash.evaluationNote) || '';
+  const lastOutVal = Number((S.insights && S.insights.lastMonthOut) || 0);
+  let momBadgeHtml = '';
+  if (lastOutVal > 0) {
+    const diffPct = Math.round(((Number(ana.totalOut) - lastOutVal) / lastOutVal) * 100);
+    momBadgeHtml = diffPct <= 0
+      ? '<p class="text-[11px] font-extrabold text-emerald-400 mt-2">📉 ' + Math.abs(diffPct) + '% lebih hemat dari bulan lalu</p>'
+      : '<p class="text-[11px] font-extrabold text-rose-400 mt-2">📈 ' + diffPct + '% lebih tinggi dari bulan lalu</p>';
+  }
 
   const ins = S.insights || {};
   const insBullets = Array.isArray(ins.highlights) && ins.highlights.length > 0
@@ -3065,7 +3198,7 @@ function renderReports() {
 
       '<div class="flex items-center justify-between bg-bgCard border border-white/10 rounded-2xl p-2 mb-4">' +
         '<button data-act="month-prev" class="w-9 h-9 rounded-xl bg-white/5 text-white flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>' +
-        '<span class="text-sm font-extrabold text-white">' + esc(ana.monthLabel || getMonthLabel(S.ym)) + '</span>' +
+        '<div class="text-center"><span class="text-sm font-extrabold text-white block">' + esc(ana.monthLabel || getMonthLabel(S.ym)) + '</span>' + (ana.cycleRangeLabel ? '<span class="text-[10px] font-bold text-lime">' + esc(ana.cycleRangeLabel) + '</span>' : '') + '</div>' +
         '<button data-act="month-next" class="w-9 h-9 rounded-xl bg-white/5 text-white flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>' +
       '</div>' +
 
@@ -3083,6 +3216,7 @@ function renderReports() {
           '<p class="text-xs font-extrabold ' + (net >= 0 ? 'text-lime' : 'text-rose-400') + ' mt-1 truncate tabular-nums">' + (net >= 0 ? '+' : '-') + fmtCompactRp(Math.abs(net)) + '</p>' +
         '</div>' +
       '</div>' +
+      momBadgeHtml +
     '</div>' +
 
     '<div class="sheet">' +
@@ -4789,100 +4923,99 @@ function renderSettings() {
           : '') +
       '</div>' +
 
-      '<!-- Mode Workspace & Ruang Bersama -->' +
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Ruang Kerja & Kolaborasi</h3>' +
-      '<div class="grid grid-cols-3 gap-2 mb-3">' +
-        ['Personal', 'Bisnis', 'Couple'].map(w =>
-          '<button data-act="set-ws" data-ws="' + w + '" class="py-3 rounded-2xl text-xs font-extrabold border transition ' +
-          (S.workspace === w ? 'bg-black text-lime border-black' : 'bg-gray-50 text-gray-700 border-gray-200') + '">' + w + '</button>'
-        ).join('') +
-      '</div>' +
-      (S.workspace !== 'Personal'
-        ? '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-5">' +
-            (activeSpace
-              ? '<div class="flex items-center justify-between">' +
-                  '<div><p class="text-xs font-extrabold text-black">' + esc(activeSpace.name) + ' (' + esc(activeSpace.role) + ')</p><p class="text-[11px] text-gray-500">Kode Undangan: <b class="text-black">' + esc(activeSpace.code) + '</b></p></div>' +
-                  '<div class="flex gap-1.5">' +
-                    '<button onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + esc(activeSpace.code) + '\');toast(\'Kode disalin!\')" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Salin</button>' +
-                    '<button data-act="leave-shared-space" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">Keluar</button>' +
-                  '</div>' +
-                '</div>'
-              : '<div class="flex items-center justify-between gap-2">' +
-                  '<div><p class="text-xs font-extrabold text-black">Kolaborasi ' + esc(S.workspace) + '</p><p class="text-[11px] text-gray-500">Bagikan catatan dengan pasangan/tim</p></div>' +
-                  '<div class="flex gap-1.5">' +
-                    '<button data-act="drawer-create-space" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Buat</button>' +
-                    '<button data-act="drawer-join-space" class="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-black text-[11px] font-extrabold">Gabung</button>' +
-                  '</div>' +
-                '</div>') +
-          '</div>'
-        : '<div class="mb-2"></div>') +
-
-      '<!-- Siklus Gajian & AI Key -->' +
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Siklus Laporan & Molly AI</h3>' +
-      '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 space-y-3 mb-5">' +
-        '<div class="flex items-center justify-between gap-3">' +
-          '<div><p class="text-xs font-extrabold text-black">Tanggal Mulai Siklus (Gajian)</p><p class="text-[11px] text-gray-500">Saat ini: Tanggal ' + cycleDay + ' tiap bulan</p></div>' +
-          '<select onchange="updateCycleDay(this.value)" class="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-black outline-none">' +
-            Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '" ' + (cycleDay === i + 1 ? 'selected' : '') + '>Tgl ' + (i + 1) + '</option>').join('') +
-          '</select>' +
-        '</div>' +
-        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between gap-2">' +
-          '<div><p class="text-xs font-extrabold text-black">API Key AI Pribadi</p><p class="text-[11px] text-gray-500">' + (hasGeminiKey ? '✅ API Key tersimpan (Gemini/Groq)' : 'Belum diisi (opsional untuk Molly & Struk)') + '</p></div>' +
-          '<button data-act="drawer-gemini-key" class="px-3.5 py-2 rounded-xl bg-black text-lime text-xs font-extrabold shrink-0">' + (hasGeminiKey ? 'Ubah Key' : 'Pasang Key') + '</button>' +
-        '</div>' +
-      '</div>' +
-
-      '<!-- Tampilan & Navigasi -->' +
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Tema & Navigasi</h3>' +
-      '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 space-y-4 mb-5">' +
-        '<div>' +
-          '<p class="text-xs font-extrabold text-black mb-2">Tema Warna</p>' +
-          '<div class="grid grid-cols-3 gap-1.5">' +
-            [['dual', 'SAVVR Dual'], ['dark', 'Gelap'], ['light', 'Terang']].map(([val, lbl]) =>
-              '<button data-act="set-pref" data-key="theme" data-val="' + val + '" class="py-2 rounded-xl text-[11px] font-extrabold ' +
-              (S.prefs.theme === val ? 'bg-black text-lime' : 'bg-white border border-gray-200 text-gray-700') + '">' + lbl + '</button>'
+      '<!-- 1. Ruang Kerja & Kolaborasi -->' +
+      '<details open class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-3">' +
+        '<summary class="text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer flex items-center justify-between"><span>Ruang Kerja & Kolaborasi</span><span class="text-[10px] text-lime bg-black px-2 py-0.5 rounded-full">' + esc(S.workspace) + '</span></summary>' +
+        '<div class="mt-3">' +
+          '<div class="grid grid-cols-3 gap-2 mb-3">' +
+            ['Personal', 'Bisnis', 'Couple'].map(w =>
+              '<button data-act="set-ws" data-ws="' + w + '" class="py-2.5 rounded-2xl text-xs font-extrabold border transition ' +
+              (S.workspace === w ? 'bg-black text-lime border-black' : 'bg-white text-gray-700 border-gray-200') + '">' + w + '</button>'
             ).join('') +
           '</div>' +
+          (S.workspace !== 'Personal'
+            ? (activeSpace
+                ? '<div class="flex items-center justify-between bg-white rounded-2xl p-3 border border-gray-200">' +
+                    '<div><p class="text-xs font-extrabold text-black">' + esc(activeSpace.name) + ' (' + esc(activeSpace.role) + ')</p><p class="text-[11px] text-gray-500">Kode: <b class="text-black">' + esc(activeSpace.code) + '</b></p></div>' +
+                    '<div class="flex gap-1.5">' +
+                      '<button onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + esc(activeSpace.code) + '\');toast(\'Kode disalin!\')" class="px-2.5 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Salin</button>' +
+                      '<button data-act="leave-shared-space" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold">Keluar</button>' +
+                    '</div>' +
+                  '</div>'
+                : '<div class="flex items-center justify-between gap-2 bg-white rounded-2xl p-3 border border-gray-200">' +
+                    '<div><p class="text-xs font-extrabold text-black">Kolaborasi ' + esc(S.workspace) + '</p><p class="text-[11px] text-gray-500">Bagikan via kode 6 digit</p></div>' +
+                    '<div class="flex gap-1.5">' +
+                      '<button data-act="drawer-create-space" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Buat</button>' +
+                      '<button data-act="drawer-join-space" class="px-3 py-1.5 rounded-xl bg-gray-100 text-black text-[11px] font-extrabold">Gabung</button>' +
+                    '</div>' +
+                  '</div>')
+            : '') +
         '</div>' +
-        '<div>' +
-          '<p class="text-xs font-extrabold text-black mb-2">Gaya Bilah Bawah</p>' +
-          '<div class="grid grid-cols-3 gap-1.5">' +
-            [['white', 'Putih'], ['dark', 'Obsidian'], ['glass', 'Kaca']].map(([val, lbl]) =>
-              '<button data-act="set-pref" data-key="navStyle" data-val="' + val + '" class="py-2 rounded-xl text-[11px] font-extrabold ' +
-              (S.prefs.navStyle === val ? 'bg-black text-lime' : 'bg-white border border-gray-200 text-gray-700') + '">' + lbl + '</button>'
-            ).join('') +
-          '</div>' +
-        '</div>' +
-      '</div>' +
+      '</details>' +
 
-      '<!-- Keamanan & Otomatisasi -->' +
-      '<h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 mb-2.5">Keamanan & Sinkronisasi</h3>' +
-      '<div class="bg-gray-50 border border-gray-100 rounded-3xl p-4 space-y-3 mb-6">' +
-        '<div class="flex items-center justify-between">' +
-          '<div>' +
-            '<p class="text-xs font-extrabold text-black">Kunci PIN Perangkat (4 Digit)</p>' +
-            '<p class="text-[11px] text-gray-500">' + (hasPin ? 'Aktif melindungi akses aplikasi' : 'Belum diaktifkan') + '</p>' +
+      '<!-- 2. Siklus Laporan & Molly AI -->' +
+      '<details open class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-3">' +
+        '<summary class="text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer flex items-center justify-between"><span>Siklus Gajian & Molly AI</span><span class="text-[10px] text-gray-500">Tgl ' + cycleDay + '</span></summary>' +
+        '<div class="mt-3 space-y-3">' +
+          '<div class="flex items-center justify-between gap-3">' +
+            '<div><p class="text-xs font-extrabold text-black">Tanggal Mulai Siklus</p><p class="text-[11px] text-gray-500">Periode laporan tiap tanggal ' + cycleDay + '</p></div>' +
+            '<select onchange="updateCycleDay(this.value)" class="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-extrabold text-black outline-none">' +
+              Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '" ' + (cycleDay === i + 1 ? 'selected' : '') + '>Tgl ' + (i + 1) + '</option>').join('') +
+            '</select>' +
           '</div>' +
-          '<button data-act="toggle-pin" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ' +
-            (hasPin ? 'bg-rose-100 text-rose-700' : 'bg-black text-lime') + '">' +
-            (hasPin ? 'Nonaktifkan' : 'Pasang PIN') +
-          '</button>' +
-        '</div>' +
-        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between opacity-75">' +
-          '<div>' +
-            '<p class="text-xs font-extrabold text-black">Sinkronisasi Email Bank</p>' +
-            '<p class="text-[11px] text-gray-500">Otomatis baca mutasi Gmail (Segera Hadir)</p>' +
+          '<div class="pt-3 border-t border-gray-200 flex items-center justify-between gap-2">' +
+            '<div><p class="text-xs font-extrabold text-black">API Key AI Pribadi</p><p class="text-[11px] text-gray-500">' + (hasGeminiKey ? '✅ Tersimpan (Gemini/Groq)' : 'Belum diisi') + '</p></div>' +
+            '<div class="flex gap-1.5 shrink-0">' +
+              '<button data-act="test-ai-conn" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-black text-[11px] font-extrabold">Tes AI</button>' +
+              '<button data-act="drawer-gemini-key" class="px-3 py-2 rounded-xl bg-black text-lime text-[11px] font-extrabold">' + (hasGeminiKey ? 'Ubah' : 'Pasang') + '</button>' +
+            '</div>' +
           '</div>' +
-          '<span class="px-3 py-1.5 rounded-xl bg-gray-200 text-gray-600 text-[10px] font-extrabold">Segera Hadir</span>' +
         '</div>' +
-        '<div class="pt-3 border-t border-gray-200 flex items-center justify-between">' +
+      '</details>' +
+
+      '<!-- 3. Tampilan & Notifikasi -->' +
+      '<details class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-3">' +
+        '<summary class="text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer flex items-center justify-between"><span>Tampilan & Notifikasi Pintar</span><span class="text-[10px] text-gray-500">' + (notifPrefs.browserEnabled ? 'Notif ON' : 'Tema') + '</span></summary>' +
+        '<div class="mt-3 space-y-4">' +
           '<div>' +
-            '<p class="text-xs font-extrabold text-black">Jembatan Notifikasi Android</p>' +
-            '<p class="text-[11px] text-gray-500">' + (notifPrefs.enabled ? 'Aktif memantau mutasi' : 'Konfigurasi APK Android') + '</p>' +
+            '<p class="text-xs font-extrabold text-black mb-2">Tema Warna</p>' +
+            '<div class="grid grid-cols-3 gap-1.5">' +
+              [['dual', 'SAVVR Dual'], ['dark', 'Gelap'], ['light', 'Terang']].map(([val, lbl]) =>
+                '<button data-act="set-pref" data-key="theme" data-val="' + val + '" class="py-2 rounded-xl text-[11px] font-extrabold ' +
+                (S.prefs.theme === val ? 'bg-black text-lime' : 'bg-white border border-gray-200 text-gray-700') + '">' + lbl + '</button>'
+              ).join('') +
+            '</div>' +
           '</div>' +
-          '<button data-act="drawer-notif" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-black text-xs font-extrabold">Atur</button>' +
+          '<div>' +
+            '<p class="text-xs font-extrabold text-black mb-2">Gaya Bilah Bawah</p>' +
+            '<div class="grid grid-cols-3 gap-1.5">' +
+              [['white', 'Putih'], ['dark', 'Obsidian'], ['glass', 'Kaca']].map(([val, lbl]) =>
+                '<button data-act="set-pref" data-key="navStyle" data-val="' + val + '" class="py-2 rounded-xl text-[11px] font-extrabold ' +
+                (S.prefs.navStyle === val ? 'bg-black text-lime' : 'bg-white border border-gray-200 text-gray-700') + '">' + lbl + '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="pt-3 border-t border-gray-200 flex items-center justify-between">' +
+            '<div><p class="text-xs font-extrabold text-black">Notifikasi Pintar & Push</p><p class="text-[11px] text-gray-500">Anggaran, jatuh tempo & streak</p></div>' +
+            '<button data-act="drawer-notif" class="px-3.5 py-2 rounded-xl bg-black text-lime text-xs font-extrabold">Atur</button>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
+      '</details>' +
+
+      '<!-- 4. Keamanan & Sinkronisasi -->' +
+      '<details class="bg-gray-50 border border-gray-100 rounded-3xl p-4 mb-6">' +
+        '<summary class="text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer flex items-center justify-between"><span>Keamanan & Jembatan Android</span><span class="text-[10px] text-gray-500">' + (hasPin ? 'PIN ON' : 'PIN OFF') + '</span></summary>' +
+        '<div class="mt-3 space-y-3">' +
+          '<div class="flex items-center justify-between">' +
+            '<div><p class="text-xs font-extrabold text-black">Kunci PIN Perangkat (4 Digit)</p><p class="text-[11px] text-gray-500">' + (hasPin ? 'Aktif melindungi akses' : 'Belum diaktifkan') + '</p></div>' +
+            '<button data-act="toggle-pin" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ' + (hasPin ? 'bg-rose-100 text-rose-700' : 'bg-black text-lime') + '">' + (hasPin ? 'Nonaktifkan' : 'Pasang PIN') + '</button>' +
+          '</div>' +
+          '<div class="pt-3 border-t border-gray-200 flex items-center justify-between">' +
+            '<div><p class="text-xs font-extrabold text-black">Jembatan Notifikasi Android</p><p class="text-[11px] text-gray-500">' + ((notifPrefs.apps || []).length > 0 ? (notifPrefs.apps.length + ' aplikasi bank/e-wallet dipantau APK') : 'Belum ada aplikasi dipilih') + '</p></div>' +
+            '<button data-act="drawer-notif" class="px-3.5 py-2 rounded-xl bg-black text-lime text-xs font-extrabold">Atur</button>' +
+          '</div>' +
+        '</div>' +
+      '</details>' +
 
       '<button data-act="logout" class="w-full py-3.5 rounded-2xl bg-rose-50 text-rose-600 text-xs font-extrabold">Keluar dari Sesi Perangkat Ini</button>' +
     '</div>';
@@ -5394,16 +5527,52 @@ function openTxDetail(txId) {
   );
 }
 
+let pendingDeleteTimer = null;
+
 async function deleteSingleTx(txId) {
-  if (!confirm('Hapus transaksi ini dari Google Sheet?')) return;
   closeDrawer();
-  toast('Menghapus transaksi…');
-  const res = await api('webDeleteTransaction', [txId]);
-  if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus', 'error');
-  invalidateAnaCache();
-  toast('Transaksi dihapus');
-  await loadDashboard(false);
-  if (S.view === 'tx') await loadAllTransactions();
+  const list = S.allTx.length > 0 ? S.allTx : ((S.dash && S.dash.recent) || []);
+  const backupTx = list.find(x => String(x.id) === String(txId));
+  if (!backupTx) return;
+
+  if (S.dash && Array.isArray(S.dash.recent)) {
+    S.dash.recent = S.dash.recent.filter(x => String(x.id) !== String(txId));
+  }
+  if (Array.isArray(S.allTx)) {
+    S.allTx = S.allTx.filter(x => String(x.id) !== String(txId));
+  }
+  renderCurrentView();
+  refreshIcons();
+
+  let undone = false;
+  if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+
+  toast('Transaksi dihapus', 'success', {
+    label: 'Urungkan',
+    duration: 5000,
+    onClick: () => {
+      undone = true;
+      if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
+      if (S.dash && Array.isArray(S.dash.recent)) S.dash.recent = [backupTx].concat(S.dash.recent);
+      if (Array.isArray(S.allTx)) S.allTx = [backupTx].concat(S.allTx);
+      renderCurrentView();
+      refreshIcons();
+      toast('Penghapusan dibatalkan!');
+    }
+  });
+
+  pendingDeleteTimer = setTimeout(async () => {
+    if (undone || S.demoMode) return;
+    const res = await api('webDeleteTransaction', [txId]);
+    if (!res || !res.success) {
+      toast((res && res.message) || 'Gagal menghapus di server', 'error');
+      await loadDashboard(false);
+      return;
+    }
+    invalidateAnaCache();
+    await loadDashboard(false);
+    if (S.view === 'tx') await loadAllTransactions();
+  }, 5100);
 }
 
 function openTransferDrawer() {
@@ -5635,6 +5804,7 @@ function openAssetsDrawer() {
       '<span class="font-extrabold">' + esc(a.name) + '</span>' +
       '<div class="flex items-center gap-2">' +
         '<span class="font-extrabold text-sky-600">' + fmtRp(a.value) + '</span>' +
+        '<button onclick="editAssetItem(\'' + esc(a.id) + '\')" class="w-6 h-6 rounded-lg bg-gray-100 text-black font-extrabold text-[11px]">✏️</button>' +
         '<button onclick="removeAssetItem(\'' + esc(a.id) + '\')" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[11px]">✕</button>' +
       '</div>' +
     '</div>'
@@ -5647,6 +5817,20 @@ function openAssetsDrawer() {
     '<input id="asset-val" type="number" placeholder="Nilai estimasi saat ini (Rp)" class="inp">' +
     '<button onclick="submitAddAsset()" class="btn w-full">Simpan Aset</button>'
   );
+}
+
+async function editAssetItem(assetId) {
+  const a = ((S.dash && S.dash.assets) || []).find(x => x.id === assetId);
+  if (!a) return;
+  const newName = prompt('Ubah nama aset:', a.name);
+  if (!newName || !newName.trim()) return;
+  const newVal = Number(prompt('Ubah nilai aset (Rp):', String(a.value)) || 0);
+  if (newVal <= 0) return;
+  closeDrawer();
+  const res = await api('webManageAsset', ['edit', { id: assetId, name: newName.trim(), value: newVal }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal mengedit aset', 'error');
+  toast('Aset diperbarui!');
+  await loadDashboard(false);
 }
 
 async function removeAssetItem(assetId) {
@@ -5678,7 +5862,10 @@ function openDebtsDrawer() {
         '</span>' +
         '<p class="font-extrabold mt-1">' + esc(d.name || d.person) + ' — ' + fmtRp(d.amount) + '</p>' +
       '</div>' +
-      '<button onclick="submitSettleDebt(\'' + esc(d.id) + '\')" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Lunas</button>' +
+      '<div class="flex items-center gap-1.5">' +
+        '<button onclick="editDebtItem(\'' + esc(d.id) + '\')" class="px-2 py-1.5 rounded-xl bg-gray-100 text-black text-[11px] font-extrabold">✏️</button>' +
+        '<button onclick="submitSettleDebt(\'' + esc(d.id) + '\')" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Lunas</button>' +
+      '</div>' +
     '</div>'
   ).join('');
 
@@ -5704,6 +5891,20 @@ async function submitAddDebt() {
   await loadDashboard(false);
 }
 
+async function editDebtItem(id) {
+  const db = ((S.dash && S.dash.debts) || []).find(x => x.id === id);
+  if (!db) return;
+  const newName = prompt('Ubah nama pihak:', db.name || '');
+  if (!newName || !newName.trim()) return;
+  const newAmt = Number(prompt('Ubah nominal (Rp):', String(db.amount)) || 0);
+  if (newAmt <= 0) return;
+  closeDrawer();
+  const res = await api('webManageDebt', ['edit', { id: id, name: newName.trim(), amount: newAmt }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal mengedit catatan', 'error');
+  toast('Catatan diperbarui!');
+  await loadDashboard(false);
+}
+
 async function submitSettleDebt(id) {
   closeDrawer();
   const res = await api('webManageDebt', ['remove', { id: id }]);
@@ -5720,6 +5921,7 @@ function openRecurringDrawer() {
       '<div><p class="font-extrabold">' + esc(r.name || r.desc || r.category) + '</p><p class="text-[10px] text-gray-500">Setiap tgl ' + esc(r.dayOfMonth) + ' • ' + esc(r.wallet) + '</p></div>' +
       '<div class="flex items-center gap-2">' +
         '<span class="font-extrabold">' + fmtRp(r.amount) + '</span>' +
+        '<button onclick="editRecurringItem(\'' + esc(r.id) + '\')" class="w-6 h-6 rounded-lg bg-gray-100 text-black font-extrabold text-[11px]">✏️</button>' +
         '<button onclick="removeRecurringItem(\'' + esc(r.id) + '\')" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[11px]">✕</button>' +
       '</div>' +
     '</div>'
@@ -5735,6 +5937,21 @@ function openRecurringDrawer() {
     '<select id="rec-wal" class="inp">' + wallets.map(w => '<option value="' + esc(w) + '">' + esc(w) + '</option>').join('') + '</select>' +
     '<button onclick="submitAddRecurring()" class="btn w-full">Simpan Jadwal Rutin</button>'
   );
+}
+
+async function editRecurringItem(recId) {
+  const r = ((S.dash && S.dash.recurrings) || []).find(x => x.id === recId);
+  if (!r) return;
+  const newName = prompt('Ubah nama jadwal rutin:', r.name || '');
+  if (!newName || !newName.trim()) return;
+  const newAmt = Number(prompt('Ubah nominal (Rp):', String(r.amount)) || 0);
+  if (newAmt <= 0) return;
+  const newDay = Number(prompt('Ubah tanggal eksekusi (1-28):', String(r.dayOfMonth)) || r.dayOfMonth);
+  closeDrawer();
+  const res = await api('webManageRecurring', ['edit', { id: recId, name: newName.trim(), amount: newAmt, dayOfMonth: newDay }]);
+  if (!res || !res.success) return toast((res && res.message) || 'Gagal mengedit jadwal', 'error');
+  toast('Jadwal rutin diperbarui!');
+  await loadDashboard(false);
 }
 
 async function removeRecurringItem(recId) {
@@ -5859,6 +6076,12 @@ function openGeminiKeyDrawer() {
   );
 }
 
+async function testAiConnection(optionalKey) {
+  toast('Mengetes koneksi Molly AI…');
+  const res = await api('webTestAiConnection', [optionalKey || '']);
+  toast((res && res.message) || 'Gagal mengetes AI', res && res.success ? 'success' : 'error');
+}
+
 async function submitGeminiKey() {
   const key = ((document.getElementById('gemini-key-inp') || {}).value || '').trim();
   closeDrawer();
@@ -5906,24 +6129,50 @@ async function submitJoinSpace() {
   await loadDashboard(false);
 }
 
+function toggleNotifPrefFlag(key) {
+  const prefs = getNotifSettings();
+  prefs[key] = !prefs[key];
+  saveNotifSettings(prefs);
+  openNotifSettingsDrawer();
+}
+
 function openNotifSettingsDrawer() {
-  const prefs = Object.assign(
-    { enabled: false, apps: ['SeaBank', 'BCA', 'Mandiri', 'GoPay', 'DANA', 'OVO'] },
-    safeJsonParse(localStorage.getItem(LS_KEYS.NOTIF_PREFS), {})
-  );
+  const prefs = getNotifSettings();
   const allApps = ['SeaBank', 'BCA', 'Mandiri', 'BRI', 'BNI', 'GoPay', 'DANA', 'OVO', 'ShopeePay'];
+  const triggers = [
+    ['budgetAlert', 'Peringatan Anggaran (≥80% & 100%)'],
+    ['debtAlert', 'Jatuh Tempo Hutang & Piutang (H-3)'],
+    ['recurringAlert', 'Pengingat Tagihan Rutin (H-2)'],
+    ['streakAlert', 'Pengingat Phoenix Streak Harian 🔥']
+  ];
 
   openDrawer(
-    '<h3 class="text-base font-extrabold text-black mb-1">Jembatan Notifikasi Android</h3>' +
-    '<p class="text-xs text-gray-500 mb-3">Pilih aplikasi bank/e-wallet yang dipantau otomatis oleh APK DompetKu:</p>' +
+    '<h3 class="text-base font-extrabold text-black mb-1">Notifikasi Pintar DompetKu</h3>' +
+    '<p class="text-xs text-gray-500 mb-3">Terima peringatan otomatis agar keuangan & streak tetap terjaga.</p>' +
+    '<div class="bg-gray-50 rounded-2xl p-3 mb-3 space-y-2.5">' +
+      '<div class="flex items-center justify-between pb-2 border-b border-gray-200">' +
+        '<div><p class="text-xs font-extrabold text-black">Push Notifikasi Browser / PWA</p><p class="text-[10px] text-gray-500">' + (prefs.browserEnabled ? 'Diizinkan' : 'Klik aktifkan untuk notif sistem') + '</p></div>' +
+        '<button onclick="requestBrowserNotifPermission().then(()=>openNotifSettingsDrawer())" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">' + (prefs.browserEnabled ? 'Aktif' : 'Aktifkan') + '</button>' +
+      '</div>' +
+      triggers.map(([k, lbl]) =>
+        '<div class="flex items-center justify-between text-xs">' +
+          '<span class="font-bold text-black">' + lbl + '</span>' +
+          '<button onclick="toggleNotifPrefFlag(\'' + k + '\')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ' + (prefs[k] ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-500') + '">' + (prefs[k] ? 'ON' : 'OFF') + '</button>' +
+        '</div>'
+      ).join('') +
+    '</div>' +
+    '<p class="text-[11px] font-extrabold text-gray-500 mb-2">Filter APK Android (Mutasi Bank):</p>' +
     '<div class="flex flex-wrap gap-1.5 mb-4">' +
       allApps.map(app => {
         const active = prefs.apps.indexOf(app) !== -1;
-        return '<button onclick="toggleNotifApp(\'' + app + '\')" class="px-3 py-1.5 rounded-full text-xs font-extrabold border ' +
+        return '<button onclick="toggleNotifApp(\'' + app + '\')" class="px-3 py-1 rounded-full text-[11px] font-extrabold border ' +
           (active ? 'bg-black text-lime border-black' : 'bg-gray-100 text-gray-600 border-gray-200') + '">' + app + '</button>';
       }).join('') +
     '</div>' +
-    '<button onclick="closeDrawer();toast(\'Filter notifikasi disimpan\')" class="btn w-full">Simpan Pengaturan</button>'
+    '<div class="grid grid-cols-2 gap-2">' +
+      '<button onclick="triggerSmartNotification(\'Tes Notifikasi DompetKu\', \'Peringatan anggaran & tagihan berfungsi normal!\')" class="gray">Tes Notif</button>' +
+      '<button onclick="closeDrawer();toast(\'Pengaturan notifikasi disimpan\')" class="btn">Selesai</button>' +
+    '</div>'
   );
 }
 
@@ -6246,6 +6495,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'drawer-gemini-key':
       openGeminiKeyDrawer();
+      break;
+    case 'test-ai-conn':
+      testAiConnection();
       break;
     case 'drawer-create-space':
       openCreateSpaceDrawer();
