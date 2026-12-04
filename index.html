@@ -2787,8 +2787,11 @@ function renderReports() {
           : 'Catat pemasukan bulan ini untuk melihat rasio tabungan otomatis.',
         (ana.categories && ana.categories[0])
           ? 'Pos pengeluaran terbesar: ' + ana.categories[0].category + ' (' + fmtRp(ana.categories[0].amount) + ').'
-          : 'Belum ada pos pengeluaran dominan bulan ini.'
-      ];
+          : 'Belum ada pos pengeluaran dominan bulan ini.',
+        ins.projectedThisMonthOut
+          ? 'Proyeksi pengeluaran akhir bulan: ' + fmtRp(ins.projectedThisMonthOut) + ' (bulan lalu: ' + fmtRp(ins.lastMonthOut || 0) + ').'
+          : ''
+      ].filter(Boolean);
 
   const deepInsightsHtml =
     '<div class="bg-bgDark text-white rounded-3xl p-4 mb-5 border border-black/10 shadow-sm">' +
@@ -3265,7 +3268,7 @@ async function sendMollyMessage(presetQuestion) {
   renderMolly();
   refreshIcons();
 
-  const res = await api('webAskAI', [text, att || null]);
+  const res = await api('webAskAI', [text, S.mollyHistory.slice(-6, -1), att || null]);
   S.mollyLoading = false;
 
   if (res && res.success) {
@@ -4244,7 +4247,7 @@ function initStreak3DEngine(initialStage) {
     prevY = e.clientY;
   });
 
-  window.addEventListener('pointermove', e => {
+  const onWinPointerMove = e => {
     if (!isDragging || destroyed) return;
     const dx = e.clientX - prevX;
     const dy = e.clientY - prevY;
@@ -4252,9 +4255,11 @@ function initStreak3DEngine(initialStage) {
     prevY = e.clientY;
     camYaw -= dx * 0.009;
     camPitch = Math.max(-0.15, Math.min(0.95, camPitch + dy * 0.007));
-  });
+  };
+  const onWinPointerUp = () => { isDragging = false; };
 
-  window.addEventListener('pointerup', () => { isDragging = false; });
+  window.addEventListener('pointermove', onWinPointerMove);
+  window.addEventListener('pointerup', onWinPointerUp);
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -4363,6 +4368,8 @@ function initStreak3DEngine(initialStage) {
     destroy() {
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onWinPointerMove);
+      window.removeEventListener('pointerup', onWinPointerUp);
       try { renderer.dispose(); } catch (e) {}
     },
     setStage(st) { setStage(st, true); },
@@ -4632,7 +4639,7 @@ function renderSettings() {
 // ============================ TRANSACTION RECORDER & HAPTIC NUMPAD ============================
 
 function openAdd(editTx) {
-  const wallets = (S.dash && S.dash.wallets) || ['Tunai'];
+  const wallets = (S.dash && Array.isArray(S.dash.wallets) && S.dash.wallets.length > 0) ? S.dash.wallets : ['Tunai'];
   if (editTx && editTx.id) {
     S.addState = {
       open: true,
@@ -4742,7 +4749,7 @@ function renderAdd() {
   const cats = customCats.length > 0 ? customCats : (isExp ? defaultExpCats : defaultIncCats);
   if (cats.indexOf(st.category) === -1) st.category = cats[0];
 
-  const wallets = (S.dash && S.dash.wallets) || ['Tunai'];
+  const wallets = (S.dash && Array.isArray(S.dash.wallets) && S.dash.wallets.length > 0) ? S.dash.wallets : ['Tunai'];
   const icons = (S.dash && S.dash.categoryIcons) || {};
   const hasOp = /[+\-×÷]/.test(st.expr);
 
@@ -4850,7 +4857,9 @@ async function saveTransaction() {
   closeAdd();
   toast(isEdit ? 'Memperbarui transaksi…' : 'Menyimpan transaksi…');
 
-  const res = await api(isEdit ? 'webEditTransaction' : 'webSaveTransaction', [payload]);
+  const res = isEdit
+    ? await api('webEditTransaction', [payload.id, payload])
+    : await api('webSaveStructuredTransaction', [payload]);
   if (!res || !res.success) {
     return toast((res && res.message) || 'Gagal menyimpan transaksi', 'error');
   }
@@ -4890,17 +4899,18 @@ function toggleVoiceInput() {
     if (!transcript) return;
     toast('Memproses suara: "' + transcript + '"…');
 
-    const res = await api('webParseVoiceText', [transcript]);
-    if (res && res.success && res.parsed) {
-      const p = res.parsed;
-      if (p.type) S.addState.type = p.type;
-      if (p.amount) S.addState.expr = String(Math.round(Number(p.amount)));
-      if (p.category) S.addState.category = p.category;
-      if (p.wallet) S.addState.wallet = p.wallet;
-      if (p.desc) S.addState.desc = p.desc;
-      toast('Data suara terisi otomatis!');
+    const res = await api('webSaveTransaction', [transcript]);
+    if (res && res.success && Array.isArray(res.items) && res.items.length > 0) {
+      recordUnifiedStreakActivity();
+      invalidateAnaCache();
+      closeAdd();
+      toast('Transaksi suara berhasil dicatat (' + res.items.length + ' item)!');
+      await loadDashboard(false);
+      if (S.view === 'tx') await loadAllTransactions();
+      return;
     } else {
       S.addState.desc = transcript;
+      toast((res && res.message) || 'Suara diisi sebagai catatan', 'error');
     }
     renderAdd();
     refreshIcons();
@@ -4969,11 +4979,10 @@ async function processReceiptImageFile(file) {
   });
 
   const res = await api('webScanReceipt', [base64, 'image/jpeg']);
-  if (!res || !res.success || !res.receipt) {
+  const r = res && (res.receipt || res.data || (Array.isArray(res.items) && res.items[0]));
+  if (!res || !res.success || !r) {
     return toast((res && res.message) || 'Gagal membaca struk', 'error');
   }
-
-  const r = res.receipt;
   openAdd();
   S.addState.type = r.type || 'Pengeluaran';
   if (r.amount) S.addState.expr = String(Math.round(Number(r.amount)));
@@ -5069,7 +5078,7 @@ async function submitTransfer() {
 
   closeDrawer();
   toast('Memproses transfer…');
-  const res = await api('webTransferWallet', [fromW, toW, amt, note, getWibToday()]);
+  const res = await api('webTransferWallet', [fromW, toW, amt, 0, getWibToday(), note]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal transfer', 'error');
   toast('Transfer berhasil!');
   await loadDashboard(false);
@@ -5098,7 +5107,7 @@ async function submitAddWallet() {
 
   closeDrawer();
   toast('Menambahkan dompet…');
-  const res = await api('webAddWallet', [name, wType, initBal]);
+  const res = await api('webManageWallet', ['add', name, { type: wType, initial: initBal }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menambah dompet', 'error');
   toast('Dompet ' + name + ' ditambahkan!');
   await loadDashboard(false);
@@ -5107,7 +5116,7 @@ async function submitAddWallet() {
 async function removeWallet(walletName) {
   if (!confirm('Hapus dompet "' + walletName + '"? Riwayat transaksi lama tetap aman.')) return;
   toast('Menghapus dompet…');
-  const res = await api('webRemoveWallet', [walletName]);
+  const res = await api('webManageWallet', ['remove', walletName]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menghapus dompet', 'error');
   S.activeWalletIdx = 0;
   toast('Dompet dihapus');
@@ -5139,7 +5148,7 @@ async function submitSaveBudget() {
   const lim = Number((document.getElementById('bud-limit') || {}).value || 0);
   if (lim <= 0) return toast('Masukkan batas nominal valid', 'error');
   closeDrawer();
-  const res = await api('webSetBudget', [cat, lim]);
+  const res = await api('webManageBudget', ['set', cat, lim, 'Pengeluaran']);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menyimpan anggaran', 'error');
   toast('Anggaran ' + cat + ' disimpan!');
   await loadDashboard(false);
@@ -5161,7 +5170,7 @@ async function submitAddCategory() {
   const icon = ((document.getElementById('cat-icon') || {}).value || '').trim() || '📌';
   if (!name) return toast('Masukkan nama kategori', 'error');
   closeDrawer();
-  const res = await api('webAddCategory', [tp, name, icon]);
+  const res = await api('webManageCategory', ['add', name, icon, tp, 'Kebutuhan']);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menambah kategori', 'error');
   toast('Kategori ' + name + ' ditambahkan!');
   await loadDashboard(false);
@@ -5202,7 +5211,7 @@ async function submitAddGoal() {
   const target = Number((document.getElementById('goal-target') || {}).value || 0);
   if (!name || target <= 0) return toast('Isi nama dan nominal target', 'error');
   closeDrawer();
-  const res = await api('webAddGoal', [name, target, 0]);
+  const res = await api('webManageGoal', ['add', { name: name, target: target, saved: 0 }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menambah target', 'error');
   toast('Target tabungan dibuat!');
   await loadDashboard(false);
@@ -5213,7 +5222,7 @@ async function submitTopupGoal(goalId) {
   const amt = Number(amtStr || 0);
   if (amt <= 0) return;
   closeDrawer();
-  const res = await api('webTopupGoal', [goalId, amt]);
+  const res = await api('webManageGoal', ['deposit', { id: goalId, amount: amt }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal setor tabungan', 'error');
   toast('Setoran tabungan dicatat!');
   await loadDashboard(false);
@@ -5242,7 +5251,7 @@ async function submitAddAsset() {
   const val = Number((document.getElementById('asset-val') || {}).value || 0);
   if (!name || val <= 0) return toast('Isi nama dan nilai aset', 'error');
   closeDrawer();
-  const res = await api('webAddAsset', [name, val]);
+  const res = await api('webManageAsset', ['add', { name: name, value: val, assetType: 'Tetap' }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menambah aset', 'error');
   toast('Aset berhasil ditambahkan!');
   await loadDashboard(false);
@@ -5256,7 +5265,7 @@ function openDebtsDrawer() {
         '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold ' + (d.kind === 'debt' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700') + '">' +
           (d.kind === 'debt' ? 'Hutang' : 'Piutang') +
         '</span>' +
-        '<p class="font-extrabold mt-1">' + esc(d.person) + ' — ' + fmtRp(d.amount) + '</p>' +
+        '<p class="font-extrabold mt-1">' + esc(d.name || d.person) + ' — ' + fmtRp(d.amount) + '</p>' +
       '</div>' +
       '<button onclick="submitSettleDebt(\'' + esc(d.id) + '\')" class="px-3 py-1.5 rounded-xl bg-black text-lime text-[11px] font-extrabold">Lunas</button>' +
     '</div>'
@@ -5278,7 +5287,7 @@ async function submitAddDebt() {
   const amt = Number((document.getElementById('debt-amt') || {}).value || 0);
   if (!person || amt <= 0) return toast('Lengkapi nama dan nominal', 'error');
   closeDrawer();
-  const res = await api('webAddDebt', [kind, person, amt, '']);
+  const res = await api('webManageDebt', ['add', { kind: kind, name: person, amount: amt, dueDate: '' }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal mencatat', 'error');
   toast('Catatan hutang/piutang disimpan!');
   await loadDashboard(false);
@@ -5286,7 +5295,7 @@ async function submitAddDebt() {
 
 async function submitSettleDebt(id) {
   closeDrawer();
-  const res = await api('webSettleDebt', [id]);
+  const res = await api('webManageDebt', ['remove', { id: id }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal melunasi', 'error');
   toast('Ditandai lunas!');
   await loadDashboard(false);
@@ -5297,7 +5306,7 @@ function openRecurringDrawer() {
   const wallets = (S.dash && S.dash.wallets) || ['Tunai'];
   const listHtml = recs.map(r =>
     '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-xs">' +
-      '<div><p class="font-extrabold">' + esc(r.desc || r.category) + '</p><p class="text-[10px] text-gray-500">Setiap tgl ' + esc(r.dayOfMonth) + ' • ' + esc(r.wallet) + '</p></div>' +
+      '<div><p class="font-extrabold">' + esc(r.name || r.desc || r.category) + '</p><p class="text-[10px] text-gray-500">Setiap tgl ' + esc(r.dayOfMonth) + ' • ' + esc(r.wallet) + '</p></div>' +
       '<span class="font-extrabold">' + fmtRp(r.amount) + '</span>' +
     '</div>'
   ).join('');
@@ -5322,7 +5331,7 @@ async function submitAddRecurring() {
   const wal = (document.getElementById('rec-wal') || {}).value;
   if (!desc || amt <= 0) return toast('Lengkapi keterangan dan nominal', 'error');
   closeDrawer();
-  const res = await api('webAddRecurring', [tp, 'Tagihan', wal, amt, desc, day]);
+  const res = await api('webManageRecurring', ['add', { name: desc, type: tp, dayOfMonth: day, category: 'Tagihan', wallet: wal, amount: amt }]);
   if (!res || !res.success) return toast((res && res.message) || 'Gagal menambah jadwal', 'error');
   toast('Jadwal rutin disimpan!');
   await loadDashboard(false);
@@ -5394,8 +5403,13 @@ async function handleNfcCardResult(data) {
 async function syncNfcBalanceToWallet(cardType, balance, uid) {
   closeDrawer();
   toast('Menyinkronkan saldo kartu e-Money…');
-  const res = await api('webSyncNfcCard', [cardType, balance, uid]);
-  if (!res || !res.success) return toast((res && res.message) || 'Gagal sinkronisasi NFC', 'error');
+  let res = await api('webSyncWalletBalance', [cardType, balance]);
+  if (!res || !res.success) {
+    const addRes = await api('webManageWallet', ['add', cardType, { type: 'emoney', initial: balance }]);
+    if (!addRes || !addRes.success) {
+      return toast((res && res.message) || 'Gagal sinkronisasi NFC', 'error');
+    }
+  }
   toast(res.message || 'Saldo e-Money tersinkronisasi!');
   await loadDashboard(false);
 }
@@ -5448,7 +5462,7 @@ async function exportPdfReport() {
   } else if (res.base64) {
     const link = document.createElement('a');
     link.href = 'data:application/pdf;base64,' + res.base64;
-    link.download = res.fileName || ('Laporan-DompetKu-' + S.ym + '.pdf');
+    link.download = res.filename || res.fileName || ('Laporan-DompetKu-' + S.ym + '.pdf');
     link.click();
     toast('Laporan PDF diunduh!');
   }
@@ -5472,11 +5486,22 @@ async function exportCsvData() {
 
 async function exportJsonBackup() {
   toast('Membuat cadangan JSON…');
-  const res = await api('webExportJson', []);
-  if (!res || !res.success || !res.data) {
-    return toast((res && res.message) || 'Gagal ekspor JSON', 'error');
+  const [dashRes, txRes] = await Promise.all([
+    api('webGetDashboard', [true, S.ym]),
+    api('webGetAllTransactions', [5000, 0])
+  ]);
+  if (!dashRes || !dashRes.success) {
+    return toast((dashRes && dashRes.message) || 'Gagal ekspor JSON', 'error');
   }
-  const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+  const backupData = {
+    exportedAt: new Date().toISOString(),
+    workspace: S.workspace,
+    wallets: dashRes.wallets || [],
+    categories: dashRes.categories || [],
+    budgets: dashRes.budgets || {},
+    transactions: (txRes && txRes.success && txRes.data) ? txRes.data : (dashRes.recent || [])
+  };
+  const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -5490,7 +5515,7 @@ async function handleRestoreFile(file) {
   if (!file) return;
   const text = await file.text();
   toast('Memulihkan data dari file…');
-  const res = await api('webImportBackup', [text, file.name]);
+  const res = await api('webRestoreBackup', [text]);
   if (!res || !res.success) {
     return toast((res && res.message) || 'Gagal memulihkan file', 'error');
   }
@@ -5695,7 +5720,7 @@ document.addEventListener('click', async (e) => {
       if (nextName && nextName.trim()) {
         S.name = nextName.trim();
         localStorage.setItem(LS_KEYS.NAME, S.name);
-        api('webUpdateProfile', [S.name]).catch(() => {});
+        api('webUpdateProfile', [{ name: S.name }]).catch(() => {});
         renderSettings();
         refreshIcons();
         toast('Nama diperbarui!');
